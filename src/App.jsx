@@ -700,6 +700,16 @@ const quickScores = (cond) => [
   ...(cond.scores || []),
 ];
 const hasQuickLog = (cond) => quickScores(cond).length > 0 || condEventGroups(cond).length > 0;
+// The top number of a quick-log score: 10, or 24 for hours in a day.
+const scoreMax = (row) => (row && row.max) || 10;
+const scoreChoices = (row) => Array.from({ length: scoreMax(row) - (row.min === 0 ? 0 : 1) + 1 }, (_, i) => i + (row.min === 0 ? 0 : 1));
+// A once-a-day total (hours in a wheelchair) keeps one value a day: this takes that day's earlier value out.
+const withoutDay = (entries, metricId, date) => entries.flatMap((e) => {
+  if (e.date !== date || !hasVal(e[metricId])) return [e];
+  const rest = { ...e };
+  delete rest[metricId];
+  return METRICS.some((m) => hasVal(rest[m.id])) ? [rest] : [];
+});
 const eventGroup = (cond, id) => condEventGroups(cond).find((g) => g.id === id);
 const condEvents = (cond) => condEventGroups(cond).flatMap((g) => g.list);
 const eventName = (t) => (t ? t.full || t.label : "Event");
@@ -1043,6 +1053,7 @@ function InfoBubble({ info, onClose }) {
         background: C.subtle, borderLeft: `1px solid ${C.line}`, borderTop: `1px solid ${C.line}` }} />
       <div role="note" className="p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
         <div className="mb-2">{head("What it is")}<span>{info.what}</span></div>
+        {info.why && <div className="mb-2">{head("Why it's here")}<span>{info.why}</span></div>}
         {info.where && <div className="mb-2">{head("Where to find it")}<span>{info.where}</span></div>}
         {info.how.length > 0 && (
           <div className="mb-2">{head("How to do it")}
@@ -2018,8 +2029,8 @@ function MetricChart({ metric, entries, meds, domain, units, onTable }) {
             label={`${metric.label}: ${points.length} ${metric.noun || "test"}${points.length === 1 ? "" : "s"}, latest ${yn(latest.v)}`} />
         ) : (
           <TimeChart domain={domain} refY={units.ref(metric)} series={[{ key: metric.id, name: metric.short, color: C.ink, points }]}
-            {...(metric.unit === "/10" ? { yDomain: [0, 10], yTicks: [0, 2, 4, 6, 8, 10] } : {})}
-            meds={meds} formatValue={(v) => `${v} ${unit}`}
+            {...(metric.unit === "/10" ? { yDomain: [0, 10], yTicks: [0, 2, 4, 6, 8, 10] } : metric.max === 24 ? { yDomain: [0, 24], yTicks: [0, 6, 12, 18, 24] } : {})}
+            meds={meds} formatValue={(v) => `${v} ${tr(unit)}`}
             label={`${metric.label} over time, ${points.length} results, latest ${latest.v} ${unit}`} />
         )
       )}
@@ -2425,6 +2436,57 @@ function VisionCard({ entries, onTable }) {
   );
 }
 
+// Vaccinations: a plain table of which vaccine was given when, newest first. There is no graph.
+function VaccineCard({ entries, onTable }) {
+  const [infoBtn, infoBubble] = useInfo("vaccines");
+  const vm = metricById("vaccine");
+  const list = entries.filter((e) => hasVal(e.vaccine)).sort((a, b) => toT(b.date) - toT(a.date) || String(b.id).localeCompare(String(a.id)));
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 5);
+  const cell = "px-2 py-2 text-left align-top";
+  return (
+    <section className="p-4 mb-3 rounded-lg" data-vaccines style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <h3 className="text-base font-bold" style={{ color: C.ink }}>Vaccinations{infoBtn}</h3>
+        {list.length > 0 && (
+          <div className="text-right text-sm" style={{ color: C.muted }}>
+            Last vaccine<br /><span className="font-bold" style={{ color: C.ink }}>{fmtDate(toT(list[0].date))}</span>
+          </div>
+        )}
+      </div>
+      {infoBubble}
+      {list.length === 0 ? (
+        <p className="text-sm py-2" style={{ color: C.muted }}>No vaccinations yet. Tap Add a vaccination to enter one, such as a flu shot.</p>
+      ) : (
+        <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: C.chip }}>
+              <th scope="col" className={cell}>Date</th>
+              <th scope="col" className={cell}>Vaccine</th>
+              <th scope="col" className={cell}>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((e, i) => (
+              <tr key={e.id} style={{ borderTop: `1px solid ${C.line}`, background: i % 2 ? C.subtle : "transparent" }}>
+                <td className={cell} style={{ whiteSpace: "nowrap" }}>{fmtDate(toT(e.date))}</td>
+                <td className={cell} style={{ fontWeight: 700 }}>{choiceLabel(vm, e.vaccine)}</td>
+                <td className={cell} data-no-translate style={{ whiteSpace: "pre-wrap", color: C.muted }}>{e.vaccineNotes || ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {list.length > 5 && (
+        <button onClick={() => setAll(!all)} className="block text-sm underline mt-2 mb-2 focus:outline-none focus:ring-2" style={{ color: C.accent }}>
+          {all ? "Show fewer" : `Show all ${list.length}`}
+        </button>
+      )}
+      {onTable && <TableButton count={list.length} onClick={onTable} add addLabel="+ Add a vaccination" viewLabel={`View table or add vaccinations (${list.length})`} />}
+    </section>
+  );
+}
+
 // BMI, calculated from weight and height.
 function BMIChart({ entries, meds, domain, onTable }) {
   const [infoBtn, infoBubble] = useInfo("bmi");
@@ -2620,7 +2682,7 @@ function UnitInput({ m, label, form, setForm, units, hint }) {
         {opts.length > 1 || !def || def.startsWith("/") ? label : `${label} (${def})`}{hint ? `, ${hint}` : ""}
       </InfoLabel>
       <div className="flex gap-2">
-        <input id={id} type="number" inputMode={m.min < 0 ? "text" : "decimal"} step="any" min={m.min ?? 0} className={inputCls} style={inputStyle}
+        <input id={id} type="number" inputMode={m.min < 0 ? "text" : "decimal"} step="any" min={m.min ?? 0} max={m.max} className={inputCls} style={inputStyle}
           value={v} onChange={(e) => setForm({ ...form, [m.id]: e.target.value })} />
         {opts.length > 1 && (
           <select aria-label={`Unit for ${m.short}`} data-tour="unit-menu" className="px-2 py-2 rounded-md text-base" style={{ ...inputStyle, maxWidth: "48%" }}
@@ -3040,7 +3102,7 @@ const WATCH_UI = {
   checkOnPhone: "You'll check it on your iPhone before it's saved.", recent: "Recent", byVoice: "By voice",
   outOf10: "out of 10", save: "Save", turnCrown: "Turn the crown or tap − and +",
   sentPhone: "Sent to iPhone", waitPhone: "Waiting for iPhone",
-  next: "Next", premeds: "Premedications", infTime: "Infusion time", notSet: "Not set",
+  next: "Next", premeds: "Premedications", infTime: "Infusion time", notSet: "Not set", hours: "hours",
 };
 // The infusion reaction on the watch, for people on infusions: a 1-to-10 score like the others. A watch app that knows
 // about `infusion` (below) then also asks for the premedications and how long the infusion took.
@@ -3055,6 +3117,8 @@ function watchConfig(cond, person, family, inf = {}) {
     v: 1, person: person.id, who: family ? String(person.name || "") : "", disease: tr(cond.name),
     scores: [...quickScores(cond), ...(infusionOn ? [WATCH_INFUSION] : [])].map((r) => ({ id: r.id, label: tr(r.name || (metricById(r.id) || {}).short || r.id).replace(/^\p{Ll}/u, (c) => c.toUpperCase()),
       prompt: tr(r.prompt || ""), min: r.min === 0 ? 0 : 1,
+      // The top number (24 for hours in a wheelchair) and its unit. A watch app from before these shows 1 to 10.
+      max: scoreMax(r), unit: r.hours ? "h" : "",
       // The score's color on the phone's charts, and whether a higher number is better (quality of life).
       rgb: r.rgb || "15,110,120", high: /\(best\)\s*$/i.test(r.prompt || "") })),
     groups: condEventGroups(cond).map((g) => ({ title: tr(g.title), types: g.list.map((t) => ({ id: t.id, label: tr(t.label) })) })),
@@ -3086,8 +3150,10 @@ function addWatchTap(d, it) {
   if (it.kind === "score") {
     const row = quickScores(cond).find((r) => r.id === it.metric);
     const n = Number(it.value);
-    if (!row || !Number.isInteger(n) || n < (row.min === 0 ? 0 : 1) || n > 10) return d;
-    return { ...d, entries: [...d.entries, { id, date: it.date, [it.metric]: n }] };
+    if (!row || !Number.isInteger(n) || n < (row.min === 0 ? 0 : 1) || n > scoreMax(row)) return d;
+    // A once-a-day total (hours in a wheelchair) takes the place of that day's earlier value.
+    const kept = row.daily ? withoutDay(d.entries, it.metric, it.date) : d.entries;
+    return { ...d, entries: [...kept, { id, date: it.date, [it.metric]: n }] };
   }
   if (it.kind === "event") {
     const grp = condEventGroups(cond).find((g) => g.types.includes(it.type));
@@ -6449,11 +6515,11 @@ const PencilIcon = () => (
 );
 
 // The "View table" button under each trend chart. Where results can be added from the table, it says so.
-function TableButton({ count, onClick, add = false }) {
+function TableButton({ count, onClick, add = false, addLabel = "", viewLabel = "" }) {
   if (!count && !add) return null;
   return (
     <button onClick={onClick} className="mt-2 text-sm font-bold underline focus:outline-none focus:ring-2" style={{ color: C.accent }}>
-      {!count ? <>+ Add a result</> : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
+      {!count ? (addLabel || <>+ Add a result</>) : viewLabel ? viewLabel : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
     </button>
   );
 }
@@ -6479,7 +6545,13 @@ function DataTableDialog({ title, note, columns, rows, add, onClose }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
-  const sorted = [...rows].sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
+  // Newest first unless the person chooses oldest first. One year can be shown on its own.
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const [yearPick, setYearPick] = useState("");
+  const years = [...new Set(rows.map((r) => String(r.date).slice(0, 4)))].sort().reverse();
+  const year = years.includes(yearPick) ? yearPick : "";
+  const sorted = [...rows].filter((r) => !year || String(r.date).slice(0, 4) === year)
+    .sort((a, b) => (b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id))) * (oldestFirst ? -1 : 1));
   const startAdd = () => { setErr(""); setEditing(blank()); };
   const save = (row) => {
     const v = editing.values;
@@ -6540,13 +6612,34 @@ function DataTableDialog({ title, note, columns, rows, add, onClose }) {
             <h2 id="table-title" className="text-lg font-bold leading-snug">{title}</h2>
             {rows.length > 0 && (
               <p className="text-sm" style={{ color: C.muted }}>
-                {rows.length} {rows.length === 1 ? "value" : "values"}, newest first. Tap the pencil to correct a value or the trash can to delete it.
-                {add ? " Tap Add a result to enter a new one." : ""}
+                {rows.length} {rows.length === 1 ? "value" : "values"}{oldestFirst ? ", oldest first. Tap the pencil to correct a value or the trash can to delete it." : ", newest first. Tap the pencil to correct a value or the trash can to delete it."}
+                {add ? (add.hint || " Tap Add a result to enter a new one.") : ""}
               </p>
             )}
             {note && <p className="text-xs mt-1" style={{ color: C.muted }}>{note}</p>}
             {add && !adding && (
-              <div className="mt-2"><Button kind="secondary" onClick={startAdd}>+ Add a result</Button></div>
+              <div className="mt-2"><Button kind="secondary" onClick={startAdd}>{add.button || "+ Add a result"}</Button></div>
+            )}
+            {rows.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2 mt-2" data-table-sort>
+                <label className="text-sm flex items-center gap-2">
+                  <span style={{ color: C.muted }}>Sort</span>
+                  <select className="px-2 py-2 rounded-md text-base" style={inputStyle} value={oldestFirst ? "old" : "new"}
+                    onChange={(e) => setOldestFirst(e.target.value === "old")}>
+                    <option value="new">Newest first</option>
+                    <option value="old">Oldest first</option>
+                  </select>
+                </label>
+                {years.length > 1 && (
+                  <label className="text-sm flex items-center gap-2">
+                    <span style={{ color: C.muted }}>Year</span>
+                    <select className="px-2 py-2 rounded-md text-base" style={inputStyle} value={year} onChange={(e) => setYearPick(e.target.value)}>
+                      <option value="">All years</option>
+                      {years.map((y) => <option key={y} value={y} data-no-translate>{y}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
             )}
           </div>
           <button ref={closeRef} onClick={onClose} aria-label="Close table"
@@ -6556,11 +6649,11 @@ function DataTableDialog({ title, note, columns, rows, add, onClose }) {
         <div className="overflow-auto px-2 pb-2" style={{ flex: "1 1 auto" }}>
           {adding && (
             <div className="rounded-md p-3 mb-2" style={{ background: C.accentSoft }}>
-              <p className="text-sm font-bold mb-2">Add a result</p>
+              <p className="text-sm font-bold mb-2">{add.title || "Add a result"}</p>
               {formFields(add.fields)}
               {err && <p className="text-sm mb-2" role="alert" style={{ color: C.error }}>{err}</p>}
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => save({ edit: add })}>Save result</Button>
+                <Button onClick={() => save({ edit: add })}>{add.save || "Save result"}</Button>
                 <Button kind="secondary" onClick={() => { setEditing(null); setErr(""); }}>Cancel</Button>
               </div>
             </div>
@@ -6571,7 +6664,7 @@ function DataTableDialog({ title, note, columns, rows, add, onClose }) {
             <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: C.chip }}>
-                  <th scope="col" className={cellCls}>Date</th>
+                  <th scope="col" className={cellCls} aria-sort={oldestFirst ? "ascending" : "descending"}>Date</th>
                   {columns.map((c) => <th key={c.key} scope="col" className={cellCls}>{c.label}</th>)}
                   <th scope="col" className={cellCls}><span className="sr-only">Correct or delete</span></th>
                 </tr>
@@ -7738,7 +7831,7 @@ function FabryTracker() {
   INFO_COND = cond.id;
   // The boxes on the Add tab for one chart group: its tests, plus pain and fatigue where the group charts them.
   const chartName = (k) => (eventGroup(cond, k) ? eventGroup(cond, k).chartTitle : chartLabel(k));
-  const addFields = (c) => c.charts.flatMap((k) => (k === "symptoms" ? ["pain", "fatigue"] : k === "eyeVisits" ? ["eyeVisit", "eyeNotes"] : k === "stoneProcs" ? ["stoneProc", "stoneSide", "stoneNotes"] : k === "egfr" || k === "events" || k === "infRxn" ? [] : [k]))
+  const addFields = (c) => c.charts.flatMap((k) => (k === "symptoms" ? ["pain", "fatigue"] : k === "eyeVisits" ? ["eyeVisit", "eyeNotes"] : k === "stoneProcs" ? ["stoneProc", "stoneSide", "stoneNotes"] : k === "vaccines" ? ["vaccine", "vaccineNotes"] : k === "egfr" || k === "events" || k === "infRxn" ? [] : [k]))
     .map(metricById).filter(Boolean);
   const setData = (upd) => setRecords((rs) => {
     const cur = rs[activeId] || EMPTY;
@@ -8063,6 +8156,15 @@ function FabryTracker() {
   const quickScore = (metricId, n) => {
     const id = uid();
     const m = METRICS.find((x) => x.id === metricId);
+    const row = quickScores(cond).find((r) => r.id === metricId) || {};
+    if (row.daily) {
+      // Hours in a wheelchair: one total a day, so this takes the place of what was logged earlier today.
+      const before = data.entries;
+      setData((d) => ({ ...d, entries: [...withoutDay(d.entries, metricId, today()), { id, date: today(), [metricId]: n }] }));
+      setToast({ text: row.hours ? `Hours of ${row.name} logged for today: ${n}` : `${m.short} ${n}/${scoreMax(row)} logged for today`,
+        undo: () => setData((d) => ({ ...d, entries: before })) });
+      return;
+    }
     setData((d) => ({ ...d, entries: [...d.entries, { id, date: today(), [metricId]: n }] }));
     setToast({ text: `${m.short} ${n}/10 logged for today`, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
   };
@@ -8655,6 +8757,10 @@ function FabryTracker() {
   const sortedEntries = [...data.entries].sort((a, b) => toT(b.date) - toT(a.date));
   const formHasValue = METRICS.some((m) => hasVal(form[m.id]));
   const formBadTiter = METRICS.some((m) => m.kind === "titer" && hasVal(form[m.id]) && parseTiter(form[m.id]) === null);
+  // A result with a top value (hours in a day) that was typed above it, or below zero.
+  // Vaccination notes typed without choosing the vaccine they are for.
+  const formNotesAlone = hasVal(form.vaccineNotes) && String(form.vaccineNotes).trim() && !hasVal(form.vaccine);
+  const formOverMax = METRICS.find((m) => m.max !== undefined && hasVal(form[m.id]) && !(Number(form[m.id]) >= 0 && Number(form[m.id]) <= m.max));
   const creatUnit = form.creatUnit || (region === "eu" ? "umol" : "mgdl");
 
   const saveEntry = () => {
@@ -8666,6 +8772,8 @@ function FabryTracker() {
       if (m.kind === "multi") { const picked = multiValues(m, form[m.id]).join(","); if (picked) entry[m.id] = picked; return; }
       entry[m.id] = m.kind === "titer" ? parseTiter(form[m.id]) : units.storeFrom(m.id, form[m.id], form[`u_${m.id}`] || units.unit(m));
     });
+    // Vaccination notes belong to a vaccine: without one chosen there is nothing to list them under.
+    if (!hasVal(entry.vaccine)) delete entry.vaccineNotes;
     if (hasVal(form.creatinine)) {
       const v = Number(form.creatinine);
       entry.creatinine = creatUnit === "umol" ? roundTo(v / UMOL_PER_MGDL, 4) : v;
@@ -8841,7 +8949,7 @@ function FabryTracker() {
         : m.kind === "yesno"
           ? { fields: [dateField(today()), { name: "value", label: m.short, type: "select", value: "0", options: [{ value: "0", label: "No" }, { value: "1", label: "Yes" }] }],
             onSave: (v) => addValues({ [m.id]: Number(v.value) }, v.date, m.short) }
-          : { fields: [dateField(today()), { name: "value", label: unit ? `${m.short} (${unit})` : m.short, type: "number", min: m.min, value: "" }],
+          : { fields: [dateField(today()), { name: "value", label: unit ? `${m.short} (${unit})` : m.short, type: "number", min: m.min, max: m.max, value: "" }],
             onSave: (v) => addValues({ [m.id]: units.store(m.id, v.value) }, v.date, m.short) };
       return {
         add,
@@ -8865,7 +8973,7 @@ function FabryTracker() {
             cells: { value: yes ? valueText(m, e[m.id], units) : String(shown), src: tag(e) },
             edit: { fields: [dateField(e.date), yes
               ? { name: "value", label: m.short, type: "select", value: String(Number(e[m.id]) ? 1 : 0), options: [{ value: "0", label: "No" }, { value: "1", label: "Yes" }] }
-              : { name: "value", label: unit ? `${m.short} (${unit})` : m.short, type: "number", min: m.min, value: String(shown) }],
+              : { name: "value", label: unit ? `${m.short} (${unit})` : m.short, type: "number", min: m.min, max: m.max, value: String(shown) }],
               onSave: (v) => correctValues(e.id, { [m.id]: units.store(m.id, v.value) }, v.date, m.short) },
             onDelete: () => deleteValues(e.id, [m.id], m.short),
           };
@@ -8896,6 +9004,31 @@ function FabryTracker() {
               onSave: (v) => correctValues(e.id, { creatinine: units.store("creatinine", v.value), heightCm: hasVal(v.height) ? units.store("heightCm", v.height) : "" }, v.date, "Creatinine"),
             },
             onDelete: () => deleteValues(e.id, ["creatinine"], "Creatinine"),
+          };
+        }),
+      };
+    }
+    if (table.kind === "vaccines") {
+      const vm = metricById("vaccine");
+      const fields = (e) => [dateField(e ? e.date : today()),
+        { name: "vaccine", label: "Vaccine", type: "select", value: e ? e.vaccine : "",
+          options: e ? vm.options : [{ value: "", label: "Choose one" }, ...vm.options],
+          validate: (v) => (hasVal(v) ? "" : "Choose the vaccine.") },
+        { name: "notes", label: "Notes (optional)", type: "text", value: e ? e.vaccineNotes || "" : "" }];
+      const saved = (v) => ({ vaccine: v.vaccine, vaccineNotes: String(v.notes || "").trim().slice(0, 2000) });
+      return {
+        add: { fields: fields(null), onSave: (v) => addValues(saved(v), v.date, "Vaccination"),
+          button: "+ Add a vaccination", title: "Add a vaccination", save: "Save vaccination", hint: " Tap Add a vaccination to enter a new one." },
+        title: "Vaccinations",
+        columns: [{ key: "value", label: "Vaccine" }, { key: "notes", label: "Notes" }],
+        rows: data.entries.filter((e) => hasVal(e.vaccine)).map((e) => {
+          // The vaccine's name is translated here, so one sentence works for every vaccine.
+          const name = dyn(tr(choiceLabel(vm, e.vaccine)));
+          return {
+            id: e.id, date: e.date, what: "vaccination", label: name,
+            cells: { value: choiceLabel(vm, e.vaccine), notes: e.vaccineNotes || "" },
+            edit: { fields: fields(e), onSave: (v) => correctValues(e.id, saved(v), v.date, "Vaccination") },
+            onDelete: () => deleteValues(e.id, ["vaccine", "vaccineNotes"], "Vaccination"),
           };
         }),
       };
@@ -9410,15 +9543,24 @@ function FabryTracker() {
               {quickScores(cond).map((row) => (
                 <div key={row.id}>
                   <p className="text-sm mb-2" style={{ color: C.muted }}>{row.prompt}</p>
-                  <div className="grid gap-2 mb-4" style={{ gridTemplateColumns: `repeat(${row.min === 0 ? 6 : 5}, minmax(0, 1fr))` }}>
-                    {(row.min === 0 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).map((n) => (
+                  <div className="grid gap-2 mb-4" data-quick-score={row.id}
+                    style={{ gridTemplateColumns: `repeat(${row.min === 0 && !row.max ? 6 : 5}, minmax(0, 1fr))` }}>
+                    {scoreChoices(row).map((n) => {
+                      // The color deepens toward the top number, whether that is 10 or 24.
+                      const depth = (n * 10) / scoreMax(row);
+                      // A once-a-day total shows which number is saved for today.
+                      const todays = row.daily && data.entries.some((e) => e.date === today() && Number(e[row.id]) === n && hasVal(e[row.id]));
+                      return (
                       <button key={n} onClick={() => { quickScore(row.id, n); pop(`${row.id}-${n}`); }}
-                        aria-label={`Log ${row.name || row.id} ${n} out of 10`}
+                        aria-label={row.hours ? `Log hours of ${row.name} today: ${n}` : `Log ${row.name || row.id} ${n} out of 10`}
+                        aria-pressed={row.daily ? todays : undefined}
                         className={`fx-press py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 ${popped === `${row.id}-${n}` ? "fx-pop" : ""}`}
-                        style={{ background: `rgba(${row.rgb},${0.06 + n * 0.07})`, color: n > 6 ? "#FFFFFF" : C.ink }}>
+                        style={{ background: `rgba(${row.rgb},${0.06 + depth * 0.07})`, color: depth > 6 ? "#FFFFFF" : C.ink,
+                          outline: todays ? `3px solid ${C.ink}` : undefined, outlineOffset: todays ? 1 : undefined }}>
                         {n}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                   {row.note && <p className="text-xs -mt-2 mb-4" style={{ color: C.muted }}>{row.note}</p>}
                 </div>
@@ -9561,6 +9703,7 @@ function FabryTracker() {
                             onTable={() => setTable({ kind: "infusion" })} />;
                         }
                         if (k === "eyeVisits") return <VisionCard key={k} entries={data.entries} onTable={() => setTable({ kind: "eyes" })} />;
+                        if (k === "vaccines") return <VaccineCard key={k} entries={data.entries} onTable={() => setTable({ kind: "vaccines" })} />;
                         if (k === "bmi") {
                           return <BMIChart key={k} entries={data.entries} meds={medsFor(k, sortedMeds)} domain={domain}
                             onTable={() => setTable({ kind: "bmi" })} />;
@@ -9656,17 +9799,17 @@ function FabryTracker() {
                   {c.charts.includes("pta") && <HearingInputs form={form} setForm={setForm} />}
                   {c.charts.includes("infRxn") && <InfusionInputs form={form} setForm={setForm} />}
                   {addFields(c).map((m) => (m.kind === "choice" ? (
-                    <Field key={m.id} info={m.id} label={m.id === "stoneProc" ? "Kidney stone procedure, if you had one on this date" : `${metricLabel(cond, m)}`}>
+                    <Field key={m.id} info={m.id} label={m.id === "stoneProc" ? "Kidney stone procedure, if you had one on this date" : m.id === "vaccine" ? "Vaccine, if you had one on this date" : `${metricLabel(cond, m)}`}>
                       <select className={inputCls} style={inputStyle} value={form[m.id] ?? ""}
                         onChange={(e) => setForm({ ...form, [m.id]: e.target.value })}>
-                        <option value="">{m.id === "stoneProc" ? "No procedure" : "Not recorded"}</option>
+                        <option value="">{m.id === "stoneProc" ? "No procedure" : m.id === "vaccine" ? "No vaccine" : "Not recorded"}</option>
                         {m.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     </Field>
                   ) : m.kind === "text" ? (
                     <Field key={m.id} info={m.id} label={`${metricLabel(cond, m)} (optional)`}>
                       <textarea rows={3} maxLength={2000} className={inputCls} style={inputStyle} value={form[m.id] ?? ""}
-                        placeholder="For example: eye drops 4 times a day, sunglasses outdoors, next visit in 6 months"
+                        placeholder={m.placeholder || "For example: eye drops 4 times a day, sunglasses outdoors, next visit in 6 months"}
                         onChange={(e) => setForm({ ...form, [m.id]: e.target.value })} />
                     </Field>
                   ) : m.kind === "titer" ? (
@@ -9695,7 +9838,13 @@ function FabryTracker() {
               {form.date > today() && (
                 <p className="text-sm mb-2" style={{ color: C.error }}>The test date can't be in the future.</p>
               )}
-              <Button onClick={saveEntry} disabled={!formHasValue || formBadTiter || !form.date || form.date > today()}>Save results</Button>
+              {formOverMax && (
+                <p className="text-sm mb-2" role="alert" style={{ color: C.error }}>{`${formOverMax.label} must be from 0 to ${formOverMax.max}.`}</p>
+              )}
+              {formNotesAlone && (
+                <p className="text-sm mb-2" role="alert" style={{ color: C.error }}>Choose the vaccine these notes are for.</p>
+              )}
+              <Button onClick={saveEntry} disabled={!formHasValue || formBadTiter || Boolean(formOverMax) || Boolean(formNotesAlone) || !form.date || form.date > today()}>Save results</Button>
             </div>
 
             {sortedEntries.length > 0 && (

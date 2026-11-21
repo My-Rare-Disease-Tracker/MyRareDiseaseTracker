@@ -12,6 +12,17 @@ struct WatchConfig: Codable, Equatable {
         var min: Int
         var rgb: String?   // the score's color on the phone, like "15,110,120"
         var high: Bool?    // true when a higher number is better (quality of life)
+        var max: Int?      // the top number: 10 unless the phone says otherwise (24 for hours in a day)
+        var unit: String?  // "h" for hours; missing or empty for a score out of 10
+
+        // The top number of the scale, never below the bottom one.
+        var top: Int { Swift.max(min, max ?? 10) }
+        // True for a count of hours instead of a score.
+        var isHours: Bool { !(unit ?? "").isEmpty }
+        // How a value reads: "7/10", or "7 h" for hours.
+        func text(_ value: Int) -> String {
+            isHours ? "\(value) \(unit ?? "")" : "\(value)/\(top)"
+        }
     }
     struct EventType: Codable, Equatable, Identifiable {
         var id: String
@@ -179,8 +190,8 @@ final class WatchStore: NSObject, WCSessionDelegate {
     }
 
     func logScore(_ score: WatchConfig.Score, _ value: Int) {
-        send(["kind": "score", "metric": score.id, "value": value], recentText: "\(score.label) \(value)/10")
-        last[score.id] = "\(value)/10"
+        send(["kind": "score", "metric": score.id, "value": value], recentText: "\(score.label) \(score.text(value))")
+        last[score.id] = score.text(value)
     }
 
     // An infusion reaction: the score, the premedications taken (their ids) and the infusion time in minutes, if given.

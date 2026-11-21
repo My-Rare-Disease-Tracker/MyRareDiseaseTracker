@@ -65,6 +65,12 @@ export const PREMEDS = [
   { id: "solumedrol", name: "Methylprednisolone (Solu-Medrol)", short: "Solu-Medrol", color: "#B5651D" },
 ];
 const PREMED_IDS = PREMEDS.map((x) => x.id);
+// Vitamin D supplements, for every condition with a vitamin D graph.
+const VITAMIN_D_MEDS = ["vitD3", "vitD2", "calcifediol", "calciumVitD"];
+// How many hours a day in a wheelchair, in the quick log: one tap from 0 to 24. One value a day, so a new tap
+// replaces what was logged earlier that day.
+const WHEELCHAIR_SCORE = { id: "wheelchair", name: "wheelchair use", prompt: "How much did you use a wheelchair today, from 0 to 24 hours?",
+  rgb: "107,79,160", min: 0, max: 24, hours: true, daily: true };
 
 // Lab tests and measurements added for the new conditions. Fabry's own tests are defined in App.jsx.
 // dp: decimals shown in U.S. units. eu: { unit, f (multiply), a (add, optional), dp, ref }.
@@ -137,6 +143,19 @@ export const METRICS_EXTRA = [
   { id: "qol", label: "Quality of life (0–10)", short: "Quality of life", unit: "/10", dp: 1 },
   { id: "mobility", label: "Mobility limitations (0–10)", short: "Mobility limitations", unit: "/10", dp: 1 },
   { id: "stiffness", label: "Joint stiffness (0–10)", short: "Joint stiffness", unit: "/10", dp: 1 },
+  // Hours spent in a wheelchair in one day, from 0 to 24. Logged with one tap in the quick log.
+  { id: "wheelchair", label: "Wheelchair use", short: "Wheelchair use", unit: "hours a day", dp: 0, max: 24 },
+  // A vaccination: which vaccine, and free-text notes (for example the brand, or where it was given).
+  { id: "vaccine", label: "Vaccination", short: "Vaccination", unit: "", dp: 0, kind: "choice",
+    options: [
+      { value: "flu", label: "Flu (influenza)" },
+      { value: "pneumo", label: "Pneumococcal (pneumonia)" },
+      { value: "covid", label: "COVID-19" },
+      { value: "rsv", label: "RSV" },
+      { value: "pertussis", label: "Pertussis (whooping cough, Tdap)" },
+    ] },
+  { id: "vaccineNotes", label: "Vaccination notes", short: "Vaccination notes", unit: "", dp: 0, kind: "text",
+    placeholder: "For example: the brand, which dose it was, or where you got it" },
   // Kidney stone procedures: which one, which side, and free-text notes (for example, stone-free or stone analysis).
   { id: "stoneProc", label: "Kidney stone procedure", short: "Stone procedure", unit: "", dp: 0, kind: "choice",
     options: [
@@ -226,9 +245,11 @@ export const MED_GROUPS_EXTRA = [
   { id: "alstrom", label: "Alström therapies", specific: true, charts: ["weight", "bmi", "hba1c", "tg", "lvef"] },
   { id: "lipids2", label: "Triglycerides", charts: ["tg"] },
   { id: "heart", label: "Heart", charts: ["lvef", "lvedd", "lvmi"] },
-  { id: "gaucher", label: "Gaucher therapies", specific: true, charts: ["lysoGb1", "chito", "trap", "ace", "ccl18", "hgb", "plt", "pt", "ptt", "inr", "spleenMN", "liverMN", "alt", "ast", "dexaT", "dexaZ", "symptoms", "events", "qol", "mobility"] },
+  { id: "gaucher", label: "Gaucher therapies", specific: true, charts: ["lysoGb1", "chito", "trap", "ace", "ccl18", "hgb", "plt", "pt", "ptt", "inr", "spleenMN", "liverMN", "alt", "ast", "dexaT", "dexaZ", "symptoms", "events", "qol", "mobility", "wheelchair"] },
   { id: "bone", label: "Bone health", charts: ["events", "dexaT", "dexaZ"] },
-  { id: "pompe", label: "Pompe therapies", specific: true, charts: ["hex4", "ck", "alt", "ast", "rhgaa", "fvc", "fvcSupine", "fev1", "ivs", "lvmi", "sixMWT", "stairs10", "chairRise", "qol", "symptoms", "events"] },
+  // The forms of vitamin D that raise the 25-hydroxy vitamin D level on a blood test.
+  { id: "vitaminD", label: "Vitamin D", charts: ["vitD"] },
+  { id: "pompe", label: "Pompe therapies", specific: true, charts: ["hex4", "ck", "alt", "ast", "rhgaa", "fvc", "fvcSupine", "fev1", "ivs", "lvmi", "sixMWT", "stairs10", "chairRise", "wheelchair", "qol", "symptoms", "events"] },
   { id: "breathing", label: "Breathing support", charts: ["fvc", "fvcSupine", "fev1", "sob", "headache"] },
   { id: "mps", label: "MPS therapies", specific: true, charts: ["ugag", "lvef", "fvc", "fev1", "sixMWT", "stiffness", "heightCm", "liverMN", "spleenMN", "symptoms"] },
   { id: "replacement", label: "Dialysis and transplant", charts: ["egfr"] },
@@ -294,6 +315,12 @@ export const MEDS_EXTRA = [
   { id: "miglustatGD", group: "gaucher", name: "Miglustat (Zavesca)", short: "Zavesca", color: "#9A6200" },
   { id: "gaucherTrial", group: "gaucher", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD" },
   { id: "bisphosphonate", group: "bone", name: "Bisphosphonate (alendronate, zoledronic acid)", short: "Bisphosphonate", color: "#5D4037" },
+  // Vitamin D supplements: the forms that raise the 25-hydroxy vitamin D level. (Calcitriol and the other active
+  // forms are not here: they don't raise that level.)
+  { id: "vitD3", group: "vitaminD", name: "Vitamin D3 (cholecalciferol)", short: "Vitamin D3", color: "#9A6200" },
+  { id: "vitD2", group: "vitaminD", name: "Vitamin D2 (ergocalciferol)", short: "Vitamin D2", color: "#6B4FA0" },
+  { id: "calcifediol", group: "vitaminD", name: "Calcifediol (Rayaldee)", short: "Calcifediol", color: "#1F7A5A" },
+  { id: "calciumVitD", group: "vitaminD", name: "Calcium with vitamin D", short: "Calcium with vitamin D", color: "#455A64" },
   // Pompe
   { id: "alglucosidase", group: "pompe", name: "Alglucosidase alfa (Lumizyme, Myozyme)", short: "Lumizyme", color: "#1D5FA8", infusion: true },
   { id: "avalglucosidase", group: "pompe", name: "Avalglucosidase alfa (Nexviazyme, Nexviadyme)", short: "Nexviazyme", color: "#C0392B", infusion: true },
@@ -369,7 +396,7 @@ export const CONDITIONS = [
       { id: "palpitations", title: "Palpitations today", chartTitle: "Days with palpitations", types: ["palpitations"], daily: true },
       { id: "migraine", title: "Migraine today", chartTitle: "Days with a migraine", types: ["migraine"], daily: true },
     ],
-    meds: ["migalastat", "agala", "agalb", "pegun", "trial", ...kidneyCore, "statin", "gabapentin", "pregabalin", "carbamazepine", "amitriptyline", "opioid", "linaclotide", "agalEnzyme", "furosemide", "compression", ...PREMED_IDS, "custom"],
+    meds: ["migalastat", "agala", "agalb", "pegun", "trial", ...kidneyCore, "statin", "gabapentin", "pregabalin", "carbamazepine", "amitriptyline", "opioid", "linaclotide", "agalEnzyme", "furosemide", ...VITAMIN_D_MEDS, "compression", ...PREMED_IDS, "custom"],
     // For someone on infusions, the quick log asks about a reaction to an enzyme infusion (how bad, premedications,
     // how long it ran). Profile asks whether they're on infusions.
     infusionLog: true,
@@ -523,7 +550,7 @@ export const CONDITIONS = [
     ],
     labels: { pain: "Bone or joint pain (1–10)" },
     events: { title: "Something happened", chartTitle: "Fractures and dental abscesses", types: ["fracture", "dental"] },
-    meds: ["burosumab", "xlhTrial", "oralPhos", "activeVitD", "cinacalcet", "growthHormone", "custom"],
+    meds: ["burosumab", "xlhTrial", "oralPhos", "activeVitD", ...VITAMIN_D_MEDS, "cinacalcet", "growthHormone", "custom"],
     trials: "X-linked hypophosphatemia",
     pubmed: '("X-linked hypophosphatemia"[tiab] OR "X-linked hypophosphataemia"[tiab] OR XLH[tiab])',
     topics: [
@@ -998,7 +1025,8 @@ export const CONDITIONS = [
       { id: "blood", label: "Hematology", charts: ["hgb", "plt", "pt", "ptt", "inr"] },
       { id: "organs", label: "Liver and spleen", charts: ["spleenMN", "liverMN", "alt", "ast"] },
       { id: "bones", label: "Bones and how you feel", charts: ["dexaT", "dexaZ", "symptoms", "events"] },
-      { id: "daily", label: "Quality of life and mobility", charts: ["qol", "mobility"] },
+      { id: "vitamins", label: "Vitamin D", charts: ["vitD"] },
+      { id: "daily", label: "Quality of life and mobility", charts: ["qol", "mobility", "wheelchair"] },
       { id: "breathing", label: "Breathing", charts: ["sob"] },
       { id: "seizures", label: "Seizures", charts: ["seizure"] },
     ],
@@ -1010,12 +1038,13 @@ export const CONDITIONS = [
       { id: "sob", name: "shortness of breath", prompt: "Shortness of breath today, from 1 (none) to 10 (worst)", rgb: "29,95,168" },
       { id: "qol", name: "quality of life", prompt: "Quality of life today, from 0 (worst) to 10 (best)", rgb: "31,122,90", min: 0 },
       { id: "mobility", name: "mobility limitations", prompt: "Mobility limitations today, from 0 (none) to 10 (can't get around)", rgb: "143,90,0", min: 0 },
+      WHEELCHAIR_SCORE,
     ],
     eventGroups: [
       { id: "events", title: "Bone crisis", chartTitle: "Bone crises", types: ["boneCrisis"] },
       { id: "seizure", title: "Seizure", chartTitle: "Seizures", types: ["seizure"] },
     ],
-    meds: ["imiglucerase", "velaglucerase", "taliglucerase", "eliglustat", "miglustatGD", "gaucherTrial", "bisphosphonate", ...PREMED_IDS, "custom"],
+    meds: ["imiglucerase", "velaglucerase", "taliglucerase", "eliglustat", "miglustatGD", "gaucherTrial", "bisphosphonate", ...VITAMIN_D_MEDS, ...PREMED_IDS, "custom"],
     infusionLog: true,
     trials: "Gaucher Disease",
     pubmed: '"gaucher disease"[tiab]',
@@ -1082,9 +1111,11 @@ export const CONDITIONS = [
       { id: "infusions", label: "Infusions", charts: ["infRxn"] },
       { id: "breathing", label: "Breathing", charts: ["fvc", "fvcSupine", "fev1", "sob", "headache"] },
       { id: "heart", label: "Heart (cardiac)", charts: ["ivs", "lvmi"] },
-      { id: "walking", label: "Walking and falls", charts: ["sixMWT", "stairs10", "chairRise", "events"] },
+      { id: "walking", label: "Walking and falls", charts: ["sixMWT", "stairs10", "chairRise", "wheelchair", "events"] },
+      { id: "vitamins", label: "Vitamin D", charts: ["vitD"] },
       { id: "qolSec", label: "Quality of life", charts: ["qol"] },
       { id: "hospital", label: "Hospital stays", charts: ["hosp"] },
+      { id: "vaccines", label: "Vaccinations", charts: ["vaccines"] },
       feel(),
     ],
     // Extra scores in the quick log, besides pain and fatigue.
@@ -1092,6 +1123,7 @@ export const CONDITIONS = [
       { id: "sob", name: "shortness of breath", prompt: "Shortness of breath today, from 1 (none) to 10 (worst)", rgb: "29,95,168" },
       { id: "qol", name: "quality of life", prompt: "Quality of life today, from 0 (worst) to 10 (best)", rgb: "31,122,90", min: 0 },
       { id: "chairRise", name: "difficulty rising from a chair", prompt: "Difficulty rising from a chair today, from 0 (none) to 10 (can't get up)", rgb: "143,90,0", min: 0 },
+      WHEELCHAIR_SCORE,
     ],
     eventGroups: [
       { id: "events", title: "Fall", chartTitle: "Falls", types: ["fall"] },
@@ -1100,7 +1132,7 @@ export const CONDITIONS = [
       { id: "hosp", title: "Hospitalization", chartTitle: "Hospitalizations", types: ["hosp"], askNote: "What was the hospitalization for?" },
     ],
     labels: { alt: "ALT (liver and muscle enzyme)" },
-    meds: ["alglucosidase", "avalglucosidase", "cipaglucosidase", "pompeTrial", "niv", ...PREMED_IDS, "custom"],
+    meds: ["alglucosidase", "avalglucosidase", "cipaglucosidase", "pompeTrial", "niv", ...VITAMIN_D_MEDS, ...PREMED_IDS, "custom"],
     infusionLog: true,
     trials: "Pompe Disease",
     pubmed: '("pompe disease"[tiab] OR "acid maltase deficiency"[tiab] OR "glycogen storage disease type II"[tiab])',

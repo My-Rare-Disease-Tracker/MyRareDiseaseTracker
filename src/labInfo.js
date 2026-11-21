@@ -23,6 +23,8 @@ const SRC = {
   self: "A score you give yourself. Use the quick log at the top of the Trends tab, or enter it under Add.",
   eye: "From your visit with your eye doctor (ophthalmologist).",
   stone: "From your urologist, your procedure report or your hospital discharge papers.",
+  vaccine: "On your vaccination record. Ask your doctor's office or the pharmacy that gave the vaccine, or look in your patient portal. Many states and countries also keep an immunization registry you can ask for a copy from.",
+  selfHours: "A number you count yourself. Use the quick log at the top of the Trends tab, or enter it under Add.",
   egfr: "The app calculates it from the creatinine on your blood test results, with your age and sex. Many lab reports list eGFR too.",
 };
 
@@ -172,6 +174,13 @@ export const LAB_INFO = {
   sob: { what: "How short of breath you've felt, from 1 to 10.", where: "self", dir: "score" },
   chairRise: { what: "How hard it is to get up from a chair, from 0 (easy) to 10 (can't do it).", where: "self", dir: "score" },
   stiffness: { what: "How stiff your joints have felt, from 0 (not at all) to 10 (the most).", where: "self", dir: "score" },
+  wheelchair: { what: "How many hours you used a wheelchair in a day, from 0 to 24.", where: "selfHours", dir: "track",
+    extra: "One number is kept for each day. If you log it again on the same day, the new number takes the place of the old one." },
+
+  // Vaccinations
+  vaccines: { what: "The vaccines you've had and the date of each one: flu, pneumococcal (pneumonia), COVID-19, RSV and pertussis (whooping cough).",
+    why: "Pompe disease can weaken the muscles you use to breathe and cough, so lung infections can be more serious. Keeping a list helps you and your care team see which vaccines you've had and when.",
+    where: "vaccine", dir: "", extra: "Your care team can tell you which vaccines you need and how often." },
 
   // Enzyme infusions
   infRxn: { what: "A reaction to an enzyme infusion, during it or in the hours after. It can include chills, fever, flushing, itching, hives, nausea, a headache, chest tightness or trouble breathing. You rate how bad it was, from 1 (mild) to 10 (worst).",
@@ -191,19 +200,20 @@ const BY_COND = {
 };
 
 // Chart and field ids that share one entry.
-const ALIAS = { hlL4000: "hearingL", hlL8000: "hearingL", hlR4000: "hearingR", hlR8000: "hearingR", eyeVisit: "eyeVisits", eyeNotes: "eyeVisits", stoneProc: "stoneProcs", stoneSide: "stoneProcs", stoneNotes: "stoneProcs", infPremeds: "infRxn", infMin: "infRxn" };
+const ALIAS = { hlL4000: "hearingL", hlL8000: "hearingL", hlR4000: "hearingR", hlR8000: "hearingR", eyeVisit: "eyeVisits", eyeNotes: "eyeVisits", stoneProc: "stoneProcs", stoneSide: "stoneProcs", stoneNotes: "stoneProcs", infPremeds: "infRxn", infMin: "infRxn",
+  vaccine: "vaccines", vaccineNotes: "vaccines" };
 
 export function labInfo(id, condId) {
   const key = ALIAS[id] || id;
   const base = LAB_INFO[key];
   if (!base) return null;
   const o = { ...base, ...((BY_COND[condId] || {})[key] || {}) };
-  return { what: o.what, where: SRC[o.where] || "", dir: DIR[o.dir] || "", extra: o.extra || "", how: o.how || [] };
+  return { what: o.what, why: o.why || "", where: SRC[o.where] || "", dir: DIR[o.dir] || "", extra: o.extra || "", how: o.how || [] };
 }
 
 // Every English string, for the translation files.
 export const LAB_INFO_STRINGS = [
   ...Object.values(SRC), ...Object.values(DIR),
-  ...Object.values(LAB_INFO).flatMap((x) => [x.what, x.extra, ...(x.how || [])].filter(Boolean)),
+  ...Object.values(LAB_INFO).flatMap((x) => [x.what, x.why, x.extra, ...(x.how || [])].filter(Boolean)),
   ...Object.values(BY_COND).flatMap((c) => Object.values(c).map((x) => x.what)),
 ];

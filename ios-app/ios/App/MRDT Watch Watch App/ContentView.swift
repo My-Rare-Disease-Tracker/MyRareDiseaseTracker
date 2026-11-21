@@ -21,8 +21,8 @@ enum Brand {
     }
 
     // Green for a good number, through yellow, to red for a bad one.
-    static func severity(_ value: Int, min: Int, highIsGood: Bool) -> Color {
-        var t = Double(value - min) / Double(max(1, 10 - min))
+    static func severity(_ value: Int, min: Int, top: Int = 10, highIsGood: Bool) -> Color {
+        var t = Double(value - min) / Double(max(1, top - min))
         if highIsGood { t = 1 - t }
         return t < 0.5
             ? Color(red: 0.20 + 1.6 * t * 0.8, green: 0.80, blue: 0.35 - 0.5 * t * 0.35)
@@ -192,13 +192,17 @@ struct ScoreView: View {
     @State private var crown: Double = 5
     @State private var saved: Int?
 
-    private var value: Int { min(10, max(score.min, Int(crown.rounded()))) }
-    private var tint: Color { Brand.severity(value, min: score.min, highIsGood: score.high ?? false) }
+    // The scale runs from the score's lowest number to its top one: 10, or 24 for hours in a day.
+    private var value: Int { min(score.top, max(score.min, Int(crown.rounded()))) }
+    private var tint: Color { Brand.severity(value, min: score.min, top: score.top, highIsGood: score.high ?? false) }
+    private var spoken: String {
+        score.isHours ? "\(value) \(store.t("hours", "hours"))" : "\(value) \(store.t("outOf10", "out of 10"))"
+    }
 
     var body: some View {
         Group {
             if let n = saved {
-                Done(text: "\(score.label) \(n)/10")
+                Done(text: "\(score.label) \(score.text(n))")
             } else {
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
@@ -206,7 +210,7 @@ struct ScoreView: View {
                         ZStack {
                             Circle().stroke(.white.opacity(0.15), lineWidth: 7)
                             Circle()
-                                .trim(from: 0, to: CGFloat(value - score.min + 1) / CGFloat(10 - score.min + 1))
+                                .trim(from: 0, to: CGFloat(value - score.min + 1) / CGFloat(score.top - score.min + 1))
                                 .stroke(tint, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                                 .animation(.easeOut(duration: 0.15), value: value)
@@ -217,13 +221,13 @@ struct ScoreView: View {
                         }
                         .frame(width: 92, height: 92)
                         .focusable()
-                        .digitalCrownRotation($crown, from: Double(score.min), through: 10, by: 1,
+                        .digitalCrownRotation($crown, from: Double(score.min), through: Double(score.top), by: 1,
                                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
                         .accessibilityElement()
                         .accessibilityLabel(score.label)
-                        .accessibilityValue("\(value) \(store.t("outOf10", "out of 10"))")
+                        .accessibilityValue(spoken)
                         .accessibilityAdjustableAction { dir in
-                            crown = Double(min(10, max(score.min, value + (dir == .increment ? 1 : -1))))
+                            crown = Double(min(score.top, max(score.min, value + (dir == .increment ? 1 : -1))))
                         }
                         stepButton("plus", by: 1)
                     }
@@ -245,11 +249,13 @@ struct ScoreView: View {
         }
         .navigationTitle(score.label)
         .containerBackground(Brand.background, for: .navigation)
+        // Hours start from the lowest number; a score out of 10 starts in the middle.
+        .onAppear { if score.isHours { crown = Double(score.min) } }
     }
 
     private func stepButton(_ icon: String, by step: Int) -> some View {
         Button {
-            crown = Double(min(10, max(score.min, value + step)))
+            crown = Double(min(score.top, max(score.min, value + step)))
         } label: {
             Image(systemName: icon).font(.title3.bold()).foregroundStyle(.white)
                 .frame(width: 34, height: 44)
