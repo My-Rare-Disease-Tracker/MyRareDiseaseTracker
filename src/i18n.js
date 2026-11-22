@@ -17,10 +17,30 @@ export const LANGS = [
   { id: "pt", label: "Português", locale: "pt-BR" },
   { id: "cs", label: "Čeština", locale: "cs" },
   { id: "nb", label: "Norsk (bokmål)", locale: "nb" },
-  { id: "zh", label: "简体中文", locale: "zh-CN" },
+  { id: "fi", label: "Suomi", locale: "fi" },
+  { id: "hi", label: "हिन्दी", locale: "hi-u-nu-latn" },
+  { id: "zh", label: "简体中文", locale: "zh-CN", htmlLang: "zh-Hans" },
+  // Traditional Chinese, twice: with Taiwan's wording, and with Hong Kong's characters and wording.
+  { id: "zh-TW", label: "繁體中文（台灣）", locale: "zh-TW", htmlLang: "zh-Hant-TW" },
+  { id: "zh-HK", label: "繁體中文（香港）", locale: "zh-HK", htmlLang: "zh-Hant-HK" },
   { id: "ja", label: "日本語", locale: "ja" },
   { id: "ar", label: "العربية", locale: "ar-u-nu-latn", rtl: true },
 ];
+
+// The app language for a phone language such as "pt-BR", "zh-Hant-TW" or "nn-NO" ("" when the app doesn't have it).
+export function langForLocale(tag) {
+  const t = String(tag || "").toLowerCase().replace(/_/g, "-");
+  let base = t.split(/[-@]/)[0];
+  if (base === "no" || base === "nn") base = "nb"; // Norwegian (any form) gets Bokmål
+  if (base === "zh") {
+    // Chinese: Simplified unless the phone asks for Traditional (Taiwan, Hong Kong, Macau).
+    if (/-hans(-|$)/.test(t)) return "zh";
+    if (/-(hk|mo)(-|$)/.test(t)) return "zh-HK";
+    if (/-(tw|hant)(-|$)/.test(t)) return "zh-TW";
+    return "zh";
+  }
+  return LANGS.some((x) => x.id === base) ? base : "";
+}
 
 const state = { lang: "en", dict: null, cond: [] };
 const FSI = "⁨";
@@ -41,9 +61,8 @@ export function savedLang() {
   } catch (e) { /* storage blocked */ }
   try {
     for (const l of navigator.languages || [navigator.language]) {
-      let base = String(l).toLowerCase().split(/[-_@]/)[0];
-      if (base === "no" || base === "nn") base = "nb"; // Norwegian (any form) gets Bokmål
-      if (LANGS.some((x) => x.id === base)) return base;
+      const id = langForLocale(l);
+      if (id) return id;
     }
   } catch (e) { /* fall through */ }
   return "en";
@@ -236,7 +255,8 @@ export async function setLanguage(id) {
 
 function applyDocument() {
   const html = document.documentElement;
-  html.setAttribute("lang", state.lang === "zh" ? "zh-Hans" : state.lang);
+  // Chinese says which characters it uses, so the phone picks the right shapes for them.
+  html.setAttribute("lang", (LANGS.find((l) => l.id === state.lang) || {}).htmlLang || state.lang);
   html.setAttribute("dir", isRTL() ? "rtl" : "ltr");
   window.dispatchEvent(new Event("fabry-lang-change"));
 }

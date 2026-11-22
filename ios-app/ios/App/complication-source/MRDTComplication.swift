@@ -32,7 +32,14 @@ private func quickLog() -> String {
     case "pt": return "Registro rápido"
     case "cs": return "Rychlý záznam"
     case "nb", "no", "nn": return "Hurtigregistrering"
-    case "zh": return "快速记录"
+    case "fi": return "Pikakirjaus"
+    case "hi": return "त्वरित लॉग"
+    case "zh":
+        // Traditional Chinese (Taiwan, Hong Kong, Macau) or Simplified.
+        let language = Locale.current.language
+        let traditional = language.script?.identifier == "Hant"
+            || ["TW", "HK", "MO"].contains(language.region?.identifier ?? "")
+        return traditional ? "快速記錄" : "快速记录"
     case "ja": return "クイック記録"
     case "ar": return "تسجيل سريع"
     default: return "Quick log"

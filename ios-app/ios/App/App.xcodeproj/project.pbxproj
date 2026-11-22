@@ -26,6 +26,10 @@
 		ADDDC9A330B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ADDDC99C30B07E9B001549F7 /* InfoPlist.strings */; };
 		ADDDC9A430B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ADDDC99930B07E9B001549F7 /* InfoPlist.strings */; };
 		C5C5C50430B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C5C5C50230B07E9B001549F7 /* InfoPlist.strings */; };
+		F1F1F50430B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1F1F50230B07E9B001549F7 /* InfoPlist.strings */; };
+		B1B1B50430B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = B1B1B50230B07E9B001549F7 /* InfoPlist.strings */; };
+		C7C7C50430B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C7C7C50230B07E9B001549F7 /* InfoPlist.strings */; };
+		C8C8C50430B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C8C8C50230B07E9B001549F7 /* InfoPlist.strings */; };
 		ADDDC9A530B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ADDDC99330B07E9B001549F7 /* InfoPlist.strings */; };
 		ADDDC9A630B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ADDDC99630B07E9B001549F7 /* InfoPlist.strings */; };
 		ADDDC9A730B07E9B001549F7 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ADDDC98A30B07E9B001549F7 /* InfoPlist.strings */; };
@@ -104,6 +108,10 @@
 		ADDDC99530B07E9B001549F7 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = InfoPlist.strings; sourceTree = "<group>"; };
 		ADDDC99830B07E9B001549F7 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = InfoPlist.strings; sourceTree = "<group>"; };
 		C5C5C50130B07E9B001549F7 /* cs */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = cs; path = InfoPlist.strings; sourceTree = "<group>"; };
+		F1F1F50130B07E9B001549F7 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = InfoPlist.strings; sourceTree = "<group>"; };
+		B1B1B50130B07E9B001549F7 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = InfoPlist.strings; sourceTree = "<group>"; };
+		C7C7C50130B07E9B001549F7 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = InfoPlist.strings; sourceTree = "<group>"; };
+		C8C8C50130B07E9B001549F7 /* zh-HK */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = InfoPlist.strings; sourceTree = "<group>"; };
 		ADDDC99B30B07E9B001549F7 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = InfoPlist.strings; sourceTree = "<group>"; };
 		ADDDC99E30B07E9B001549F7 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -186,6 +194,10 @@
 				ADDDC99730B07E9B001549F7 /* ja.lproj */,
 				ADDDC99A30B07E9B001549F7 /* nb.lproj */,
 				C5C5C50330B07E9B001549F7 /* cs.lproj */,
+				F1F1F50330B07E9B001549F7 /* fi.lproj */,
+				B1B1B50330B07E9B001549F7 /* hi.lproj */,
+				C7C7C50330B07E9B001549F7 /* zh-Hant.lproj */,
+				C8C8C50330B07E9B001549F7 /* zh-HK.lproj */,
 				ADDDC99D30B07E9B001549F7 /* pt-BR.lproj */,
 				ADDDC9A030B07E9B001549F7 /* zh-Hans.lproj */,
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
@@ -282,6 +294,38 @@
 				C5C5C50230B07E9B001549F7 /* InfoPlist.strings */,
 			);
 			path = cs.lproj;
+			sourceTree = "<group>";
+		};
+		F1F1F50330B07E9B001549F7 /* fi.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				F1F1F50230B07E9B001549F7 /* InfoPlist.strings */,
+			);
+			path = fi.lproj;
+			sourceTree = "<group>";
+		};
+		B1B1B50330B07E9B001549F7 /* hi.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				B1B1B50230B07E9B001549F7 /* InfoPlist.strings */,
+			);
+			path = hi.lproj;
+			sourceTree = "<group>";
+		};
+		C7C7C50330B07E9B001549F7 /* zh-Hant.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				C7C7C50230B07E9B001549F7 /* InfoPlist.strings */,
+			);
+			path = "zh-Hant.lproj";
+			sourceTree = "<group>";
+		};
+		C8C8C50330B07E9B001549F7 /* zh-HK.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				C8C8C50230B07E9B001549F7 /* InfoPlist.strings */,
+			);
+			path = "zh-HK.lproj";
 			sourceTree = "<group>";
 		};
 		ADDDC99D30B07E9B001549F7 /* pt-BR.lproj */ = {
@@ -405,12 +449,16 @@
 				cs,
 				de,
 				es,
+				fi,
 				fr,
+				hi,
 				it,
 				ja,
 				nb,
 				"pt-BR",
 				"zh-Hans",
+				"zh-Hant",
+				"zh-HK",
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -439,6 +487,10 @@
 				ADDDC9A330B07E9B001549F7 /* InfoPlist.strings in Resources */,
 				ADDDC9A430B07E9B001549F7 /* InfoPlist.strings in Resources */,
 				C5C5C50430B07E9B001549F7 /* InfoPlist.strings in Resources */,
+				F1F1F50430B07E9B001549F7 /* InfoPlist.strings in Resources */,
+				B1B1B50430B07E9B001549F7 /* InfoPlist.strings in Resources */,
+				C7C7C50430B07E9B001549F7 /* InfoPlist.strings in Resources */,
+				C8C8C50430B07E9B001549F7 /* InfoPlist.strings in Resources */,
 				ADDDC9A530B07E9B001549F7 /* InfoPlist.strings in Resources */,
 				ADDDC9A630B07E9B001549F7 /* InfoPlist.strings in Resources */,
 				ADDDC9A730B07E9B001549F7 /* InfoPlist.strings in Resources */,
@@ -597,6 +649,38 @@
 			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
+		F1F1F50230B07E9B001549F7 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F1F1F50130B07E9B001549F7 /* fi */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		B1B1B50230B07E9B001549F7 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B1B1B50130B07E9B001549F7 /* hi */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		C7C7C50230B07E9B001549F7 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C7C7C50130B07E9B001549F7 /* zh-Hant */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		C8C8C50230B07E9B001549F7 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C8C8C50130B07E9B001549F7 /* zh-HK */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
 		ADDDC99C30B07E9B001549F7 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -732,7 +816,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = V8PQ9VWV82;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -757,7 +841,7 @@
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = V8PQ9VWV82;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -788,7 +872,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = V8PQ9VWV82;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -839,7 +923,7 @@
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = V8PQ9VWV82;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -886,7 +970,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = V8PQ9VWV82;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -901,7 +985,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 3.29;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.myrarediseasetracker.app.watchkitapp.MRDT-Complication";
@@ -934,7 +1018,7 @@
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = V8PQ9VWV82;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -949,7 +1033,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 3.29;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.myrarediseasetracker.app.watchkitapp.MRDT-Complication";
 				PRODUCT_NAME = "$(TARGET_NAME)";

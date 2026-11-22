@@ -1,0 +1,5 @@
+/* My Rare Disease Tracker: name and permission messages in this language */
+"CFBundleDisplayName" = "My RDT";
+"NSFaceIDUsageDescription" = "使用 Face ID 開啟您的健康記錄，無需輸入密碼。您的面容資料會保留在您的 iPhone 上。";
+"NSHealthShareUsageDescription" = "如果您選擇連接 Apple「健康」，App 會讀取您的血壓、靜止心率、體重和身高，並加入此 iPhone 上的記錄。不會傳送給我們或其他任何人。";
+"NSHealthUpdateUsageDescription" = "My Rare Disease Tracker 只會讀取 Apple「健康」中的資料，絕不會寫入、更改或刪除「健康」中的任何內容。";

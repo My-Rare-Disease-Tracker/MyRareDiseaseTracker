@@ -22,12 +22,12 @@ const CJK = /[　-鿿가-힯]/;
 // Number words a dictation might leave as words (mostly small ones, like a pain score).
 const WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 // "1 point 4", "1 coma 4" and so on, in each of the app's languages.
-const POINT = /(\d+)\s+(?:point|coma|virgule|komma|virgola|virgula|punto|punkt)\s+(\d+)/g;
+const POINT = /(\d+)\s+(?:point|coma|virgule|komma|virgola|virgula|punto|punkt|pilkku|piste|दशमलव|पॉइंट)\s+(\d+)/g;
 
 const ACTIONS = {
-  stop: ["stop", "stopped", "stopping", "quit", "discontinued", "ended", "off", "deje", "suspendi", "pare", "arrete", "abgesetzt", "gestoppt", "aufgehort", "smesso", "interrotto", "sospeso", "parei", "停", "أوقفت", "توقفت"],
-  start: ["start", "started", "starting", "begin", "began", "new", "empece", "empezar", "inicie", "iniciar", "comence", "commence", "debute", "begonnen", "angefangen", "iniziato", "cominciato", "comecei", "开始", "بدأت"],
-  dose: ["dose", "dosis", "dosage", "changed", "change", "increased", "increase", "decreased", "decrease", "now", "switched", "cambie", "aumente", "reduje", "augmente", "diminue", "geandert", "erhoht", "reduziert", "cambiato", "aumentato", "ridotto", "mudei", "aumentei", "diminui", "剂量", "جرعة"],
+  stop: ["stop", "stopped", "stopping", "quit", "discontinued", "ended", "off", "deje", "suspendi", "pare", "arrete", "abgesetzt", "gestoppt", "aufgehort", "smesso", "interrotto", "sospeso", "parei", "lopetin", "lopetettu", "lopetan", "बंद", "रोक", "停", "أوقفت", "توقفت"],
+  start: ["start", "started", "starting", "begin", "began", "new", "empece", "empezar", "inicie", "iniciar", "comence", "commence", "debute", "begonnen", "angefangen", "iniziato", "cominciato", "comecei", "aloitin", "aloitettu", "aloitan", "शुरू", "开始", "開始", "بدأت"],
+  dose: ["dose", "dosis", "dosage", "changed", "change", "increased", "increase", "decreased", "decrease", "now", "switched", "cambie", "aumente", "reduje", "augmente", "diminue", "geandert", "erhoht", "reduziert", "cambiato", "aumentato", "ridotto", "mudei", "aumentei", "diminui", "annos", "annosta", "muutin", "nostin", "laskin", "खुराक", "डोज़", "बदल", "剂量", "劑量", "جرعة"],
 };
 // Little words around a dose that aren't part of it ("to 2 mg", "at 300 mg").
 const FILLER = /^(?:to|at|of|is|was|on|a|de|da|di|du|auf|zu|sur|em|para|por)\s+/i;
@@ -69,7 +69,8 @@ export function makeVoiceParser({ metrics, meds, unitOptions, regionUnit, tr = (
   names.sort((a, b) => b.key.length - a.key.length);
   const metricById = (id) => metrics.find((m) => m.id === id);
 
-  const hasWord = (text, words) => words.some((w) => (CJK.test(w) || /[؀-ۿ]/.test(w)
+  // Chinese, Arabic and Hindi words are looked for anywhere in the sentence; the others as whole words.
+  const hasWord = (text, words) => words.some((w) => (CJK.test(w) || /[؀-ۿऀ-ॿ]/.test(w)
     ? text.includes(w) : new RegExp(`(?:^|[^\\p{L}\\p{N}])${escRe(w)}(?![\\p{L}\\p{N}])`, "u").test(text)));
 
   return function parse(said, records = []) {
@@ -107,7 +108,7 @@ export function makeVoiceParser({ metrics, meds, unitOptions, regionUnit, tr = (
       const segEnd = i + 1 < found.length ? found[i + 1].s : text.length;
       const seg = text.slice(f.e, segEnd);
       // This part of the sentence ("started A and stopped B" has two).
-      const SEP = /\s(?:and|then|also|y|et|und|e|poi|depois|puis|dann|然后|و)\s|[,;]|\.(?!\d)/g;
+      const SEP = /\s(?:and|then|also|y|et|und|e|poi|depois|puis|dann|ja|sitten|और|फिर|然后|然後|و)\s|[,;]|\.(?!\d)/g;
       const bParts = before.split(SEP);
       const clauseStart = f.s - bParts[bParts.length - 1].length;
       const cut = seg.search(SEP);
