@@ -14,7 +14,7 @@ import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
 import { labInfo } from "./labInfo.js";
 import { ALERT_EVERY_DAYS, alertDue, cleanWatch, countryName, countryOptions, fetchEnrolling, matchTrials } from "./trialAlerts.js";
-import { LANGS, currentLang, dateLocale, dyn, setLanguage, setConditionNames, tr } from "./i18n.js";
+import { LANGS, currentLang, dateLocale, dyn, setLanguage, setConditionNames, term, tr } from "./i18n.js";
 
 // Condition names inside sentences are translated on their own (see i18n.js).
 // The names of the phone's own unlock (see BIO_NAME) are placeholders in sentences too, translated on their own.
@@ -722,6 +722,20 @@ const valueText = (m, v, units) => (m.kind === "yesno" ? (Number(v) ? "Yes" : "N
   : m.kind === "multi" ? multiLabels(m, v).join(", ")
   : m.id === "infMin" ? durText(v)
   : `${units.show(m.id, v)}${units.unit(m) ? ` ${units.unit(m)}` : ""}`);
+// The same, for a list of results in a sentence: the words in it (yes/no, a choice, a unit such as "seconds") are
+// marked so each is translated on its own. What the person typed is left as it is.
+const LIST_SEP = ", ";
+const valueTerms = (m, v, units) => (m.kind === "yesno" ? term(Number(v) ? "Yes" : "No") : m.kind === "titer" ? titerText(v)
+  : m.kind === "text" ? valueText(m, v, units)
+  : m.kind === "choice" ? term(choiceLabel(m, v))
+  : m.kind === "multi" ? multiLabels(m, v).map(term).join(term(LIST_SEP))
+  : m.id === "infMin" ? term(durText(v))
+  : `${units.show(m.id, v)}${units.unit(m) ? ` ${term(units.unit(m))}` : ""}`);
+// One visit's results as a line: "Hemoglobin 10.2 g/dL, Platelets 72 ×10³/µL".
+const resultsLine = (e, profile, units) => [
+  ...METRICS.filter((m) => hasVal(e[m.id])).map((m) => `${term(m.short)} ${valueTerms(m, e[m.id], units)}`),
+  ...(() => { const g = calcEGFR(e, profile); return g && g.value ? [`eGFR ${g.value}`] : []; })(),
+].join(term(LIST_SEP));
 const phraseFor = (idx, cond) => PHRASES[idx].replace(/\{c\}/g, cond.short);
 
 // Sample data for a condition: Fabry uses SAMPLE; the others are built from their definitions.
@@ -8210,12 +8224,12 @@ function FabryTracker() {
       // Hours in a wheelchair: one total a day, so this takes the place of what was logged earlier today.
       const before = data.entries;
       setData((d) => ({ ...d, entries: [...withoutDay(d.entries, metricId, today()), { id, date: today(), [metricId]: n }] }));
-      setToast({ text: row.hours ? `Hours of ${row.name} logged for today: ${n}` : `${m.short} ${n}/${scoreMax(row)} logged for today`,
+      setToast({ text: row.hours ? `Hours of ${row.name} logged for today: ${n}` : `${term(m.short)} ${n}/${scoreMax(row)} logged for today`,
         undo: () => setData((d) => ({ ...d, entries: before })) });
       return;
     }
     setData((d) => ({ ...d, entries: [...d.entries, { id, date: today(), [metricId]: n }] }));
-    setToast({ text: `${m.short} ${n}/10 logged for today`, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
+    setToast({ text: `${term(m.short)} ${n}/10 logged for today`, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
   };
 
   const logGI = (type, note) => {
@@ -8228,7 +8242,7 @@ function FabryTracker() {
     setData((d) => ({ ...d, events: [...(d.events || []).filter((e) => !(grp && e.date === today()
       && ((grp.daily && grp.types.includes(e.type)) || (grp.perTypeDaily && e.type === type)))),
       { id, date: today(), type, ...(note ? { note } : {}) }] }));
-    setToast({ text: `${eventName(g)} logged for today`, undo: () => setData((d) => ({ ...d, events: before })) });
+    setToast({ text: `${term(eventName(g))} logged for today`, undo: () => setData((d) => ({ ...d, events: before })) });
   };
 
   // An infusion reaction from the quick log: one result for today with the score, premedications and infusion time.
@@ -8358,13 +8372,14 @@ function FabryTracker() {
     const before = data.entries;
     return () => setData((d) => ({ ...d, entries: before }));
   };
-  // Adds a new result from a chart's table, as its own visit on that date.
+  // Adds a new result from a chart's table, as its own visit on that date. (The name in each message below is
+  // marked with term(), so the message is translated for every test, event and medicine, not just a listed few.)
   const addValues = (values, date, label) => {
     const clean = Object.fromEntries(Object.entries(values).filter(([, v]) => hasVal(v)));
     if (!Object.keys(clean).length) return;
     const undo = keepEntries();
     setData((d) => ({ ...d, entries: [...d.entries, { id: uid(), date, ...clean }] }));
-    setToast({ text: `${label} added`, undo });
+    setToast({ text: `${term(label)} added`, undo });
   };
   // Removes one value from a visit. The visit goes too if nothing else was recorded on it.
   const deleteValues = (entryId, ids, label) => {
@@ -8378,7 +8393,7 @@ function FabryTracker() {
         return hasMetric(rest) ? [rest] : [];
       }),
     }));
-    setToast({ text: `${label} deleted`, undo });
+    setToast({ text: `${term(label)} deleted`, undo });
   };
   // Corrects values (in saved units). A new date moves just these values to that date.
   const correctValues = (entryId, changes, newDate, label) => {
@@ -8403,12 +8418,12 @@ function FabryTracker() {
       if (e.sample) moved.sample = true;
       return { ...d, entries: [...d.entries.map((x) => (x.id === entryId ? rest : x)), moved] };
     });
-    setToast({ text: `${label} corrected`, undo });
+    setToast({ text: `${term(label)} corrected`, undo });
   };
   const correctEvent = (id, date, type) => {
     const before = data.events;
     setData((d) => ({ ...d, events: (d.events || []).map((e) => (e.id === id ? { ...e, date, type } : e)) }));
-    setToast({ text: `${eventName(eventType(type))} corrected`, undo: () => setData((d) => ({ ...d, events: before })) });
+    setToast({ text: `${term(eventName(eventType(type)))} corrected`, undo: () => setData((d) => ({ ...d, events: before })) });
   };
   const correctMed = (id, changes) => {
     const before = data.meds;
@@ -8444,7 +8459,7 @@ function FabryTracker() {
   const deleteEvent = (id) => {
     const ev = (data.events || []).find((e) => e.id === id);
     setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) }));
-    if (ev) setToast({ text: `${eventName(eventType(ev.type))} deleted`, undo: () => setData((d) => ({ ...d, events: [...(d.events || []), ev] })) });
+    if (ev) setToast({ text: `${term(eventName(eventType(ev.type)))} deleted`, undo: () => setData((d) => ({ ...d, events: [...(d.events || []), ev] })) });
   };
   const deleteEntry = (entry) => {
     setData((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== entry.id) }));
@@ -8452,7 +8467,7 @@ function FabryTracker() {
   };
   const deleteMed = (med) => {
     setData((d) => ({ ...d, meds: d.meds.filter((x) => x.id !== med.id) }));
-    setToast({ text: `${medInfo(med).name} deleted`, undo: () => setData((d) => ({ ...d, meds: [...d.meds, med] })) });
+    setToast({ text: `${term(medInfo(med).name)} deleted`, undo: () => setData((d) => ({ ...d, meds: [...d.meds, med] })) });
   };
   const [confirm, setConfirm] = useState("");
 
@@ -9904,10 +9919,7 @@ function FabryTracker() {
                     <div>
                       <div className="font-bold">{fmtDate(toT(e.date))}</div>
                       <div className="text-sm" style={{ color: C.muted }}>
-                        {[
-                          ...METRICS.filter((m) => hasVal(e[m.id])).map((m) => `${m.short} ${valueText(m, e[m.id], units)}`),
-                          ...(() => { const g = calcEGFR(e, data.profile); return g && g.value ? [`eGFR ${g.value}`] : []; })(),
-                        ].join(", ")}
+                        {resultsLine(e, data.profile, units)}
                         {e.source === "record" && <span className="block text-xs" style={{ color: C.accent }}>From your health record</span>}
                       </div>
                     </div>

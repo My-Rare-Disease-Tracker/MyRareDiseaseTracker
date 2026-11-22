@@ -3274,5 +3274,18 @@
   "Hvis ingenting ble lastet ned, kopierer du teksten nedenfor og limer den inn i KI-verktøyet du har valgt.",
   "Regneark for KI",
   "Hvis du vil spørre en assistent med kunstig intelligens (KI) om resultatene dine, eksporterer du regnearket for KI (CSV) og limer det inn. Det lages uten navn, fødselsdato eller nøyaktige datoer. Å legge resultatene dine inn i et KI-verktøy er ditt valg og ditt ansvar. My Rare Disease Tracker er ikke ansvarlig for den beslutningen, for hva verktøyet gjør med opplysningene dine, eller for svarene fra noen KI. KI erstatter ikke legen din.",
-  ". Oppbevar den et trygt sted, for eksempel i e-posten din eller i skylagring. Hvis ingenting ble lastet ned, kopierer du teksten nedenfor og limer den inn i en e-post eller et notat."
+  ". Oppbevar den et trygt sted, for eksempel i e-posten din eller i skylagring. Hvis ingenting ble lastet ned, kopierer du teksten nedenfor og limer den inn i en e-post eller et notat.",
+  "{0} lagt til",
+  "{0} rettet",
+  "{0} slettet",
+  "{0} registrert for i dag",
+  "{0} {1}/{2} registrert for i dag",
+  ", ",
+  "FLC kappa",
+  "FLC lambda",
+  "A{0}c",
+  "Venstre øre {0} Hz",
+  "Høyre øre {0} Hz",
+  "mg/døgn",
+  "mmol/døgn"
 ]

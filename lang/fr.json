@@ -3274,5 +3274,18 @@
   "Si rien ne s'est téléchargé, copiez le texte ci-dessous et collez-le dans l'outil d'IA que vous avez choisi.",
   "Tableur pour l'IA",
   "Pour interroger un assistant d'intelligence artificielle (IA) sur vos résultats, exportez le tableur pour l'IA (CSV) et collez-le. Il est créé sans nom, date de naissance ni dates exactes. Saisir vos résultats dans un outil d'IA est votre choix et votre responsabilité. My Rare Disease Tracker n'est pas responsable de cette décision, de ce que l'outil fait de vos informations, ni des réponses d'une IA. L'IA ne remplace pas votre médecin.",
-  ". Conservez-le en lieu sûr, par exemple dans votre messagerie ou votre stockage en ligne. Si rien ne s'est téléchargé, copiez le texte ci-dessous et collez-le dans un e-mail ou une note."
+  ". Conservez-le en lieu sûr, par exemple dans votre messagerie ou votre stockage en ligne. Si rien ne s'est téléchargé, copiez le texte ci-dessous et collez-le dans un e-mail ou une note.",
+  "Élément ajouté : {0}",
+  "Élément corrigé : {0}",
+  "Élément supprimé : {0}",
+  "Noté pour aujourd’hui : {0}",
+  "Noté pour aujourd’hui : {0} {1}/{2}",
+  ", ",
+  "CLL kappa",
+  "CLL lambda",
+  "A{0}c",
+  "Oreille gauche {0} Hz",
+  "Oreille droite {0} Hz",
+  "mg/jour",
+  "mmol/jour"
 ]

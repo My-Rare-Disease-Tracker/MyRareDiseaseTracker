@@ -52,7 +52,17 @@ export const isRTL = () => Boolean((LANGS.find((l) => l.id === state.lang) || {}
 export const dateLocale = () => (LANGS.find((l) => l.id === state.lang) || {}).locale;
 // Marks a date (or other value that shouldn't be translated) so it becomes a placeholder.
 // (window.__i18nKeys turns the markers on in English too; it's used only to collect the strings to translate.)
-export const dyn = (s) => (state.lang === "en" && !(typeof window !== "undefined" && window.__i18nKeys) ? s : FSI + s + PDI);
+const marking = () => !(state.lang === "en" && !(typeof window !== "undefined" && window.__i18nKeys));
+export const dyn = (s) => (marking() ? FSI + s + PDI : s);
+// Marks a name inside a sentence (a test, an event, a medicine, a unit) so it's translated on its own.
+// "Hemoglobin added" is looked up whole first; if that sentence has no translation of its own, it's looked up as
+// "{0} added" with the name translated separately; and if there's no such pattern either, each marked name is
+// translated where it stands. That way a sentence works for every test without a translation written for each one.
+// The two marks are invisible characters, so nothing shows if one is ever left on the screen.
+const TS = "\u2063";
+const TE = "\u2064";
+const TERM_RE = new RegExp(`${TS}([^${TE}]*)${TE}`, "g");
+export const term = (s) => (marking() ? TS + s + TE : s);
 
 export function savedLang() {
   try {
@@ -82,28 +92,61 @@ export function templateOf(s) {
   const vals = [];
   // Values are swapped for private-use characters first, so later steps (like finding numbers) don't touch them.
   const put = (kind) => (m) => { vals.push({ kind, v: m }); return String.fromCharCode(0xe000 + vals.length - 1); };
-  let t = s.replace(new RegExp(`${FSI}[^${PDI}]*${PDI}`, "g"), put("raw"));
+  let t = s.replace(TERM_RE, (m, inner) => { vals.push({ kind: "term", v: inner }); return String.fromCharCode(0xe000 + vals.length - 1); });
+  t = t.replace(new RegExp(`${FSI}[^${PDI}]*${PDI}`, "g"), put("raw"));
   t = t.replace(EN_DATES, put("raw"));
   if (state.cond.length) t = t.replace(new RegExp(state.cond.map(escRe).join("|"), "g"), put("cond"));
   t = t.replace(/[-−]?\d+(?:[.,]\d+)*/g, put("raw"));
   // Number the placeholders in order of appearance.
   let n = 0;
   const order = [];
-  t = t.replace(/[\ue000-\ue0ff]/g, (c) => { order.push(vals[c.charCodeAt(0) - 0xe000]); return `{${n++}}`; });
+  t = t.replace(/[\ue000-\uefff]/g, (c) => { order.push(vals[c.charCodeAt(0) - 0xe000]); return `{${n++}}`; });
   return { t, vals: order };
+}
+
+const own = (d, k) => Object.prototype.hasOwnProperty.call(d, k);
+// Fills a translated pattern with its values. Condition names and marked names are translated on their own.
+function fill(d, pattern, vals) {
+  return pattern.replace(/\{(\d+)\}/g, (m, i) => {
+    const v = vals[Number(i)];
+    if (!v) return m;
+    if (v.kind === "cond") return own(d, v.v) ? d[v.v] : v.v;
+    if (v.kind === "term") return nameOf(d, v.v);
+    return v.v;
+  });
+}
+// A string with no marked names in it: the whole string, or its pattern.
+function lookupPlain(d, s) {
+  if (own(d, s)) return d[s];
+  const { t, vals } = templateOf(s);
+  if (!vals.length || !own(d, t)) return null;
+  return fill(d, d[t], vals);
+}
+// A marked name in this language (the name itself when it has no translation, like most abbreviations).
+// The same few names come up again and again in a long list of results, so each is worked out once per language.
+const nameCache = new WeakMap(); // a language's dictionary -> Map of name -> translation
+function nameOf(d, s) {
+  let seen = nameCache.get(d);
+  if (!seen) { seen = new Map(); nameCache.set(d, seen); }
+  if (seen.has(s)) return seen.get(s);
+  const out = lookupPlain(d, s);
+  const name = out === null || out === undefined ? s : out;
+  seen.set(s, name);
+  return name;
 }
 
 function lookup(s) {
   const d = state.dict;
   if (!d) return null;
-  if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
+  if (s.indexOf(TS) === -1) return lookupPlain(d, s);
+  // 1. The sentence as a whole may have its own translation.
+  const whole = lookupPlain(d, s.replace(TERM_RE, "$1"));
+  if (whole !== null && whole !== undefined) return whole;
+  // 2. Or a pattern with the names left open.
   const { t, vals } = templateOf(s);
-  if (!vals.length || !Object.prototype.hasOwnProperty.call(d, t)) return null;
-  return d[t].replace(/\{(\d+)\}/g, (m, i) => {
-    const v = vals[Number(i)];
-    if (!v) return m;
-    return v.kind === "cond" ? (Object.prototype.hasOwnProperty.call(d, v.v) ? d[v.v] : v.v) : v.v;
-  });
+  if (own(d, t)) return fill(d, d[t], vals);
+  // 3. Otherwise each name is translated where it stands.
+  return s.replace(TERM_RE, (m, inner) => nameOf(d, inner));
 }
 
 // Translates one string (keeping its surrounding spaces). Used for text that isn't on the screen, like emails.

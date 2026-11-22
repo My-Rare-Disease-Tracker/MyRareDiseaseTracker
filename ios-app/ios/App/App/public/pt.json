@@ -3274,5 +3274,18 @@
   "Se nada foi baixado, copie o texto abaixo e cole na ferramenta de IA que você escolheu.",
   "Planilha para IA",
   "Para perguntar a um assistente de inteligência artificial (IA) sobre seus resultados, exporte a planilha para IA (CSV) e cole nele. Ela é criada sem nome, data de nascimento ou datas exatas. Colocar seus resultados em uma ferramenta de IA é escolha e responsabilidade sua. O My Rare Disease Tracker não é responsável por essa decisão, pelo que a ferramenta faz com suas informações nem pelas respostas de nenhuma IA. A IA não substitui o seu médico.",
-  ". Guarde-o em um lugar seguro, como seu e-mail ou armazenamento em nuvem. Se nada foi baixado, copie o texto abaixo e cole em um e-mail ou em uma nota."
+  ". Guarde-o em um lugar seguro, como seu e-mail ou armazenamento em nuvem. Se nada foi baixado, copie o texto abaixo e cole em um e-mail ou em uma nota.",
+  "Item adicionado: {0}",
+  "Item corrigido: {0}",
+  "Item excluído: {0}",
+  "Registro de hoje: {0}",
+  "Registro de hoje: {0} {1}/{2}",
+  ", ",
+  "CLL kappa",
+  "CLL lambda",
+  "A{0}c",
+  "Ouvido esquerdo {0} Hz",
+  "Ouvido direito {0} Hz",
+  "mg/dia",
+  "mmol/dia"
 ]

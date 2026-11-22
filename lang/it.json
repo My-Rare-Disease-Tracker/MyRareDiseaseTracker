@@ -3274,5 +3274,18 @@
   "Se non è stato scaricato nulla, copia il testo qui sotto e incollalo nello strumento di IA che hai scelto.",
   "Foglio di calcolo per l'IA",
   "Per chiedere a un assistente di intelligenza artificiale (IA) dei tuoi risultati, esporta il foglio di calcolo per l'IA (CSV) e incollalo. Viene creato senza nome, data di nascita o date esatte. Inserire i tuoi risultati in uno strumento di IA è una tua scelta e una tua responsabilità. My Rare Disease Tracker non è responsabile di questa decisione, di ciò che lo strumento fa con le tue informazioni né delle risposte di alcuna IA. L'IA non sostituisce il tuo medico.",
-  ". Conservalo in un posto sicuro, come la tua email o il tuo spazio cloud. Se non è stato scaricato nulla, copia il testo qui sotto e incollalo in un'email o in una nota."
+  ". Conservalo in un posto sicuro, come la tua email o il tuo spazio cloud. Se non è stato scaricato nulla, copia il testo qui sotto e incollalo in un'email o in una nota.",
+  "Voce aggiunta: {0}",
+  "Voce corretta: {0}",
+  "Voce eliminata: {0}",
+  "Registrazione per oggi: {0}",
+  "Registrazione per oggi: {0} {1}/{2}",
+  ", ",
+  "FLC kappa",
+  "FLC lambda",
+  "A{0}c",
+  "Orecchio sinistro {0} Hz",
+  "Orecchio destro {0} Hz",
+  "mg/giorno",
+  "mmol/giorno"
 ]

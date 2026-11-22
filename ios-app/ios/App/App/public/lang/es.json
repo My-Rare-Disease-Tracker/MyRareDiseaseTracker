@@ -3274,5 +3274,18 @@
   "Si no se descargó nada, copie el texto de abajo y péguelo en la herramienta de IA que haya elegido.",
   "Hoja de cálculo para IA",
   "Para preguntarle a un asistente de inteligencia artificial (IA) sobre sus resultados, exporte la hoja de cálculo para IA (CSV) y péguela. Se crea sin nombre, fecha de nacimiento ni fechas exactas. Introducir sus resultados en una herramienta de IA es decisión y responsabilidad suya. My Rare Disease Tracker no es responsable de esa decisión, de lo que la herramienta haga con su información ni de las respuestas de ninguna IA. La IA no sustituye a su médico.",
-  ". Guárdelo en un lugar seguro, como su correo electrónico o el almacenamiento en la nube. Si no se descargó nada, copie el texto de abajo y péguelo en un correo electrónico o una nota."
+  ". Guárdelo en un lugar seguro, como su correo electrónico o el almacenamiento en la nube. Si no se descargó nada, copie el texto de abajo y péguelo en un correo electrónico o una nota.",
+  "Se agregó: {0}",
+  "Se corrigió: {0}",
+  "Se eliminó: {0}",
+  "Se registró hoy: {0}",
+  "Se registró hoy: {0} {1}/{2}",
+  ", ",
+  "CLL kappa",
+  "CLL lambda",
+  "A{0}c",
+  "Oído izquierdo {0} Hz",
+  "Oído derecho {0} Hz",
+  "mg/día",
+  "mmol/día"
 ]

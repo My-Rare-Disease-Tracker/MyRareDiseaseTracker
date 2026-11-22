@@ -3274,5 +3274,18 @@
   "Falls nichts heruntergeladen wurde, kopieren Sie den Text unten und fügen Sie ihn in das KI-Tool Ihrer Wahl ein.",
   "Tabelle für KI",
   "Wenn Sie einen KI-Assistenten (künstliche Intelligenz) zu Ihren Ergebnissen befragen möchten, exportieren Sie die Tabelle für KI (CSV) und fügen Sie sie dort ein. Sie wird ohne Namen, Geburtsdatum oder genaue Datumsangaben erstellt. Ihre Ergebnisse in ein KI-Tool einzugeben, ist Ihre Entscheidung und Ihre Verantwortung. My Rare Disease Tracker ist nicht verantwortlich für diese Entscheidung, dafür, was das Tool mit Ihren Informationen macht, oder für Antworten einer KI. KI ersetzt nicht Ihre Ärztin oder Ihren Arzt.",
-  ". Bewahren Sie sie an einem sicheren Ort auf, zum Beispiel in Ihren E-Mails oder Ihrem Cloud-Speicher. Falls nichts heruntergeladen wurde, kopieren Sie den Text unten und fügen Sie ihn in eine E-Mail oder Notiz ein."
+  ". Bewahren Sie sie an einem sicheren Ort auf, zum Beispiel in Ihren E-Mails oder Ihrem Cloud-Speicher. Falls nichts heruntergeladen wurde, kopieren Sie den Text unten und fügen Sie ihn in eine E-Mail oder Notiz ein.",
+  "{0} hinzugefügt",
+  "{0} korrigiert",
+  "{0} gelöscht",
+  "{0} für heute erfasst",
+  "{0} {1}/{2} für heute erfasst",
+  ", ",
+  "FLK Kappa",
+  "FLK Lambda",
+  "A{0}c",
+  "Linkes Ohr {0} Hz",
+  "Rechtes Ohr {0} Hz",
+  "mg/Tag",
+  "mmol/Tag"
 ]

@@ -3274,5 +3274,18 @@
   "Pokud se nic nestáhlo, zkopírujte text níže a vložte ho do nástroje AI, který jste si vybrali.",
   "Tabulka pro AI",
   "Chcete-li se na své výsledky zeptat asistenta umělé inteligence (AI), exportujte tabulku pro AI (CSV) a vložte ji do něj. Vytváří se bez jména, data narození a přesných datumů. Vložit výsledky do nástroje AI je vaše volba a vaše odpovědnost. My Rare Disease Tracker neodpovídá za toto rozhodnutí, za to, co nástroj s vašimi informacemi udělá, ani za odpovědi žádné AI. AI nenahrazuje vašeho lékaře.",
-  ". Uložte ho na bezpečné místo, například do e-mailu nebo cloudového úložiště. Pokud se nic nestáhlo, zkopírujte text níže a vložte ho do e-mailu nebo poznámky."
+  ". Uložte ho na bezpečné místo, například do e-mailu nebo cloudového úložiště. Pokud se nic nestáhlo, zkopírujte text níže a vložte ho do e-mailu nebo poznámky.",
+  "Přidáno: {0}",
+  "Opraveno: {0}",
+  "Smazáno: {0}",
+  "Zaznamenáno pro dnešek: {0}",
+  "Zaznamenáno pro dnešek: {0} {1}/{2}",
+  ", ",
+  "FLC kappa",
+  "FLC lambda",
+  "A{0}c",
+  "Levé ucho {0} Hz",
+  "Pravé ucho {0} Hz",
+  "mg/den",
+  "mmol/den"
 ]

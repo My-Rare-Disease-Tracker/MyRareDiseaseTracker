@@ -3274,5 +3274,18 @@
   "If nothing downloaded, copy the text below and paste it into the AI tool you chose.",
   "Spreadsheet for AI",
   "To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet for AI (CSV) and paste it in. It is made without a name, birth date or exact dates. Putting your results into an AI tool is your choice and your responsibility. My Rare Disease Tracker is not responsible for that decision, for what the tool does with your information or for any AI's answers. AI doesn't replace your doctor.",
-  ". Keep it somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste it into an email or note."
+  ". Keep it somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste it into an email or note.",
+  "{0} added",
+  "{0} corrected",
+  "{0} deleted",
+  "{0} logged for today",
+  "{0} {1}/{2} logged for today",
+  ", ",
+  "Kappa FLC",
+  "Lambda FLC",
+  "A{0}c",
+  "Left {0} Hz",
+  "Right {0} Hz",
+  "mg/day",
+  "mmol/day"
 ]

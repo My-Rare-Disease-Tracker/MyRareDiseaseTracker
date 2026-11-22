@@ -3274,5 +3274,18 @@
   "Jos mitään ei latautunut, kopioi alla oleva teksti ja liitä se valitsemaasi tekoälytyökaluun.",
   "Taulukko tekoälylle",
   "Jos haluat kysyä tuloksistasi tekoälyavustajalta, vie tekoälyä varten tehty taulukko (CSV) ja liitä se avustajaan. Se luodaan ilman nimeä, syntymäaikaa ja tarkkoja päivämääriä. Tulosten syöttäminen tekoälytyökaluun on oma valintasi ja omalla vastuullasi. My Rare Disease Tracker ei ole vastuussa tästä päätöksestä, siitä, mitä työkalu tekee tiedoillasi, eikä minkään tekoälyn vastauksista. Tekoäly ei korvaa lääkäriäsi.",
-  ". Säilytä se turvallisessa paikassa, esimerkiksi sähköpostissasi tai pilvitallennustilassa. Jos mitään ei latautunut, kopioi alla oleva teksti ja liitä se sähköpostiin tai muistiinpanoon."
+  ". Säilytä se turvallisessa paikassa, esimerkiksi sähköpostissasi tai pilvitallennustilassa. Jos mitään ei latautunut, kopioi alla oleva teksti ja liitä se sähköpostiin tai muistiinpanoon.",
+  "{0} lisätty",
+  "{0} korjattu",
+  "{0} poistettu",
+  "{0} kirjattu tälle päivälle",
+  "{0} {1}/{2} kirjattu tälle päivälle",
+  ", ",
+  "Vapaa kappa",
+  "Vapaa lambda",
+  "A{0}c",
+  "Vasen korva {0} Hz",
+  "Oikea korva {0} Hz",
+  "mg/vrk",
+  "mmol/vrk"
 ]
