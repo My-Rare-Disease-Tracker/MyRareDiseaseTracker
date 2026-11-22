@@ -356,6 +356,8 @@ const ALT_UNITS = {
   tsh: [{ unit: "µIU/mL", f: 1, dp: 2 }],
   uox: [{ unit: "µmol/24 h", f: 11.1, dp: 0 }],
   lysoGb1: [{ unit: "nmol/L", f: 2.166, dp: 1 }],
+  kappaFLC: [{ unit: "mg/dL", f: 0.1, dp: 2 }],
+  lambdaFLC: [{ unit: "mg/dL", f: 0.1, dp: 2 }],
   sixMWT: [{ unit: "ft", f: 3.28084, dp: 0 }],
   uvol: [{ unit: "L/day", f: 0.001, dp: 2 }],
   // Some labs report cystine itself rather than half-cystine; the number is half as big.
@@ -833,11 +835,16 @@ const csvCell = (v) => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-function buildCSV(data, units = makeUnits("us")) {
+// forAI makes the copy meant for pasting into an AI tool. It leaves out what identifies a person: no birth date
+// (age in whole years instead), no gene variant, no notes or trial names typed by the person, and every date is
+// replaced by a day number counted from the first item in the file. The day the file was made is left out too, since
+// it would let the real dates be worked back out. The name is never in this file.
+function buildCSV(data, units = makeUnits("us"), { forAI = false } = {}) {
   const rows = [];
   const cond = condOf(data);
   data.entries.forEach((e) => {
     METRICS.forEach((m) => {
+      if (forAI && m.kind === "text") return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
         m.kind === "titer" ? "titer" : units.unit(m), e.source === "record" ? "from health record" : ""]);
     });
@@ -849,7 +856,9 @@ function buildCSV(data, units = makeUnits("us")) {
     if (g && g.value) rows.push([e.date, "Result", "eGFR", g.value, "mL/min/1.73m²", `calculated, ${g.method}`]);
   });
   data.meds.forEach((m) => {
-    const d = medInfo(m);
+    const listed = MEDS.find((x) => x.id === effectiveMed(m).med);
+    // A trial drug's name or study number is typed by the person, so the AI copy uses the plain name.
+    const d = forAI && listed && listed.trial ? listed : medInfo(m);
     rows.push([m.start, "Treatment started", d.name, m.startDose || "", "", ""]);
     (m.doses || []).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, dc.dose, "", ""]));
     if (m.stop) rows.push([m.stop, "Treatment stopped", d.name, "", "", ""]);
@@ -859,6 +868,24 @@ function buildCSV(data, units = makeUnits("us")) {
     rows.push([e.date, "Event", g ? eventName(g) : e.type, 1, "event", ""]);
   });
   rows.sort((a, b) => a[0].localeCompare(b[0]));
+  // The leading byte-order mark lets Excel show symbols like µ and ² correctly.
+  const file = (lines) => "\uFEFF" + lines.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  if (forAI) {
+    const first = (rows.find((r) => r[0]) || [today()])[0];
+    const day = (d) => (d ? Math.round((toT(d) - toT(first)) / 864e5) : "");
+    const years = data.profile.birthDate ? Math.floor(ageAt(data.profile.birthDate, today())) : null;
+    return file([
+      [`${APP_INFO.name} export for AI`, "", "", "", "", "Made without name, birth date, gene variant or notes. Dates are day numbers counted from the first item (day 0)."],
+      ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
+      ["", "Profile", "Condition", cond.name, "", ""],
+      ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
+      // Ages of 90 and over are grouped, as health privacy rules ask.
+      ["", "Profile", "Age", years === null || years < 0 ? "" : years >= 90 ? "90 or older" : years, "years", ""],
+      ["", "Profile", "Sex", data.profile.sex || "", "", ""],
+      ["Day", "Type", "Item", "Value", "Unit", "Notes"],
+      ...rows.map((r) => [day(r[0]), ...r.slice(1)]),
+    ]);
+  }
   const head = [
     [`${APP_INFO.name} export`, "", "", "", "", `Exported ${today()}`],
     ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
@@ -869,8 +896,7 @@ function buildCSV(data, units = makeUnits("us")) {
     ["", "Profile", "Sex", data.profile.sex || "", "", ""],
     ["Date", "Type", "Item", "Value", "Unit", "Notes"],
   ];
-  // The leading byte-order mark lets Excel show symbols like µ and ² correctly.
-  return "\uFEFF" + [...head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+  return file([...head, ...rows]);
 }
 
 function tryDownload(text, filename, mime) {
@@ -3388,6 +3414,9 @@ const LAB_MAP = [
     ["uox", ["2701-1", "14862-7"], { "mg/(24.h)": 1, "mg/24h": 1, "mg/d": 1, "umol/(24.h)": 0.09003, "umol/24h": 0.09003, "mmol/(24.h)": 90.03, "mmol/24h": 90.03 }],
     ["pox", ["15085-4", "2699-7"], { "umol/l": 1, "mg/l": 11.107 }],
     ["chito", ["38355-4"], { "nmol/h/ml": 1, "u/l": 60, "nmol/min/ml": 60 }],
+    ["kappaFLC", ["36916-5"], { "mg/l": 1, "mg/dl": 10 }],
+    ["lambdaFLC", ["33944-0"], { "mg/l": 1, "mg/dl": 10 }],
+    ["flcRatio", ["48378-4"], { "": 1, "{ratio}": 1, "ratio": 1, "1": 1 }],
     ["hex4", ["53868-6"], { "mmol/mol{creat}": 1, "mmol/mol": 1 }],
     ["ugag", ["32799-9"], { "mg/mmol{creat}": 1, "mg/mmol": 1, "mg/g{creat}": 1 / 8.84, "mg/g": 1 / 8.84 }],
     ["wbcCystine", ["33872-3"], { "nmol{1/2cys}/mg{protein}": 1, "nmol/mg": 1, "nmol/mg{protein}": 1 }],
@@ -4227,7 +4256,7 @@ const ALL_TOUR_STEPS = [
     target: "profile-ai",
     fallback: "profile-backup",
     title: "Using artificial intelligence (AI) with your results",
-    body: `To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet (CSV) and paste it in. ${APP_INFO.name} has no control over what an AI answers, the questions asked or the data entered into the app, so it does not take responsibility for any AI's answers. AI doesn't replace your doctor.`,
+    body: `To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet for AI (CSV) and paste it in. It is made without a name, birth date or exact dates. Putting your results into an AI tool is your choice and your responsibility. ${APP_INFO.name} is not responsible for that decision, for what the tool does with your information or for any AI's answers. AI doesn't replace your doctor.`,
   },
   {
     tab: "profile",
@@ -5422,6 +5451,7 @@ function recordFile(data, person, { shared = false } = {}) {
   return { app: FILE_APP, version: 2, exported: today(), person: { name: person && person.name ? person.name : "" }, ...rest };
 }
 const fileSlug = (name) => (name || "").normalize("NFKD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+const AI_FILE_NAME = "rare-disease-tracker-for-ai.csv";
 const recordFileName = (person, kind) => ["fabry-record", fileSlug(person && person.name), today()].filter(Boolean).join("-") + "." + kind;
 
 // File picker that understands backups, shared copies and password-locked files.
@@ -8107,10 +8137,12 @@ function FabryTracker() {
   const exportData = async (kind, password) => {
     let text;
     if (kind === "csv") text = buildCSV(data, units);
+    else if (kind === "csvai") text = buildCSV(data, units, { forAI: true });
     else if (password) text = JSON.stringify(await lockRecord(recordFile(data, activePerson), password));
     else text = JSON.stringify(recordFile(data, activePerson), null, 2);
-    const filename = recordFileName(people.list.length > 1 ? activePerson : null, kind);
-    tryDownload(text, filename, kind === "csv" ? "text/csv" : "application/json");
+    // The AI copy's file name has no person's name and no date in it.
+    const filename = kind === "csvai" ? AI_FILE_NAME : recordFileName(people.list.length > 1 ? activePerson : null, kind);
+    tryDownload(text, filename, kind === "json" ? "application/json" : "text/csv");
     setExported({ kind, text, filename, locked: Boolean(password) });
     setCopied(false);
     setExportAsk("");
@@ -8118,7 +8150,7 @@ function FabryTracker() {
   };
   const backupNudge = useBackupNudge(data, backupDates[activeId]);
 
-  // The spreadsheet warning, shown under whichever CSV button was tapped (Export, or the AI section).
+  // The spreadsheet warning, shown under the Export spreadsheet button.
   const csvWarning = (
     <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="Spreadsheet warning"
       style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
@@ -8129,6 +8161,23 @@ function FabryTracker() {
       </p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => exportData("csv")}>Download spreadsheet</Button>
+        <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
+      </div>
+    </div>
+  );
+  // Shown before the AI copy is made: what it leaves out, and that sharing it with an AI tool is the person's own
+  // choice and responsibility.
+  const aiWarning = (
+    <div className="fx-fade p-3 mb-2 rounded-md" role="group" aria-label="AI export warning"
+      style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
+      <p className="text-sm font-bold mb-1" style={{ color: C.error }}>Before you export for AI</p>
+      <p className="text-sm mb-3">
+        This file is made without a name, birth date, exact dates, gene variant or notes. It still holds health
+        information, and it can't be locked. Putting it into an AI tool is your choice and your responsibility.
+        My Rare Disease Tracker is not responsible for what happens to it there.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => exportData("csvai")}>I understand, download</Button>
         <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
       </div>
     </div>
@@ -10443,7 +10492,7 @@ function FabryTracker() {
               </div>
             )}
             {exportAsk === "csv" && csvWarning}
-            {exported && (
+            {exported && exported.kind !== "csvai" && (
               <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
                 <p className="text-sm mb-2">
                   Downloading <span className="font-bold">{exported.filename}</span>
@@ -10464,24 +10513,52 @@ function FabryTracker() {
             <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>
               <p className="text-sm mb-2">
-                Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export the spreadsheet (CSV), then
-                copy and paste its values into the AI assistant of your choice and ask it questions, such as:
+                Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export a spreadsheet made for
+                AI (CSV), then copy and paste it into the AI assistant of your choice and ask it questions, such as:
               </p>
               <ul className="text-sm mb-2 pl-5" style={{ listStyle: "disc" }}>
                 <li>“How am I doing?”</li>
                 <li>“What questions should I ask my doctor?”</li>
               </ul>
-              <p className="text-sm mb-2">
-                When you paste your results into an AI, they're sent to the company that runs it, and its own privacy policy
-                applies. Leave out your name and anything else that identifies you.
+              <p className="text-sm mb-2" data-ai-left-out>
+                The spreadsheet for AI is made to leave out information that identifies a person. It has no name, birth
+                date, gene variant or notes. Age is given in years, and each date is replaced by the number of days since
+                the first result.
               </p>
-              <p className="text-sm mb-3" style={{ color: C.muted }}>
-                My Rare Disease Tracker isn't responsible for any answer an AI gives. Which AI you use, what you share with it
-                and what you ask it are your choice. Check what an AI tells you with your care team before making any health
-                decisions.
+              <p className="text-sm mb-2">
+                Medicine names and doses are included as they were typed. Look the file over before you share it, and take
+                out anything that could identify you or the person it is about.
+              </p>
+              <p className="text-sm mb-2">
+                Exporting results and putting them into an AI tool is your choice, made at your own discretion. Anything you
+                put into an AI tool is sent to the company that runs it, and that company's privacy policy applies.
+              </p>
+              <p className="text-sm mb-2" data-ai-responsibility>
+                My Rare Disease Tracker is not responsible for your decision to put information into an AI tool, for how that
+                tool stores, uses or protects it, or for any identifying information that is put into it, even by mistake.
+                Keeping that information secure is your responsibility.
+              </p>
+              <p className="text-sm mb-3">
+                My Rare Disease Tracker also isn't responsible for any answer an AI gives. Check what an AI tells you with
+                your care team before making any health decisions.
               </p>
               <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("csvai"); }}>Export spreadsheet for AI (CSV)</Button>
-              {exportAsk === "csvai" && <div className="mt-3">{csvWarning}</div>}
+              {exportAsk === "csvai" && <div className="mt-3">{aiWarning}</div>}
+              {exported && exported.kind === "csvai" && (
+                <div className="fx-fade p-3 mt-3 rounded-md" data-ai-exported style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                  <p className="text-sm mb-1">
+                    Downloading <span className="font-bold">{exported.filename}</span>.
+                  </p>
+                  <p className="text-sm mb-2">If nothing downloaded, copy the text below and paste it into the AI tool you chose.</p>
+                  <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()} aria-label="Spreadsheet for AI"
+                    className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
+                  <div className="flex gap-2 items-center">
+                    <Button kind="secondary" onClick={copyExport}>Copy text</Button>
+                    <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
+                    {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
+                  </div>
+                </div>
+              )}
             </section>
 
             <div data-tour="profile-restore">

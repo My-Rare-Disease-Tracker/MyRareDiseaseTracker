@@ -109,6 +109,12 @@ export const METRICS_EXTRA = [
   { id: "trap", label: "TRAP (tartrate-resistant acid phosphatase)", short: "TRAP", unit: "U/L", dp: 1 },
   { id: "ace", label: "ACE (angiotensin-converting enzyme)", short: "ACE", unit: "U/L", dp: 0 },
   { id: "ccl18", label: "CCL18 (PARC)", short: "CCL18", unit: "ng/mL", dp: 0 },
+  // Serum free light chains, checked in Gaucher disease to watch for a monoclonal gammopathy. Saved in mg/L, the
+  // unit most labs report; mg/dL can be typed too. No reference lines: normal ranges differ by lab method and
+  // shift with kidney function, so the lab report's own range is the one to use.
+  { id: "kappaFLC", label: "Kappa free light chains", short: "Kappa FLC", unit: "mg/L", dp: 1 },
+  { id: "lambdaFLC", label: "Lambda free light chains", short: "Lambda FLC", unit: "mg/L", dp: 1 },
+  { id: "flcRatio", label: "Kappa/lambda free light chain ratio", short: "Kappa/lambda ratio", unit: "", dp: 2 },
   // DEXA scores can be below zero. Adults past menopause or over 50 usually use the T-score; children and younger adults the Z-score.
   { id: "dexaT", label: "Bone density (DEXA), lowest T-score", short: "DEXA T-score", unit: "", dp: 1, min: -8, ref: { value: -2.5, label: "−2.5 (osteoporosis)" } },
   { id: "dexaZ", label: "Bone density (DEXA), lowest Z-score", short: "DEXA Z-score", unit: "", dp: 1, min: -8, ref: { value: -2, label: "−2.0 (low for age)" } },
@@ -1023,6 +1029,7 @@ export const CONDITIONS = [
       { id: "gaucher", label: "Gaucher specific", charts: ["lysoGb1", "chito", "trap", "ace", "ccl18"] },
       { id: "infusions", label: "Infusions", charts: ["infRxn"] },
       { id: "blood", label: "Hematology", charts: ["hgb", "plt", "pt", "ptt", "inr"] },
+      { id: "flc", label: "Free light chains", charts: ["kappaFLC", "lambdaFLC", "flcRatio"] },
       { id: "organs", label: "Liver and spleen", charts: ["spleenMN", "liverMN", "alt", "ast"] },
       { id: "bones", label: "Bones and how you feel", charts: ["dexaT", "dexaZ", "symptoms", "events"] },
       { id: "vitamins", label: "Vitamin D", charts: ["vitD"] },
@@ -1080,6 +1087,9 @@ export const CONDITIONS = [
         dexaZ: [-1.7, null, -1.6, null, -1.4, null, -1.3, null, -1.2],
         hgb: [10.2, 10.0, 11.1, 11.8, 12.3, 12.6, 12.8, 12.9, 13.0],
         plt: [72, 68, 88, 104, 118, 126, 131, 136, 140],
+        kappaFLC: [31.2, null, 27.5, null, 24.1, null, 21.6, null, 19.8],
+        lambdaFLC: [27.4, null, 25.1, null, 22.8, null, 20.9, null, 19.5],
+        flcRatio: [1.14, null, 1.1, null, 1.06, null, 1.03, null, 1.02],
         spleenMN: [11.5, null, 8.9, null, 6.2, null, 4.8, null, 4.1],
         liverMN: [1.6, null, 1.4, null, 1.25, null, 1.15, null, 1.1],
         pain: [6, 7, 5, 4, 4, 3, 3, 2, 2],

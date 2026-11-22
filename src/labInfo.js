@@ -26,7 +26,12 @@ const SRC = {
   vaccine: "On your vaccination record. Ask your doctor's office or the pharmacy that gave the vaccine, or look in your patient portal. Many states and countries also keep an immunization registry you can ask for a copy from.",
   selfHours: "A number you count yourself. Use the quick log at the top of the Trends tab, or enter it under Add.",
   egfr: "The app calculates it from the creatinine on your blood test results, with your age and sex. Many lab reports list eGFR too.",
+  flc: "On your blood test results, usually listed as free light chains, kappa and lambda, with the kappa/lambda ratio. Ask your clinic for a copy, or look in your patient portal.",
 };
+
+// Free light chains (Gaucher disease).
+const FLC_WHY = "People with Gaucher disease are more likely than others to have plasma cells that make too much of one antibody. This is called a monoclonal gammopathy (MGUS). It usually causes no problems, but in a small number of people it turns into multiple myeloma, a blood cancer. Many care teams check free light chains from time to time to watch for this.";
+const FLC_EXTRA = "The normal range depends on the lab's method, and both kinds rise when the kidneys work less well. Your lab report lists the normal range. Your care team can tell you what your results mean for you.";
 
 const DIR = {
   lower: "In general, lower is better.",
@@ -114,6 +119,12 @@ export const LAB_INFO = {
   lysoGb3: { what: "Lyso-Gb3 is a form of Gb3 in your blood. It's one of the most useful markers of Fabry disease activity.", where: "special", dir: "lower" },
   wbcCystine: { what: "The amount of cystine inside your white blood cells. It's a marker of cystinosis activity.", where: "special", dir: "lower" },
   lysoGb1: { what: "Lyso-Gb1 (glucosylsphingosine) is the main marker of Gaucher disease activity.", where: "special", dir: "lower" },
+  kappaFLC: { what: "Light chains are small pieces of the antibodies made by plasma cells, a type of white blood cell. There are two kinds, kappa and lambda. A little of each floats free in the blood. This test measures the free kappa.",
+    why: FLC_WHY, where: "flc", dir: "range", extra: FLC_EXTRA },
+  lambdaFLC: { what: "Light chains are small pieces of the antibodies made by plasma cells, a type of white blood cell. There are two kinds, kappa and lambda. A little of each floats free in the blood. This test measures the free lambda.",
+    why: FLC_WHY, where: "flc", dir: "range", extra: FLC_EXTRA },
+  flcRatio: { what: "The free kappa result divided by the free lambda result. It shows whether the two kinds of free light chains are in balance.",
+    why: FLC_WHY, where: "flc", dir: "range", extra: "A ratio outside the normal range can mean one group of plasma cells is making too much of one kind. Your lab report lists the normal range for its method. Your care team can tell you what your results mean for you." },
   chito: { what: "Chitotriosidase is an enzyme made by Gaucher cells. It's a marker of Gaucher disease activity.", where: "special", dir: "lower", extra: "Some people have a common gene change that means they make none. If so, this test isn't useful for them." },
   trap: { what: "Tartrate-resistant acid phosphatase (TRAP) is a marker of Gaucher disease activity.", where: "special", dir: "lower" },
   ace: { what: "Angiotensin-converting enzyme (ACE) can be high in Gaucher disease and is used as a marker of disease activity.", where: "blood", dir: "lower" },
