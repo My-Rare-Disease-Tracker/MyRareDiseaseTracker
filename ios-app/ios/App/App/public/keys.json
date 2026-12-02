@@ -3393,5 +3393,6 @@
   "Copy my results and open {0}",
   "Copy my results for my AI tool",
   "Other options",
-  "The copy couldn't be made. Choose Other options, then Export CSV file."
+  "The copy couldn't be made. Choose Other options, then Export CSV file.",
+  "The copy couldn't be made. Use Export CSV file instead."
 ]

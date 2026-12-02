@@ -3393,5 +3393,6 @@
   "Copiar mis resultados y abrir {0}",
   "Copiar mis resultados para mi herramienta de IA",
   "Otras opciones",
-  "No se pudo hacer la copia. Elija Otras opciones y luego Exportar archivo CSV."
+  "No se pudo hacer la copia. Elija Otras opciones y luego Exportar archivo CSV.",
+  "No se pudo hacer la copia. Use Exportar archivo CSV."
 ]

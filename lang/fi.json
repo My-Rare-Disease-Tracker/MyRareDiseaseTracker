@@ -3393,5 +3393,6 @@
   "Kopioi tulokseni ja avaa {0}",
   "Kopioi tulokseni tekoälytyökaluani varten",
   "Muut vaihtoehdot",
-  "Kopiota ei voitu tehdä. Valitse Muut vaihtoehdot ja sitten Vie CSV-tiedosto."
+  "Kopiota ei voitu tehdä. Valitse Muut vaihtoehdot ja sitten Vie CSV-tiedosto.",
+  "Kopiota ei voitu tehdä. Käytä sen sijaan Vie CSV-tiedosto."
 ]

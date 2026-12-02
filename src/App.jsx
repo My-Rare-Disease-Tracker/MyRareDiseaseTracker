@@ -8768,7 +8768,7 @@ function FabryTracker() {
             Your results are copied, then the tool you choose opens. You paste them in yourself. This app sends nothing.
           </p>
           <div className="flex flex-wrap gap-2 mb-3">
-            {AI_TOOLS.map((tool) => aiToolLink(tool, true, false, tool.id === "other" ? "Other AI" : dyn(tool.name)))}
+            {AI_TOOLS.map((tool) => aiToolLink(tool, true, tool.id === aiTool, tool.id === "other" ? "Other AI" : dyn(tool.name)))}
           </div>
           <label className="flex items-start gap-2 text-sm mb-3">
             <input type="checkbox" checked={aiRemember} onChange={(e) => setAiRemember(e.target.checked)} className="mt-1" style={{ accentColor: "var(--accent)" }} />
@@ -11244,21 +11244,21 @@ function FabryTracker() {
                 your care team before making any health decisions.
               </p>
               {(() => {
-                // With a remembered tool, one tap copies everything and opens it; "Other options" shows the full choice.
+                // The button always opens the warning first. With a remembered tool it is named on the button, and in
+                // the warning box that tool is the filled-in one, so it is two taps: this button, then the tool.
                 const fav = AI_TOOLS.find((t) => t.id === aiTool);
                 const open = () => { setExported(null); setAiSent(null); setExportAsk("csvai"); };
                 return (
                   <div className="flex flex-wrap gap-2 items-center" data-ai-start>
-                    {fav && data.entries.length > 0 && exportAsk !== "csvai"
-                      ? <>{aiToolLink(fav, false, true, fav.id === "other" ? "Copy my results for my AI tool" : `Copy my results and open ${dyn(fav.name)}`)}
-                        <Button kind="secondary" onClick={open}>Other options</Button></>
-                      : <Button onClick={open}>Analyze with AI</Button>}
+                    <Button onClick={open}>
+                      {!fav ? "Analyze with AI" : fav.id === "other" ? "Copy my results for my AI tool" : `Copy my results and open ${dyn(fav.name)}`}
+                    </Button>
                   </div>
                 );
               })()}
               {aiSent && exportAsk !== "csvai" && (
                 <p className="text-sm font-bold mt-3 p-3 rounded-md" role="status" data-ai-sent style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
-                  {!aiSent.ok ? "The copy couldn't be made. Choose Other options, then Export CSV file."
+                  {!aiSent.ok ? "The copy couldn't be made. Use Export CSV file instead."
                     : aiSent.tool.id === "other" ? "Copied. Now open your AI tool and paste your results into it."
                       : `Copied. Now paste your results into ${dyn(aiSent.tool.name)}.`}
                 </p>
