@@ -1,61 +1,54 @@
 // Range alerts: checks a result before it is saved (typed in, or found by an import) and again when it is exported.
 // Pure data and functions with no app state, so they can be tested on their own (see test/valueChecks.test.mjs).
 //
-// Two checks, both meant to catch typing, reading and unit mistakes. Neither one says a result is normal or abnormal.
-//   range  the value is outside the span usually seen for this test (wider than a lab's normal range).
-//   jump   the value is very different from the same test a short time before or after it.
+// Two checks, both meant to catch values that can't be right (a typing, reading or unit mistake). Neither one says
+// a result is normal or abnormal: the spans are kept wide on purpose, well past what a sick person's result can be,
+// so a real but very abnormal result is not flagged.
+//   range  the value is outside what is physically plausible for this test.
+//   jump   an adult's height, or a weight within a week, changed more than a body can.
 // A flagged value can still be saved: the person checks it against their report and decides.
 
-// The span usually seen for each test, in the unit the app saves in (see METRICS in App.jsx).
+// The plausible span for each test, in the unit the app saves in (see METRICS in App.jsx).
 export const USUAL = {
-  gb3: [0.5, 30],
-  lysoGb3: [0.2, 250],
-  creatinine: [0.3, 12],
-  heightCm: [45, 215],
-  weight: [5, 600],
-  uacr: [0, 6000],
-  upcr: [20, 12000],
-  lvmi: [40, 250],
-  ivs: [5, 30],
-  troponin: [1, 2000],
-  vitD: [5, 120],
-  b12: [150, 1500],
-  ldl: [20, 300],
-  sbp: [70, 220],
-  dbp: [35, 130],
-  hr: [35, 160],
-  hba1c: [4, 15],
-  potassium: [2.8, 6.8],
-  bicarb: [12, 36],
-  calcium: [6.5, 13],
-  phos: [1, 9],
-  mg: [0.8, 4],
-  urate: [1, 15],
-  hgb: [6, 20],
-  plt: [20, 900],
-  tg: [30, 1500],
-  alt: [3, 500],
-  ast: [5, 500],
-  tsh: [0.05, 30],
+  gb3: [0.05, 100],
+  lysoGb3: [0.05, 1000],
+  creatinine: [0.1, 25],
+  heightCm: [40, 250],
+  weight: [2, 1000],
+  uacr: [0, 30000],
+  upcr: [0, 50000],
+  lvmi: [20, 400],
+  ivs: [3, 45],
+  troponin: [0, 100000],
+  vitD: [1, 250],
+  b12: [30, 10000],
+  ldl: [5, 800],
+  sbp: [50, 300],
+  dbp: [20, 200],
+  hr: [20, 250],
+  hba1c: [3, 20],
+  potassium: [1.5, 10],
+  bicarb: [3, 60],
+  calcium: [3, 20],
+  phos: [0.3, 20],
+  mg: [0.3, 10],
+  urate: [0.3, 25],
+  hgb: [2, 25],
+  plt: [1, 2500],
+  tg: [10, 10000],
+  alt: [1, 20000],
+  ast: [1, 30000],
+  tsh: [0.001, 500],
 };
 
-// Tighter spans for adults (from age 18), where a child's value would be a mistake.
-export const USUAL_ADULT = { heightCm: [120, 215], weight: [55, 600] };
+// Tighter spans for adults (from age 18), where a child's value can't be right.
+export const USUAL_ADULT = { heightCm: [100, 250], weight: [50, 1000] };
 
-// How far a value can be from the same test nearby before it is flagged. ratio: the larger value divided by the
-// smaller one; days: how close in time the other result must be. cm: an absolute change, for height in adults.
+// Changes a body can't make. ratio: the larger value divided by the smaller one, within days of each other.
+// cm: an absolute change in height between two adult measurements.
 export const JUMPS = {
-  creatinine: { ratio: 1.35, days: 60 },
-  weight: { ratio: 1.12, days: 30 },
-  ldl: { ratio: 1.4, days: 60 },
-  b12: { ratio: 2, days: 180 },
-  vitD: { ratio: 2, days: 90 },
-  lysoGb3: { ratio: 2, days: 180 },
-  gb3: { ratio: 2, days: 180 },
-  uacr: { ratio: 4, days: 30 },
-  hgb: { ratio: 1.3, days: 30 },
-  potassium: { ratio: 1.4, days: 14 },
-  heightCm: { cm: 4, adultFrom: 20 },
+  weight: { ratio: 1.3, days: 7 },
+  heightCm: { cm: 5, adultFrom: 20 },
 };
 
 const DAY = 864e5;

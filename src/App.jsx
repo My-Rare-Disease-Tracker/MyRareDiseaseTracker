@@ -882,17 +882,17 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
   const rows = [];
   const keep = (date, id) => !period || Boolean(date && date >= period.from && date <= period.to)
     || Boolean(period.since && madeAt(id) !== null && madeAt(id) >= period.since);
-  // Range alerts (see valueChecks.js), written in the Notes column so a reader (or an AI) knows to check the value.
+  // Implausible-value alerts (see valueChecks.js), written in the Notes column so a reader (or an AI) knows to check the value.
   // A change is described in days, never by date, so the AI copy gives no real dates away.
   const series = {};
   const flagNote = (m, e) => {
     if (m.kind) return "";
     series[m.id] = series[m.id] || valuesOf(data.entries, m.id);
     return rangeChecks(m.id, e[m.id], e.date, series[m.id].filter((o) => o.id !== e.id), data.profile).map((f) => {
-      if (f.kind === "range") return "outside the usual range for this test, check it";
+      if (f.kind === "range") return "implausible value for this test, likely an error";
       const gap = Math.round((toT(f.other.date) - toT(e.date)) / 864e5);
       const when = gap === 0 ? "on the same day" : `${Math.abs(gap)} day${Math.abs(gap) === 1 ? "" : "s"} ${gap < 0 ? "earlier" : "later"}`;
-      return `very different from ${units.show(m.id, f.other.value)} ${units.unit(m)} ${when}`;
+      return `implausible change from ${units.show(m.id, f.other.value)} ${units.unit(m)} ${when}`;
     }).join("; ");
   };
   data.entries.filter((e) => keep(e.date, e.id)).forEach((e) => {
@@ -945,7 +945,7 @@ function exportAbout(data, { forAI, period, exportDay }) {
     `eGFR rows are calculated by the app from creatinine, sex and the age on that day (CKD-EPI 2021 from age 18, bedside Schwartz under 18). They are not reported by a lab.`,
     `Treatments: a treatment with no "Treatment stopped" row was still being taken when the file was made.`,
     events,
-    `Notes that say "outside the usual range" or "very different from" mark values the app flagged as possible typing, reading or unit mistakes.`,
+    `Notes that say "implausible" mark values the app flagged as physically unlikely, probably a typing, reading or unit mistake. The person chose to keep them.`,
     ...(forAI ? [`Not included: name, birth date, real dates, gene variant and typed notes. A blank profile value means it was not entered.`] : []),
   ];
 }
@@ -1026,13 +1026,27 @@ function shareFile(text, filename, mime) {
 // and opens that tool (its app when installed, otherwise its website). The link carries no data: the person pastes
 // the copy in themselves, so nothing reaches an AI company until they do. "Other AI" only copies.
 const AI_TOOLS = [
-  { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
+  // app: a link that opens the tool's iPhone app. chatgpt.com's own address opens the website even with the app
+  // installed (the app doesn't claim that page), so ChatGPT is opened by its app link, with the website as a fallback.
+  { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/", app: "chatgpt://" },
   { id: "claude", name: "Claude", url: "https://claude.ai/new" },
   { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
   { id: "copilot", name: "Copilot", url: "https://copilot.microsoft.com/" },
   { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/" },
   { id: "other", name: "Other AI", url: "" },
 ];
+// In the iPhone app: opens a tool's app by its app link. When the app isn't installed nothing happens, so if this
+// page is still showing a moment later, the tool's website is opened instead.
+function openAiApp(tool) {
+  let left = false;
+  const onHide = () => { if (document.hidden) left = true; };
+  document.addEventListener("visibilitychange", onHide);
+  try { window.location.href = tool.app; } catch (e) { /* no app for this link */ }
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left && !document.hidden) window.open(tool.url, "_blank");
+  }, 1500);
+}
 const AI_TOOL_KEY = "fabry-tracker-ai-tool"; // the preferred tool's id (not health information)
 // Set once the person ticks "Don't show this warning again" and goes ahead. Until then the warning shows every time.
 const AI_WARNED_KEY = "fabry-tracker-ai-warned";
@@ -3979,10 +3993,10 @@ const rangeChecks = (metric, value, date, others, profile) => checkValue(metric,
 const rangeText = (units, metric, f) => {
   const show = (v) => dyn(showValue(units, { metric, value: v }));
   if (f.kind === "range") {
-    return `This is outside the range usually seen for this test (${show(f.lo)} to ${show(f.hi)}). Check the number and its unit.`
+    return `This number isn't possible for this test (possible values are about ${show(f.lo)} to ${show(f.hi)}). It's probably a typing, reading or unit mistake.`
       + (f.alt ? ` The number may be in ${dyn(({ in: "inches", cm: "centimeters", lb: "pounds", kg: "kilograms" })[f.alt.unit] || f.alt.unit)}.` : "");
   }
-  return `This is very different from your result of ${show(f.other.value)} on ${fmtDate(toT(f.other.date))}. Check that both results are yours and in the same unit.`;
+  return `This is a bigger change from your result of ${show(f.other.value)} on ${fmtDate(toT(f.other.date))} than a body can make. Check that both results are yours and in the same unit.`;
 };
 // A height in both feet and inches and centimetres, the region's unit first.
 const heightWords = (cm, region) => {
@@ -3996,8 +4010,8 @@ const heightWords = (cm, region) => {
 function RangeAlerts({ items, units, ok, onOk }) {
   if (!items.length) return null;
   return (
-    <div role="alert" className="p-3 mb-3 rounded-md" style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }} data-range-alerts>
-      <p className="text-base font-bold mb-1">{items.length === 1 ? "Please check this number" : "Please check these numbers"}</p>
+    <div role="alert" className="p-3 mb-3 rounded-md" style={{ background: C.surface, border: `2px solid ${C.error}` }} data-range-alerts>
+      <p className="text-base font-bold mb-1" style={{ color: C.error }}>{items.length === 1 ? "This number doesn't look possible" : "These numbers don't look possible"}</p>
       {items.map((x, i) => (
         <p key={`${x.metric}${i}`} className="text-sm mb-2">
           <span className="font-bold">{`${metricById(x.metric).label}: `}</span>{rangeText(units, x.metric, x.flag)}
@@ -4038,8 +4052,7 @@ function ImportCheck({ checked, onChange, label }) {
 // chosen candidate takes the place of; left = candidates the patient chose to leave out.
 function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
   const plan = useMemo(() => planImport(batch, record.entries, { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET }), [batch, record.entries]);
-  // Range alerts on every result found, from any source: outside the usual span for the test, or very different
-  // from the same test in the record (or in this import) a short time before or after.
+  // Implausible-value alerts on every result found, from any source (see valueChecks.js).
   const alerts = useMemo(() => {
     const all = [...plan.add, ...plan.probable.map((p) => p.cand)];
     const out = {};
@@ -4056,8 +4069,8 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
   };
   const flagged = plan.add.filter((c) => flagsOf(c).length);
   const plain = plan.add.filter((c) => !flagsOf(c).length);
-  // Left out to begin with: numbers that look unusual or are outside the usual range. Everything else starts ticked.
-  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || f.kind === "range")).map((c) => c.key)));
+  // Left out to begin with: numbers that look unusual or implausible. Everything else starts ticked.
+  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || typeof f === "object")).map((c) => c.key)));
   const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
   const [open, setOpen] = useState("");
   const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" ? "mine" : "new");
@@ -4099,7 +4112,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
                 <p className="text-sm mb-1">This looks like a result your record already has.</p>
                 <p className="text-sm">{`In your record: ${dyn(showValue(units, { metric: p.cand.metric, value: p.existing.value }))} on ${fmtDate(toT(p.existing.date))}`}</p>
                 <p className="text-sm">{`Found: ${dyn(showValue(units, p.cand))} on ${fmtDate(toT(p.cand.date))}`}</p>
-                {(alerts[p.cand.key] || []).map((f, i) => <p key={i} className="text-sm">{rangeText(units, p.cand.metric, f)}</p>)}
+                {(alerts[p.cand.key] || []).map((f, i) => <p key={i} className="text-sm font-bold" style={{ color: C.error }}>{rangeText(units, p.cand.metric, f)}</p>)}
                 <p className="text-xs mb-2" style={{ color: C.muted }}>{candSource(p.cand)}</p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={m.label}>
                   {opts.map(([id, label]) => (
@@ -4113,16 +4126,22 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
               </div>
             );
           })}
-          {flagged.map((c) => (
-            <div key={c.key} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
-              <p className="text-base font-bold">{metricById(c.metric).label}</p>
-              <p className="text-sm">{`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`}</p>
-              {flagsOf(c).map((f, i) => <p key={i} className="text-sm">{flagText(c, f)}</p>)}
-              <p className="text-xs" style={{ color: C.muted }}>{candSource(c)}</p>
-              {c.text && <p className="text-xs mb-2" style={{ color: C.muted }} data-no-translate>{c.text}</p>}
-              <ImportCheck checked={!off.has(c.key)} onChange={(on) => toggle([c.key], on)} label="Add this result" />
-            </div>
-          ))}
+          {flagged.map((c) => {
+            // An implausible value is shown in red, and starts unticked.
+            const bad = (alerts[c.key] || []).length > 0;
+            const red = bad ? { color: C.error } : undefined;
+            return (
+              <div key={c.key} className="py-3" data-implausible={bad || undefined}
+                style={bad ? { borderTop: `1px solid ${C.line}`, borderInlineStart: `4px solid ${C.error}`, paddingInlineStart: 10 } : { borderTop: `1px solid ${C.line}` }}>
+                <p className="text-base font-bold" style={red}>{bad ? `${metricById(c.metric).label}: doesn't look possible` : metricById(c.metric).label}</p>
+                <p className="text-sm font-bold" style={red}>{`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`}</p>
+                {flagsOf(c).map((f, i) => <p key={i} className="text-sm" style={typeof f === "object" ? red : undefined}>{flagText(c, f)}</p>)}
+                <p className="text-xs" style={{ color: C.muted }}>{candSource(c)}</p>
+                {c.text && <p className="text-xs mb-2" style={{ color: C.muted }} data-no-translate>{c.text}</p>}
+                <ImportCheck checked={!off.has(c.key)} onChange={(on) => toggle([c.key], on)} label={bad ? "Import this result anyway" : "Add this result"} />
+              </div>
+            );
+          })}
         </section>
       )}
 
@@ -8873,13 +8892,18 @@ function FabryTracker() {
     setExported(null);
     setExportAsk("");
     setAiSent({ tool, ok });
+    return ok;
   };
   const aiToolLink = (tool, usePeriod, primary, label) => {
     const style = primary ? { background: C.accent, color: C.onAccent } : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
     const cls = "fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2";
     return tool.url
       ? <a key={tool.id} href={tool.url} target="_blank" rel="noopener noreferrer" data-ai-tool={tool.id} className={cls} style={{ ...style, display: "inline-block", textDecoration: "none" }}
-        onClick={(e) => sendToAI(tool, e, usePeriod)}>{label}</a>
+        onClick={(e) => {
+          // The iPhone app opens ChatGPT's app by its app link instead of the website (see AI_TOOLS).
+          if (IOS_APP && tool.app) { e.preventDefault(); if (sendToAI(tool, null, usePeriod)) openAiApp(tool); return; }
+          sendToAI(tool, e, usePeriod);
+        }}>{label}</a>
       : <button key={tool.id} data-ai-tool={tool.id} className={cls} style={style} onClick={(e) => sendToAI(tool, e, usePeriod)}>{label}</button>;
   };
 
