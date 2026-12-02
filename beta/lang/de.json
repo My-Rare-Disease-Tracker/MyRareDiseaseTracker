@@ -3381,5 +3381,19 @@
   "An eine App senden",
   "Wählen Sie in der Liste, die sich öffnet, Ihre KI-App. Wenn Sie sie nicht sehen, schieben Sie die Reihe der Apps bis zum Ende und tippen Sie auf Mehr.",
   "Breite Ansicht",
-  "Drehen Sie Ihr Telefon quer."
+  "Drehen Sie Ihr Telefon quer.",
+  "Mit KI auswerten",
+  "Wählen Sie Ihr KI-Tool",
+  "Ihre Ergebnisse werden kopiert, dann öffnet sich das gewählte Tool. Sie fügen sie selbst ein. Diese App sendet nichts.",
+  "Andere KI",
+  "Mein bevorzugtes KI-Tool merken",
+  "CSV-Datei exportieren",
+  "Kopiert. Fügen Sie Ihre Ergebnisse jetzt in {0} ein.",
+  "Kopiert. Öffnen Sie jetzt Ihr KI-Tool und fügen Sie Ihre Ergebnisse dort ein.",
+  "Meine Ergebnisse kopieren und {0} öffnen",
+  "Meine Ergebnisse für mein KI-Tool kopieren",
+  "Weitere Optionen",
+  "Die Kopie konnte nicht erstellt werden. Wählen Sie Weitere Optionen und dann CSV-Datei exportieren.",
+  "Die Kopie konnte nicht erstellt werden. Verwenden Sie stattdessen CSV-Datei exportieren.",
+  "Diese Warnung nicht mehr anzeigen"
 ]

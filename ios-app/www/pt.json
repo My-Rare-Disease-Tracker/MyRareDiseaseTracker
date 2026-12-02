@@ -3381,5 +3381,19 @@
   "Compartilhar com um app",
   "Na lista que se abre, escolha o seu app de IA. Se não o vir, deslize a fileira de apps até o fim e toque em Mais.",
   "Visão ampla",
-  "Vire o telefone de lado."
+  "Vire o telefone de lado.",
+  "Analisar com IA",
+  "Escolha a sua ferramenta de IA",
+  "Os seus resultados são copiados e depois a ferramenta escolhida se abre. Você mesmo cola. Este app não envia nada.",
+  "Outra IA",
+  "Lembrar minha ferramenta de IA preferida",
+  "Exportar arquivo CSV",
+  "Copiado. Agora cole os seus resultados no {0}.",
+  "Copiado. Agora abra a sua ferramenta de IA e cole os seus resultados.",
+  "Copiar meus resultados e abrir {0}",
+  "Copiar meus resultados para minha ferramenta de IA",
+  "Outras opções",
+  "Não foi possível fazer a cópia. Escolha Outras opções e depois Exportar arquivo CSV.",
+  "Não foi possível fazer a cópia. Use Exportar arquivo CSV.",
+  "Não mostrar este aviso de novo"
 ]
