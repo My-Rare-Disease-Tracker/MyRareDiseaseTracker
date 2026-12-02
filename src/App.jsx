@@ -14,6 +14,7 @@ import { mapVitals } from "./recordImport.js";
 import { LAB_MAP } from "./labRules.js";
 import { findLabs } from "./labText.js";
 import { planImport, groupForSaving } from "./importPlan.js";
+import { checkValue, valuesOf, eventLogStart } from "./valueChecks.js";
 import { readPdf, fileFingerprint } from "./pdfText.js";
 import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
@@ -881,11 +882,25 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
   const rows = [];
   const keep = (date, id) => !period || Boolean(date && date >= period.from && date <= period.to)
     || Boolean(period.since && madeAt(id) !== null && madeAt(id) >= period.since);
+  // Implausible-value alerts (see valueChecks.js), written in the Notes column so a reader (or an AI) knows to check the value.
+  // A change is described in days, never by date, so the AI copy gives no real dates away.
+  const series = {};
+  const flagNote = (m, e) => {
+    if (m.kind) return "";
+    series[m.id] = series[m.id] || valuesOf(data.entries, m.id);
+    return rangeChecks(m.id, e[m.id], e.date, series[m.id].filter((o) => o.id !== e.id), data.profile).map((f) => {
+      if (f.kind === "range") return "implausible value for this test, likely an error";
+      const gap = Math.round((toT(f.other.date) - toT(e.date)) / 864e5);
+      const when = gap === 0 ? "on the same day" : `${Math.abs(gap)} day${Math.abs(gap) === 1 ? "" : "s"} ${gap < 0 ? "earlier" : "later"}`;
+      return `implausible change from ${units.show(m.id, f.other.value)} ${units.unit(m)} ${when}`;
+    }).join("; ");
+  };
   data.entries.filter((e) => keep(e.date, e.id)).forEach((e) => {
     METRICS.forEach((m) => {
       if (forAI && m.kind === "text") return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
-        m.kind === "titer" ? "titer" : units.unit(m), e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.source === "record" ? "from health record" : ""]);
+        m.kind === "titer" ? "titer" : units.unit(m), [e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.source === "record" ? "from health record" : "",
+          flagNote(m, e)].filter(Boolean).join("; ")]);
     });
     ["L", "R"].forEach((ear) => {
       const v = pta4(e, ear);
@@ -903,6 +918,10 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
     (m.doses || []).filter((dc) => keep(dc.date, dc.id)).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, dc.dose, "", ""]));
     if (m.stop && keep(m.stop)) rows.push([m.stop, "Treatment stopped", d.name, "", "", ""]);
   });
+  // Where the symptom and event log begins, so no events before it isn't read as no symptoms.
+  const logStart = eventLogStart(data.events);
+  if (logStart && keep(logStart)) rows.push([logStart, "Logging started", "Symptom and event log", "", "",
+    "Events were logged from this day on. No events before it means none were logged, not that none happened."]);
   (data.events || []).filter((e) => keep(e.date, e.id)).forEach((e) => {
     const g = eventType(e.type);
     rows.push([e.date, "Event", g ? eventName(g) : e.type, 1, "event", ""]);
@@ -910,23 +929,58 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
   rows.sort((a, b) => a[0].localeCompare(b[0]));
   return rows;
 }
+// The "How to read this file" lines at the top of a spreadsheet export, for a person, a care team or an AI tool.
+function exportAbout(data, { forAI, period, exportDay }) {
+  const logStart = eventLogStart(data.events);
+  const events = !logStart ? "Events: no symptom events have been logged."
+    : period && logStart < period.from ? "Events: each Event row is one episode the person logged (Value 1). The event log was already being kept before this part of the record began."
+    : "Events: each Event row is one episode the person logged (Value 1). The log begins at the \"Logging started\" row. Before that, no events means none were logged, not that none happened.";
+  return [
+    `How to read this file: each row under the column names is one result, treatment change or event, written by the person's tracking app, not by a clinician.`,
+    forAI
+      ? `Day: days counted from the first item (day 0). This file was made on day ${exportDay}. Age is given for day 0 and for day ${exportDay}, so the age on any row can be worked out.`
+      : `Date: the date of each item. This file was made on ${today()}.`,
+    `Sources: the Notes column says where a result came from. Blank means typed in by the person. "from health record" came from their patient portal, "from Apple Health" from Apple Health, and "from a PDF lab report" was read from a lab report on the phone and can have reading errors.`,
+    `Results from different sources on nearby days can disagree. Treat them as separate and point out the difference instead of averaging them.`,
+    `eGFR rows are calculated by the app from creatinine, sex and the age on that day (CKD-EPI 2021 from age 18, bedside Schwartz under 18). They are not reported by a lab.`,
+    `Treatments: a treatment with no "Treatment stopped" row was still being taken when the file was made.`,
+    events,
+    `Notes that say "implausible" mark values the app flagged as physically unlikely, probably a typing, reading or unit mistake. The person chose to keep them.`,
+    ...(forAI ? [`Not included: name, birth date, real dates, gene variant and typed notes. A blank profile value means it was not entered.`] : []),
+  ];
+}
+// The latest height on record, in the region's unit, or "".
+const latestHeight = (entries) => {
+  const e = [...(entries || [])].filter((x) => hasVal(x.heightCm) && Number(x.heightCm) > 0).sort((a, b) => a.date.localeCompare(b.date)).pop();
+  return e ? { cm: Number(e.heightCm), date: e.date } : null;
+};
 function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null } = {}) {
   const cond = condOf(data);
   const rows = exportRows(data, units, { forAI, period });
   // The leading byte-order mark lets Excel show symbols like µ and ² correctly.
   const file = (lines) => "\uFEFF" + lines.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  const height = latestHeight(data.entries);
+  const hm = metricById("heightCm");
   if (forAI) {
     const first = (rows.find((r) => r[0]) || [today()])[0];
     const day = (d) => (d ? Math.round((toT(d) - toT(first)) / 864e5) : "");
-    const years = data.profile.birthDate ? Math.floor(ageAt(data.profile.birthDate, today())) : null;
+    const exportDay = day(today());
+    // Ages of 90 and over are grouped, as health privacy rules ask.
+    const age = (d) => {
+      const y = data.profile.birthDate ? Math.floor(ageAt(data.profile.birthDate, d)) : null;
+      return y === null || y < 0 ? "" : y >= 90 ? "90 or older" : y;
+    };
     return file([
       [`${APP_INFO.name} export for AI`, "", "", "", "", "Made without name, birth date, gene variant or notes. Dates are day numbers counted from the first item (day 0)."],
+      ...exportAbout(data, { forAI, period, exportDay }).map((t) => ["", "About", t, "", "", ""]),
       ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
       ["", "Profile", "Condition", cond.name, "", ""],
       ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
-      // Ages of 90 and over are grouped, as health privacy rules ask.
-      ["", "Profile", "Age", years === null || years < 0 ? "" : years >= 90 ? "90 or older" : years, "years", ""],
       ["", "Profile", "Sex", data.profile.sex || "", "", ""],
+      ["", "Profile", "Export day", exportDay, "day", "The day this file was made, counted like the Day column"],
+      ["", "Profile", "Age on day 0", age(first), "years", ""],
+      ["", "Profile", `Age on day ${exportDay}`, age(today()), "years", "Age when this file was made"],
+      ["", "Profile", "Height, latest", height ? units.show("heightCm", height.cm) : "", height ? units.unit(hm) : "", height ? `measured on day ${day(height.date)}` : ""],
       ...(period ? [["", "Export", "Part of the record only", "Yes", "", "A period chosen by the person. Treatments being taken in that period are included."]] : []),
       ["Day", "Type", "Item", "Value", "Unit", "Notes"],
       ...rows.map((r) => [day(r[0]), ...r.slice(1)]),
@@ -934,12 +988,14 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
   }
   const head = [
     [`${APP_INFO.name} export`, "", "", "", "", `Exported ${today()}`],
+    ...exportAbout(data, { forAI, period }).map((t) => ["", "About", t, "", "", ""]),
     ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
     ["", "Profile", "Condition", cond.name, "", ""],
     ["", "Profile", `${geneLabel(cond)} variant`, data.profile.mutation || "", "", ""],
     ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
     ["", "Profile", "Birth date", data.profile.birthDate || "", "", ""],
     ["", "Profile", "Sex", data.profile.sex || "", "", ""],
+    ["", "Profile", "Height, latest", height ? units.show("heightCm", height.cm) : "", height ? units.unit(hm) : "", height ? `measured ${height.date}` : ""],
     ...(period ? [["", "Export", "Part of the record only", period.since ? `Added since ${period.from}` : `${period.from} to ${period.to}`, "",
       "Treatments being taken in that period are included."]] : []),
     ["Date", "Type", "Item", "Value", "Unit", "Notes"],
@@ -970,13 +1026,27 @@ function shareFile(text, filename, mime) {
 // and opens that tool (its app when installed, otherwise its website). The link carries no data: the person pastes
 // the copy in themselves, so nothing reaches an AI company until they do. "Other AI" only copies.
 const AI_TOOLS = [
-  { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
+  // app: a link that opens the tool's iPhone app. chatgpt.com's own address opens the website even with the app
+  // installed (the app doesn't claim that page), so ChatGPT is opened by its app link, with the website as a fallback.
+  { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/", app: "chatgpt://" },
   { id: "claude", name: "Claude", url: "https://claude.ai/new" },
   { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
   { id: "copilot", name: "Copilot", url: "https://copilot.microsoft.com/" },
   { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/" },
   { id: "other", name: "Other AI", url: "" },
 ];
+// In the iPhone app: opens a tool's app by its app link. When the app isn't installed nothing happens, so if this
+// page is still showing a moment later, the tool's website is opened instead.
+function openAiApp(tool) {
+  let left = false;
+  const onHide = () => { if (document.hidden) left = true; };
+  document.addEventListener("visibilitychange", onHide);
+  try { window.location.href = tool.app; } catch (e) { /* no app for this link */ }
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left && !document.hidden) window.open(tool.url, "_blank");
+  }, 1500);
+}
 const AI_TOOL_KEY = "fabry-tracker-ai-tool"; // the preferred tool's id (not health information)
 // Set once the person ticks "Don't show this warning again" and goes ahead. Until then the warning shows every time.
 const AI_WARNED_KEY = "fabry-tracker-ai-warned";
@@ -2855,11 +2925,42 @@ function UnitInput({ m, label, form, setForm, units, hint }) {
           </select>
         )}
       </div>
-      {conv !== null && (
+      {m.id === "heightCm" && hasVal(v) && Number(v) > 0 && isFinite(Number(v)) ? (
+        <p className="text-xs mt-1" style={{ color: C.muted }} data-converted>
+          That's <span className="font-bold" style={{ color: C.ink }}>{heightWords(units.storeFrom("heightCm", v, u), units.region)}</span>.
+        </p>
+      ) : conv !== null && (
         <p className="text-xs mt-1" style={{ color: C.muted }} data-converted>
           Saved as <span className="font-bold" style={{ color: C.ink }}>{conv} {def}</span> on your charts.
         </p>
       )}
+    </div>
+  );
+}
+
+// Height on the Profile page: the latest height on record, and a way to add a new one in inches or centimeters.
+// A new height is saved as a result dated today, so the history stays on the chart and is used for BMI and eGFR.
+function ProfileHeight({ entries, profile, units, onSave }) {
+  const m = metricById("heightCm");
+  const latest = latestHeight(entries);
+  const [form, setForm] = useState({});
+  const v = form.heightCm;
+  const cm = hasVal(v) && isFinite(Number(v)) && Number(v) > 0 ? units.storeFrom("heightCm", v, form.u_heightCm || units.unit(m)) : null;
+  const flags = cm ? rangeChecks("heightCm", cm, today(), valuesOf(entries, "heightCm"), profile) : [];
+  const sig = flags.map((f) => `${f.kind}${cm}`).join("|");
+  const ok = !flags.length || form.ok === sig;
+  return (
+    <div className="mb-3" data-profile-height>
+      <p className="text-sm mb-2" style={{ color: C.muted }}>
+        {latest ? <>Height on record: <span className="font-bold" style={{ color: C.ink }}>{heightWords(latest.cm, units.region)}</span>, from {fmtDate(toT(latest.date))}.</> : "No height on record yet."}
+      </p>
+      <UnitInput m={m} label={latest ? "New height" : "Height"} form={form} setForm={setForm} units={units} />
+      <RangeAlerts items={flags.map((flag) => ({ metric: "heightCm", flag }))} units={units} ok={ok}
+        onOk={(on) => setForm({ ...form, ok: on ? sig : "" })} />
+      {cm !== null && (
+        <Button onClick={() => { onSave(roundTo(cm, 1)); setForm({}); }} disabled={!ok}>Save height</Button>
+      )}
+      <p className="text-xs mt-2" style={{ color: C.muted }}>Used for BMI, and for eGFR under age 18. Choose inches or centimeters next to the number.</p>
     </div>
   );
 }
@@ -3885,6 +3986,41 @@ const showValue = (units, c) => {
   const m = metricById(c.metric);
   return `${units.show(c.metric, c.value)} ${m ? units.unit(m) : ""}`.trim();
 };
+// Range alerts (see valueChecks.js): the flags for one value. others: the same test's other results.
+const rangeChecks = (metric, value, date, others, profile) => checkValue(metric, value, date, {
+  others, birthDate: (profile || {}).birthDate || "", alts: unitOptions(metric).filter((o) => o.f !== 1 || o.a) });
+// What a range alert says.
+const rangeText = (units, metric, f) => {
+  const show = (v) => dyn(showValue(units, { metric, value: v }));
+  if (f.kind === "range") {
+    return `This number isn't possible for this test (possible values are about ${show(f.lo)} to ${show(f.hi)}). It's probably a typing, reading or unit mistake.`
+      + (f.alt ? ` The number may be in ${dyn(({ in: "inches", cm: "centimeters", lb: "pounds", kg: "kilograms" })[f.alt.unit] || f.alt.unit)}.` : "");
+  }
+  return `This is a bigger change from your result of ${show(f.other.value)} on ${fmtDate(toT(f.other.date))} than a body can make. Check that both results are yours and in the same unit.`;
+};
+// A height in both feet and inches and centimetres, the region's unit first.
+const heightWords = (cm, region) => {
+  const inches = cm / 2.54;
+  let ft = Math.floor(inches / 12), rest = Math.round(inches - ft * 12);
+  if (rest === 12) { ft += 1; rest = 0; }
+  const us = `${ft} ft ${rest} in`, metric = `${Math.round(cm * 10) / 10} cm`;
+  return dyn(region === "eu" ? `${metric} (${us})` : `${us} (${metric})`);
+};
+// The "Please check" box for range alerts when typing results. items: [{ metric, flag }].
+function RangeAlerts({ items, units, ok, onOk }) {
+  if (!items.length) return null;
+  return (
+    <div role="alert" className="p-3 mb-3 rounded-md" style={{ background: C.surface, border: `2px solid ${C.error}` }} data-range-alerts>
+      <p className="text-base font-bold mb-1" style={{ color: C.error }}>{items.length === 1 ? "This number doesn't look possible" : "These numbers don't look possible"}</p>
+      {items.map((x, i) => (
+        <p key={`${x.metric}${i}`} className="text-sm mb-2">
+          <span className="font-bold">{`${metricById(x.metric).label}: `}</span>{rangeText(units, x.metric, x.flag)}
+        </p>
+      ))}
+      <ImportCheck checked={ok} onChange={onOk} label="I checked, and the numbers are right" />
+    </div>
+  );
+}
 
 // A small line of the values being added, so a wrong number stands out before anything is saved.
 function ImportSpark({ list }) {
@@ -3916,10 +4052,25 @@ function ImportCheck({ checked, onChange, label }) {
 // chosen candidate takes the place of; left = candidates the patient chose to leave out.
 function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
   const plan = useMemo(() => planImport(batch, record.entries, { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET }), [batch, record.entries]);
-  const flagged = plan.add.filter((c) => (c.flags || []).length);
-  const plain = plan.add.filter((c) => !(c.flags || []).length);
-  // Left out to begin with: numbers that look unusual. Everything else starts ticked.
-  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => (c.flags || []).includes("unusual")).map((c) => c.key)));
+  // Implausible-value alerts on every result found, from any source (see valueChecks.js).
+  const alerts = useMemo(() => {
+    const all = [...plan.add, ...plan.probable.map((p) => p.cand)];
+    const out = {};
+    all.forEach((c) => {
+      const others = [...valuesOf(record.entries, c.metric), ...all.filter((x) => x !== c && x.metric === c.metric)];
+      out[c.key] = rangeChecks(c.metric, c.value, c.date, others, record.profile);
+    });
+    return out;
+  }, [plan, record.entries, record.profile]);
+  // A PDF reader's own "unusual" note is left out when the range alert says the same thing more exactly.
+  const flagsOf = (c) => {
+    const extra = alerts[c.key] || [];
+    return [...(c.flags || []).filter((f) => !(f === "unusual" && extra.some((x) => x.kind === "range"))), ...extra];
+  };
+  const flagged = plan.add.filter((c) => flagsOf(c).length);
+  const plain = plan.add.filter((c) => !flagsOf(c).length);
+  // Left out to begin with: numbers that look unusual or implausible. Everything else starts ticked.
+  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || typeof f === "object")).map((c) => c.key)));
   const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
   const [open, setOpen] = useState("");
   const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" ? "mine" : "new");
@@ -3931,7 +4082,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
     left: [...plan.add.filter((c) => off.has(c.key)), ...plan.probable.filter((p) => pick(p) === "mine").map((p) => p.cand)],
   });
   const groups = METRICS.filter((m) => plain.some((c) => c.metric === m.id)).map((m) => ({ m, list: plain.filter((c) => c.metric === m.id) }));
-  const flagText = (c, f) => (f === "unit" ? `The unit wasn't written next to this result, so ${dyn(c.unit || "")} was assumed.`
+  const flagText = (c, f) => (typeof f === "object" ? rangeText(units, c.metric, f) : f === "unit" ? `The unit wasn't written next to this result, so ${dyn(c.unit || "")} was assumed.`
     : f === "date" ? "The date wasn't clearly marked on the page. Check it against your report."
     : "This number looks unusual for this test. Check it against your report before you add it.");
   const nothing = !plan.add.length && !plan.probable.length;
@@ -3961,6 +4112,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
                 <p className="text-sm mb-1">This looks like a result your record already has.</p>
                 <p className="text-sm">{`In your record: ${dyn(showValue(units, { metric: p.cand.metric, value: p.existing.value }))} on ${fmtDate(toT(p.existing.date))}`}</p>
                 <p className="text-sm">{`Found: ${dyn(showValue(units, p.cand))} on ${fmtDate(toT(p.cand.date))}`}</p>
+                {(alerts[p.cand.key] || []).map((f, i) => <p key={i} className="text-sm font-bold" style={{ color: C.error }}>{rangeText(units, p.cand.metric, f)}</p>)}
                 <p className="text-xs mb-2" style={{ color: C.muted }}>{candSource(p.cand)}</p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={m.label}>
                   {opts.map(([id, label]) => (
@@ -3974,16 +4126,22 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
               </div>
             );
           })}
-          {flagged.map((c) => (
-            <div key={c.key} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
-              <p className="text-base font-bold">{metricById(c.metric).label}</p>
-              <p className="text-sm">{`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`}</p>
-              {c.flags.map((f) => <p key={f} className="text-sm">{flagText(c, f)}</p>)}
-              <p className="text-xs" style={{ color: C.muted }}>{candSource(c)}</p>
-              {c.text && <p className="text-xs mb-2" style={{ color: C.muted }} data-no-translate>{c.text}</p>}
-              <ImportCheck checked={!off.has(c.key)} onChange={(on) => toggle([c.key], on)} label="Add this result" />
-            </div>
-          ))}
+          {flagged.map((c) => {
+            // An implausible value is shown in red, and starts unticked.
+            const bad = (alerts[c.key] || []).length > 0;
+            const red = bad ? { color: C.error } : undefined;
+            return (
+              <div key={c.key} className="py-3" data-implausible={bad || undefined}
+                style={bad ? { borderTop: `1px solid ${C.line}`, borderInlineStart: `4px solid ${C.error}`, paddingInlineStart: 10 } : { borderTop: `1px solid ${C.line}` }}>
+                <p className="text-base font-bold" style={red}>{bad ? `${metricById(c.metric).label}: doesn't look possible` : metricById(c.metric).label}</p>
+                <p className="text-sm font-bold" style={red}>{`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`}</p>
+                {flagsOf(c).map((f, i) => <p key={i} className="text-sm" style={typeof f === "object" ? red : undefined}>{flagText(c, f)}</p>)}
+                <p className="text-xs" style={{ color: C.muted }}>{candSource(c)}</p>
+                {c.text && <p className="text-xs mb-2" style={{ color: C.muted }} data-no-translate>{c.text}</p>}
+                <ImportCheck checked={!off.has(c.key)} onChange={(on) => toggle([c.key], on)} label={bad ? "Import this result anyway" : "Add this result"} />
+              </div>
+            );
+          })}
         </section>
       )}
 
@@ -8734,13 +8892,18 @@ function FabryTracker() {
     setExported(null);
     setExportAsk("");
     setAiSent({ tool, ok });
+    return ok;
   };
   const aiToolLink = (tool, usePeriod, primary, label) => {
     const style = primary ? { background: C.accent, color: C.onAccent } : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
     const cls = "fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2";
     return tool.url
       ? <a key={tool.id} href={tool.url} target="_blank" rel="noopener noreferrer" data-ai-tool={tool.id} className={cls} style={{ ...style, display: "inline-block", textDecoration: "none" }}
-        onClick={(e) => sendToAI(tool, e, usePeriod)}>{label}</a>
+        onClick={(e) => {
+          // The iPhone app opens ChatGPT's app by its app link instead of the website (see AI_TOOLS).
+          if (IOS_APP && tool.app) { e.preventDefault(); if (sendToAI(tool, null, usePeriod)) openAiApp(tool); return; }
+          sendToAI(tool, e, usePeriod);
+        }}>{label}</a>
       : <button key={tool.id} data-ai-tool={tool.id} className={cls} style={style} onClick={(e) => sendToAI(tool, e, usePeriod)}>{label}</button>;
   };
 
@@ -9461,6 +9624,15 @@ function FabryTracker() {
   const formNotesAlone = hasVal(form.vaccineNotes) && String(form.vaccineNotes).trim() && !hasVal(form.vaccine);
   const formOverMax = METRICS.find((m) => m.max !== undefined && hasVal(form[m.id]) && !(Number(form[m.id]) >= 0 && Number(form[m.id]) <= m.max));
   const creatUnit = form.creatUnit || (region === "eu" ? "umol" : "mgdl");
+  // Range alerts for the results being typed (see valueChecks.js). They don't stop a save: the person ticks that
+  // they checked them. Changing a flagged number asks again.
+  const formAlerts = form.date ? METRICS.filter((m) => !m.kind && hasVal(form[m.id]) && isFinite(Number(form[m.id]))).flatMap((m) => {
+    const saved = m.id === "creatinine" ? (creatUnit === "umol" ? Number(form.creatinine) / UMOL_PER_MGDL : Number(form.creatinine))
+      : units.storeFrom(m.id, form[m.id], form[`u_${m.id}`] || units.unit(m));
+    return rangeChecks(m.id, saved, form.date, valuesOf(data.entries, m.id), data.profile).map((flag) => ({ metric: m.id, flag, saved }));
+  }) : [];
+  const formAlertSig = formAlerts.map((x) => `${x.metric}:${x.flag.kind}:${x.saved}`).join("|");
+  const formAlertsOk = !formAlerts.length || form.rangeOk === formAlertSig;
 
   const saveEntry = () => {
     const entry = { id: uid(), date: form.date };
@@ -9481,6 +9653,15 @@ function FabryTracker() {
     setData((d) => ({ ...d, entries: [...d.entries, entry] }));
     setForm({ date: form.date, creatUnit: form.creatUnit });
     setTab("trends");
+  };
+
+  // A height from the Profile page: added to today's typed results, or as a result of its own.
+  const saveHeight = (cm) => {
+    setData((d) => {
+      const mine = d.entries.find((e) => e.date === today() && !e.fhirId && !e.from && e.source !== "record");
+      return { ...d, entries: mine ? d.entries.map((e) => (e === mine ? { ...e, heightCm: cm } : e)) : [...d.entries, { id: uid(), date: today(), heightCm: cm }] };
+    });
+    setToast({ text: "Height saved" });
   };
 
   const addMed = () => {
@@ -10542,8 +10723,8 @@ function FabryTracker() {
                         <option value="umol">µmol/L</option>
                       </select>
                     </div>
-                    {child && !condCharts(cond).includes("heightCm") && (
-                      <UnitInput m={metricById("heightCm")} label="Height" hint="needed for eGFR under age 18" form={form} setForm={setForm} units={units} />
+                    {child && !condCharts(cond).includes("heightCm") && !hasVal(form.heightCm) && (
+                      <p className="text-sm mb-2" style={{ color: C.muted }}>Under age 18, eGFR needs a height. Add it under Height below.</p>
                     )}
                     {!bd || !data.profile.sex ? (
                       <p className="text-sm" style={{ color: C.muted }}>
@@ -10599,6 +10780,12 @@ function FabryTracker() {
                   )))}
                 </div>
               ))}
+              {!condCharts(cond).includes("heightCm") && (
+                <div data-add-height>
+                  <h3 className="text-base font-bold mt-4 mb-2 pb-1" style={{ color: C.accent, borderBottom: `1px solid ${C.line}` }}>Height</h3>
+                  <UnitInput m={metricById("heightCm")} label="Height" hint="optional, used for BMI and for eGFR under 18" form={form} setForm={setForm} units={units} />
+                </div>
+              )}
               {form.date > today() && (
                 <p className="text-sm mb-2" style={{ color: C.error }}>The test date can't be in the future.</p>
               )}
@@ -10608,7 +10795,8 @@ function FabryTracker() {
               {formNotesAlone && (
                 <p className="text-sm mb-2" role="alert" style={{ color: C.error }}>Choose the vaccine these notes are for.</p>
               )}
-              <Button onClick={saveEntry} disabled={!formHasValue || formBadTiter || Boolean(formOverMax) || Boolean(formNotesAlone) || !form.date || form.date > today()}>Save results</Button>
+              <RangeAlerts items={formAlerts} units={units} ok={formAlertsOk} onOk={(on) => setForm({ ...form, rangeOk: on ? formAlertSig : "" })} />
+              <Button onClick={saveEntry} disabled={!formHasValue || formBadTiter || Boolean(formOverMax) || Boolean(formNotesAlone) || !formAlertsOk || !form.date || form.date > today()}>Save results</Button>
             </div>
 
             {sortedEntries.length > 0 && (
@@ -11132,6 +11320,7 @@ function FabryTracker() {
                   <option value="Male">Male</option>
                 </select>
               </Field>
+              <ProfileHeight entries={data.entries} profile={data.profile} units={units} onSave={saveHeight} />
             </div>
 
             <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
