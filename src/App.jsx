@@ -978,6 +978,9 @@ const AI_TOOLS = [
   { id: "other", name: "Other AI", url: "" },
 ];
 const AI_TOOL_KEY = "fabry-tracker-ai-tool"; // the preferred tool's id (not health information)
+// Set once the person ticks "Don't show this warning again" and goes ahead. Until then the warning shows every time.
+const AI_WARNED_KEY = "fabry-tracker-ai-warned";
+const readAiWarned = () => { try { return window.localStorage.getItem(AI_WARNED_KEY) === "1"; } catch (e) { return false; } };
 const readAiTool = () => { try { const v = window.localStorage.getItem(AI_TOOL_KEY); return AI_TOOLS.some((t) => t.id === v) ? v : ""; } catch (e) { return ""; } };
 const saveAiTool = (id) => { try { if (id) window.localStorage.setItem(AI_TOOL_KEY, id); else window.localStorage.removeItem(AI_TOOL_KEY); } catch (e) { /* storage blocked */ } };
 // Copies text during the tap itself (a copy started later can be refused by the phone). True when a copy was made.
@@ -8710,6 +8713,13 @@ function FabryTracker() {
   // ----- Analyze with AI -----
   const [aiTool, setAiTool] = useState(readAiTool); // the remembered tool, or ""
   const [aiRemember, setAiRemember] = useState(true);
+  const [aiWarned, setAiWarned] = useState(readAiWarned); // the warning was turned off with "Don't show this warning again"
+  const [aiNoWarn, setAiNoWarn] = useState(false); // that box, while the warning is on screen
+  const keepAiWarningChoice = () => {
+    if (!aiNoWarn || aiWarned) return;
+    try { window.localStorage.setItem(AI_WARNED_KEY, "1"); } catch (e) { /* storage blocked: the warning just shows again */ }
+    setAiWarned(true);
+  };
   const [aiSent, setAiSent] = useState(null); // { tool, ok } after a copy, for the message under the buttons
   // Runs inside the tap on a tool: makes the AI spreadsheet, copies it, and lets the link open the tool.
   const sendToAI = (tool, e, usePeriod) => {
@@ -8717,6 +8727,7 @@ function FabryTracker() {
     const ok = period !== false && copyNow(buildCSV(data, units, { forAI: true, period }));
     if (!ok && e) e.preventDefault(); // nothing was copied, so the tool isn't opened
     if (ok) {
+      if (usePeriod) keepAiWarningChoice();
       setExportTimes(saveExportTime(activeId, "csvai"));
       if (usePeriod) { const keep = aiRemember ? tool.id : ""; saveAiTool(keep); setAiTool(keep); }
     }
@@ -8753,13 +8764,21 @@ function FabryTracker() {
   // choice and responsibility.
   const aiWarning = (
     <div className="fx-fade p-3 mb-2 rounded-md" role="group" aria-label="AI export warning"
-      style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
-      <p className="text-sm font-bold mb-1" style={{ color: C.error }}>Before you export for AI</p>
-      <p className="text-sm mb-3">
-        This file is made without a name, birth date, exact dates, gene variant or notes. It still holds health
-        information, and it can't be locked. Putting it into an AI tool is your choice and your responsibility.
-        My Rare Disease Tracker is not responsible for what happens to it there.
-      </p>
+      style={{ background: C.subtle, border: aiWarned ? `1px solid ${C.line}` : `2px solid ${C.error}` }}>
+      {!aiWarned && (
+        <div data-ai-warning>
+          <p className="text-sm font-bold mb-1" style={{ color: C.error }}>Before you export for AI</p>
+          <p className="text-sm mb-2">
+            This file is made without a name, birth date, exact dates, gene variant or notes. It still holds health
+            information, and it can't be locked. Putting it into an AI tool is your choice and your responsibility.
+            My Rare Disease Tracker is not responsible for what happens to it there.
+          </p>
+          <label className="flex items-start gap-2 text-sm mb-3">
+            <input type="checkbox" checked={aiNoWarn} onChange={(e) => setAiNoWarn(e.target.checked)} className="mt-1" style={{ accentColor: "var(--accent)" }} />
+            <span>Don't show this warning again</span>
+          </label>
+        </div>
+      )}
       {exportAsk === "csvai" && exportBox("csvai").box}
       {exportAsk === "csvai" && exportBox("csvai").count > 0 && (
         <div data-ai-tools>
@@ -8777,7 +8796,7 @@ function FabryTracker() {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button kind="secondary" onClick={() => exportData("csvai")} disabled={exportAsk === "csvai" && !exportBox("csvai").count}>Export CSV file</Button>
+        <Button kind="secondary" onClick={() => { keepAiWarningChoice(); exportData("csvai"); }} disabled={exportAsk === "csvai" && !exportBox("csvai").count}>Export CSV file</Button>
         <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
       </div>
     </div>
@@ -11244,15 +11263,16 @@ function FabryTracker() {
                 your care team before making any health decisions.
               </p>
               {(() => {
-                // The button always opens the warning first. With a remembered tool it is named on the button, and in
-                // the warning box that tool is the filled-in one, so it is two taps: this button, then the tool.
+                // Until the person ticks "Don't show this warning again", the button opens the warning box every time.
+                // After that, a remembered tool is one tap (copy everything, open the tool), with "Other options" beside it.
                 const fav = AI_TOOLS.find((t) => t.id === aiTool);
                 const open = () => { setExported(null); setAiSent(null); setExportAsk("csvai"); };
+                const favLabel = fav && (fav.id === "other" ? "Copy my results for my AI tool" : `Copy my results and open ${dyn(fav.name)}`);
                 return (
                   <div className="flex flex-wrap gap-2 items-center" data-ai-start>
-                    <Button onClick={open}>
-                      {!fav ? "Analyze with AI" : fav.id === "other" ? "Copy my results for my AI tool" : `Copy my results and open ${dyn(fav.name)}`}
-                    </Button>
+                    {fav && aiWarned && data.entries.length > 0 && exportAsk !== "csvai"
+                      ? <>{aiToolLink(fav, false, true, favLabel)}<Button kind="secondary" onClick={open}>Other options</Button></>
+                      : <Button onClick={open}>{fav ? favLabel : "Analyze with AI"}</Button>}
                   </div>
                 );
               })()}
