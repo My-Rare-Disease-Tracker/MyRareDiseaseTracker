@@ -3381,5 +3381,17 @@
   "Del til en app",
   "I listen som åpnes, velger du KI-appen din. Hvis du ikke ser den, skyv raden med apper til slutten og trykk på Mer.",
   "Bred visning",
-  "Snu telefonen sidelengs."
+  "Snu telefonen sidelengs.",
+  "Analyser med KI",
+  "Velg KI-verktøyet ditt",
+  "Resultatene dine kopieres, og så åpnes verktøyet du velger. Du limer dem inn selv. Denne appen sender ingenting.",
+  "Annen KI",
+  "Husk det foretrukne KI-verktøyet mitt",
+  "Eksporter CSV-fil",
+  "Kopiert. Lim nå inn resultatene dine i {0}.",
+  "Kopiert. Åpne nå KI-verktøyet ditt og lim inn resultatene dine der.",
+  "Kopier resultatene mine og åpne {0}",
+  "Kopier resultatene mine til KI-verktøyet mitt",
+  "Andre valg",
+  "Kopien kunne ikke lages. Velg Andre valg og deretter Eksporter CSV-fil."
 ]

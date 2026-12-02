@@ -3381,5 +3381,17 @@
   "Share to an app",
   "In the list that opens, choose your AI app. If you don't see it, slide the row of apps to the end and tap More.",
   "Wide view",
-  "Turn your phone sideways."
+  "Turn your phone sideways.",
+  "Analyze with AI",
+  "Choose your AI tool",
+  "Your results are copied, then the tool you choose opens. You paste them in yourself. This app sends nothing.",
+  "Other AI",
+  "Remember my preferred AI tool",
+  "Export CSV file",
+  "Copied. Now paste your results into {0}.",
+  "Copied. Now open your AI tool and paste your results into it.",
+  "Copy my results and open {0}",
+  "Copy my results for my AI tool",
+  "Other options",
+  "The copy couldn't be made. Choose Other options, then Export CSV file."
 ]

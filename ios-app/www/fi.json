@@ -3381,5 +3381,17 @@
   "Jaa sovellukseen",
   "Valitse avautuvasta luettelosta tekoälysovelluksesi. Jos et näe sitä, pyyhkäise sovellusrivi loppuun ja napauta Lisää.",
   "Leveä näkymä",
-  "Käännä puhelin sivuttain."
+  "Käännä puhelin sivuttain.",
+  "Analysoi tekoälyllä",
+  "Valitse tekoälytyökalusi",
+  "Tuloksesi kopioidaan, ja sitten valitsemasi työkalu avautuu. Liität ne itse. Tämä sovellus ei lähetä mitään.",
+  "Muu tekoäly",
+  "Muista ensisijainen tekoälytyökaluni",
+  "Vie CSV-tiedosto",
+  "Kopioitu. Liitä nyt tuloksesi työkaluun {0}.",
+  "Kopioitu. Avaa nyt tekoälytyökalusi ja liitä tuloksesi siihen.",
+  "Kopioi tulokseni ja avaa {0}",
+  "Kopioi tulokseni tekoälytyökaluani varten",
+  "Muut vaihtoehdot",
+  "Kopiota ei voitu tehdä. Valitse Muut vaihtoehdot ja sitten Vie CSV-tiedosto."
 ]
