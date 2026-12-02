@@ -1,4 +1,5 @@
-import { Fragment, cloneElement, isValidElement, useId, useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, cloneElement, createContext, isValidElement, useContext, useId, useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   CONDITIONS, CONDITION_IDS, DEFAULT_CONDITION, PALETTES, METRICS_EXTRA, EVENT_TYPES, MED_GROUPS_EXTRA, MEDS_EXTRA,
   SAMPLE_DATES, SAMPLE_FAMILIES,
@@ -983,6 +984,37 @@ function browserDownload(text, filename, mime) {
 // ---------- Charts ----------
 // Small SVG charts built for this app, so the page needs no chart library.
 
+// Wide view: one chart shown across the whole screen, turned sideways on a phone held upright.
+// Charts drawn inside it read ChartBig for their height and for which way a touch runs: { height, turned }.
+const ChartBig = createContext(null);
+function WideChart({ title, onClose, children }) {
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => {
+    const fit = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("resize", fit);
+    document.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("resize", fit); document.removeEventListener("keydown", onKey); };
+  }, []);
+  // The phone apps stay upright, so on an upright screen the chart is turned a quarter turn and the phone is held sideways.
+  const turned = size.h > size.w;
+  const across = turned ? size.h : size.w, down = turned ? size.w : size.h;
+  const frame = turned
+    ? { position: "absolute", top: 0, left: 0, width: across, height: down, transformOrigin: "top left", transform: `translateX(${down}px) rotate(90deg)`,
+      paddingLeft: "max(12px, env(safe-area-inset-top))", paddingRight: "max(12px, env(safe-area-inset-bottom))" }
+    : { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingLeft: 12, paddingRight: 12 };
+  return createPortal((
+    <div role="dialog" aria-modal="true" aria-label={title} data-wide-chart style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, background: C.bg, color: C.ink }}>
+      <div style={{ ...frame, overflowY: "auto", paddingTop: 8, paddingBottom: 8, boxSizing: "border-box" }}>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <span className="text-sm" style={{ color: C.muted }}>{turned ? "Turn your phone sideways." : ""}</span>
+          <Button kind="secondary" onClick={onClose}>Close</Button>
+        </div>
+        <ChartBig.Provider value={{ height: Math.max(150, Math.min(460, down - 150)), turned }}>{children}</ChartBig.Provider>
+      </div>
+    </div>
+  ), document.body);
+}
 function useWidth() {
   const ref = useRef(null);
   const [w, setW] = useState(0);
@@ -1274,10 +1306,12 @@ function ChartSummary({ sentences }) {
 
 // Line chart over time. series: [{ key, name, color, points: [{ t, v, ...extra }] }]
 // tipExtra(point) adds lines to the box shown when a point is tapped (like the premedications before an infusion).
-function TimeChart({ height = 200, domain, series, yDomain, yTicks, refY, meds = [], formatValue, label, tickLabel, dotsOnly, invert, title, tipExtra }) {
+function TimeChart({ height: ownHeight = 200, domain, series, yDomain, yTicks, refY, meds = [], formatValue, label, tickLabel, dotsOnly, invert, title, tipExtra }) {
   const marks = medMarks(meds);
   // One reference line or several (like the top and bottom of a normal range).
   const refs = (Array.isArray(refY) ? refY : refY ? [refY] : []).filter((r) => r && isFinite(r.value));
+  const big = useContext(ChartBig);
+  const height = big ? big.height : ownHeight;
   const [wrapRef, width] = useWidth();
   const [hoverT, setHoverT] = useState(null);
   const W = Math.max(width, 120);
@@ -1310,7 +1344,8 @@ function TimeChart({ height = 200, domain, series, yDomain, yTicks, refY, meds =
   const onPointer = (e) => {
     if (!times.length) return;
     const rect = e.currentTarget.ownerSVGElement.getBoundingClientRect();
-    setHoverT(nearest(e.clientX - rect.left));
+    // In the wide view on an upright phone the chart is turned, so along the chart is down the screen.
+    setHoverT(nearest(big && big.turned ? e.clientY - rect.top : e.clientX - rect.left));
   };
   const onKey = (e) => {
     if (!times.length) return;
@@ -1401,8 +1436,10 @@ function TimeChart({ height = 200, domain, series, yDomain, yTicks, refY, meds =
 }
 
 // Stacked monthly bar chart. rows: [{ key, m, [series.key]: count }]
-function MonthBarChart({ height = 180, rows, series, meds = [], label, title }) {
+function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label, title }) {
   const marks = medMarks(meds);
+  const big = useContext(ChartBig);
+  const height = big ? big.height : ownHeight;
   const [wrapRef, width] = useWidth();
   const [hoverI, setHoverI] = useState(null);
   const W = Math.max(width, 120);
@@ -1424,7 +1461,7 @@ function MonthBarChart({ height = 180, rows, series, meds = [], label, title }) 
 
   const pick = (e) => {
     const rect = e.currentTarget.ownerSVGElement.getBoundingClientRect();
-    const i = Math.floor((e.clientX - rect.left - pad.left) / band);
+    const i = Math.floor(((big && big.turned ? e.clientY - rect.top : e.clientX - rect.left) - pad.left) / band);
     setHoverI(i >= 0 && i < rows.length ? i : null);
   };
   const onKey = (e) => {
@@ -7007,7 +7044,8 @@ const PencilIcon = () => (
 
 // The "View table" button under each trend chart. Where results can be added from the table, it says so.
 function TableButton({ count, onClick, add = false, addLabel = "", viewLabel = "" }) {
-  if (!count && !add) return null;
+  const big = useContext(ChartBig);
+  if (big || (!count && !add)) return null; // the wide view is for looking; tables open from the normal view
   return (
     <button onClick={onClick} className="mt-2 text-sm font-bold underline focus:outline-none focus:ring-2" style={{ color: C.accent }}>
       {!count ? (addLabel || <>+ Add a result</>) : viewLabel ? viewLabel : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
@@ -8437,6 +8475,7 @@ function FabryTracker() {
   const [collapsed, setCollapsed] = useState({});
   // Charts with nothing on them yet are folded down to one line. This holds the empty ones the person opened anyway.
   const [openEmpty, setOpenEmpty] = useState({});
+  const [wideChart, setWideChart] = useState(""); // the chart open in the wide (sideways) view
   const [showSettings, setShowSettings] = useState(false);
   const [terms, setTerms] = useState(null); // null while loading, then { version, date } or false
   const [showTerms, setShowTerms] = useState(false);
@@ -10337,7 +10376,20 @@ function FabryTracker() {
                           meds={medsFor(k, sortedMeds)} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
                         })();
                         if (!chart) return null;
-                        return <Fragment key={k}>{isMarker ? <div data-tour="marker">{chart}</div> : chart}{hideAgain}</Fragment>;
+                        // Charts with results get a "Wide view" link (lists, like vaccinations, have nothing to widen).
+                        const wide = known && hasData && !["stoneProcs", "eyeVisits", "vaccines"].includes(k);
+                        return (
+                          <Fragment key={k}>
+                            {isMarker ? <div data-tour="marker">{chart}</div> : chart}
+                            {hideAgain}
+                            {wide && (
+                              <div className="-mt-2 mb-3 text-right">
+                                <button className="text-sm underline" style={{ color: C.accent }} data-wide-button onClick={() => setWideChart(k)}>Wide view</button>
+                              </div>
+                            )}
+                            {wide && wideChart === k && <WideChart title={mK ? metricLabel(cond, mK) : chartName(k)} onClose={() => setWideChart("")}>{chart}</WideChart>}
+                          </Fragment>
+                        );
                       })}
                     </div>
                   )}
