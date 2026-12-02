@@ -987,6 +987,8 @@ function browserDownload(text, filename, mime) {
 // Wide view: one chart shown across the whole screen, turned sideways on a phone held upright.
 // Charts drawn inside it read ChartBig for their height and for which way a touch runs: { height, turned }.
 const ChartBig = createContext(null);
+// Opens the chart being drawn in the wide view. Set around each chart on Trends; the link sits beside "Summary".
+const ChartWideOpen = createContext(null);
 function WideChart({ title, onClose, children }) {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
@@ -1270,7 +1272,10 @@ function ChartSummary({ sentences }) {
   const [speaking, setSpeaking] = useState(false);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
   useEffect(() => () => { if (canSpeak && speaking) window.speechSynthesis.cancel(); }, [speaking]);
-  if (!sentences.length) return null;
+  const onWide = useContext(ChartWideOpen);
+  const inWide = useContext(ChartBig);
+  const wideLink = onWide && !inWide;
+  if (!sentences.length && !wideLink) return null;
   const text = sayAll(sentences);
   const speak = () => {
     if (!canSpeak) return;
@@ -1286,11 +1291,17 @@ function ChartSummary({ sentences }) {
   };
   return (
     <div className="mt-2">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-chart-summary
-        className="text-sm underline" style={{ color: C.accent, minHeight: 32 }}>
-        {open ? "Hide summary" : "Summary"}
-      </button>
-      {open && (
+      {sentences.length > 0 && (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-chart-summary
+          className="text-sm underline" style={{ color: C.accent, minHeight: 32 }}>
+          {open ? "Hide summary" : "Summary"}
+        </button>
+      )}
+      {wideLink && (
+        <button type="button" onClick={onWide} data-wide-button className="text-sm underline"
+          style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>Wide view</button>
+      )}
+      {open && sentences.length > 0 && (
         <div className="mt-1 p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
           <p className="mb-2">{sentences.map((x, i) => <Fragment key={i}>{i ? " " : ""}<span>{x}</span></Fragment>)}</p>
           {canSpeak && (
@@ -10380,13 +10391,10 @@ function FabryTracker() {
                         const wide = known && hasData && !["stoneProcs", "eyeVisits", "vaccines"].includes(k);
                         return (
                           <Fragment key={k}>
-                            {isMarker ? <div data-tour="marker">{chart}</div> : chart}
+                            <ChartWideOpen.Provider value={wide ? () => setWideChart(k) : null}>
+                              {isMarker ? <div data-tour="marker">{chart}</div> : chart}
+                            </ChartWideOpen.Provider>
                             {hideAgain}
-                            {wide && (
-                              <div className="-mt-2 mb-3 text-right">
-                                <button className="text-sm underline" style={{ color: C.accent }} data-wide-button onClick={() => setWideChart(k)}>Wide view</button>
-                              </div>
-                            )}
                             {wide && wideChart === k && <WideChart title={mK ? metricLabel(cond, mK) : chartName(k)} onClose={() => setWideChart("")}>{chart}</WideChart>}
                           </Fragment>
                         );
