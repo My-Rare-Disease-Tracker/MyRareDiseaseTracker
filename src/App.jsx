@@ -1008,8 +1008,7 @@ function WideChart({ title, onClose, children }) {
   return createPortal((
     <div role="dialog" aria-modal="true" aria-label={title} data-wide-chart style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, background: C.bg, color: C.ink }}>
       <div style={{ ...frame, overflowY: "auto", paddingTop: 8, paddingBottom: 8, boxSizing: "border-box" }}>
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <span className="text-sm" style={{ color: C.muted }}>{turned ? "Turn your phone sideways." : ""}</span>
+        <div className="flex justify-end mb-2">
           <Button kind="secondary" onClick={onClose}>Close</Button>
         </div>
         <ChartBig.Provider value={{ height: Math.max(150, Math.min(460, down - 150)), turned }}>{children}</ChartBig.Provider>
