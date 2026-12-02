@@ -2927,7 +2927,7 @@ function UnitInput({ m, label, form, setForm, units, hint }) {
       </div>
       {m.id === "heightCm" && hasVal(v) && Number(v) > 0 && isFinite(Number(v)) ? (
         <p className="text-xs mt-1" style={{ color: C.muted }} data-converted>
-          That's <span className="font-bold" style={{ color: C.ink }}>{heightWords(units.storeFrom("heightCm", v, u), units.region)}</span>.
+          {`That's ${heightWords(units.storeFrom("heightCm", v, u), units.region)}.`}
         </p>
       ) : conv !== null && (
         <p className="text-xs mt-1" style={{ color: C.muted }} data-converted>
@@ -2952,7 +2952,7 @@ function ProfileHeight({ entries, profile, units, onSave }) {
   return (
     <div className="mb-3" data-profile-height>
       <p className="text-sm mb-2" style={{ color: C.muted }}>
-        {latest ? <>Height on record: <span className="font-bold" style={{ color: C.ink }}>{heightWords(latest.cm, units.region)}</span>, from {fmtDate(toT(latest.date))}.</> : "No height on record yet."}
+        {latest ? `Height on record: ${heightWords(latest.cm, units.region)}, from ${fmtDate(toT(latest.date))}.` : "No height on record yet."}
       </p>
       <UnitInput m={m} label={latest ? "New height" : "Height"} form={form} setForm={setForm} units={units} />
       <RangeAlerts items={flags.map((flag) => ({ metric: "heightCm", flag }))} units={units} ok={ok}
@@ -3994,7 +3994,7 @@ const rangeText = (units, metric, f) => {
   const show = (v) => dyn(showValue(units, { metric, value: v }));
   if (f.kind === "range") {
     return `This number isn't possible for this test (possible values are about ${show(f.lo)} to ${show(f.hi)}). It's probably a typing, reading or unit mistake.`
-      + (f.alt ? ` The number may be in ${dyn(({ in: "inches", cm: "centimeters", lb: "pounds", kg: "kilograms" })[f.alt.unit] || f.alt.unit)}.` : "");
+      + (f.alt ? ` The number may be in ${term(({ in: "inches", cm: "centimeters", lb: "pounds", kg: "kilograms" })[f.alt.unit] || f.alt.unit)}.` : "");
   }
   return `This is a bigger change from your result of ${show(f.other.value)} on ${fmtDate(toT(f.other.date))} than a body can make. Check that both results are yours and in the same unit.`;
 };
@@ -4014,7 +4014,7 @@ function RangeAlerts({ items, units, ok, onOk }) {
       <p className="text-base font-bold mb-1" style={{ color: C.error }}>{items.length === 1 ? "This number doesn't look possible" : "These numbers don't look possible"}</p>
       {items.map((x, i) => (
         <p key={`${x.metric}${i}`} className="text-sm mb-2">
-          <span className="font-bold">{`${metricById(x.metric).label}: `}</span>{rangeText(units, x.metric, x.flag)}
+          <span className="font-bold">{`${term(metricById(x.metric).label)}:`}</span>{" "}<span>{rangeText(units, x.metric, x.flag)}</span>
         </p>
       ))}
       <ImportCheck checked={ok} onChange={onOk} label="I checked, and the numbers are right" />
@@ -4133,7 +4133,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
             return (
               <div key={c.key} className="py-3" data-implausible={bad || undefined}
                 style={bad ? { borderTop: `1px solid ${C.line}`, borderInlineStart: `4px solid ${C.error}`, paddingInlineStart: 10 } : { borderTop: `1px solid ${C.line}` }}>
-                <p className="text-base font-bold" style={red}>{bad ? `${metricById(c.metric).label}: doesn't look possible` : metricById(c.metric).label}</p>
+                <p className="text-base font-bold" style={red}>{bad ? `${term(metricById(c.metric).label)}: doesn't look possible` : metricById(c.metric).label}</p>
                 <p className="text-sm font-bold" style={red}>{`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`}</p>
                 {flagsOf(c).map((f, i) => <p key={i} className="text-sm" style={typeof f === "object" ? red : undefined}>{flagText(c, f)}</p>)}
                 <p className="text-xs" style={{ color: C.muted }}>{candSource(c)}</p>
@@ -4189,6 +4189,8 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
   );
 }
 
+// Turned on once the Android app can read Health Connect; until then Android setup skips that step.
+const HEALTH_CONNECT_READY = false;
 // The import page: choose where results come from, then review them. `imp` is { first, stage, batch, sources }.
 function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onHealthRecords, onApply, onMeds, onClose }) {
   const [files, setFiles] = useState([]);
@@ -4256,9 +4258,143 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
       </div>
     );
   } else {
+    // The three ways in, shared by the guided first setup and the Import records page.
+    const pdfPart = (
+      <>
+        <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+          onChange={(e) => { choose(e.target.files, false); e.target.value = ""; }} />
+        <Button kind={files.length ? "secondary" : "primary"} onClick={() => inputRef.current && inputRef.current.click()}>
+          {files.length ? "Choose more PDF files" : "Choose PDF files"}
+        </Button>
+        {files.length > 0 && (
+          <ul className="mt-3" aria-live="polite">
+            {files.map((f) => (
+              <li key={f.id} className="py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
+                <span className="font-bold block" data-no-translate style={{ overflowWrap: "anywhere" }}>{f.name}</span>
+                <span className="block" style={{ color: C.muted }}>{fileNote(f)}</span>
+                {f.state === "done" && f.scanned > 0 && (
+                  <span className="block" style={{ color: C.muted }}>
+                    {`Pages that are pictures of paper (scans): ${f.scanned}. This version can't read scanned pages yet.`}
+                  </span>
+                )}
+                {f.state === "prior" && (
+                  <button className="underline" style={{ color: C.accent }} onClick={() => choose([picked.current[f.id]], true)}>Read it again</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+    const portalPart = (
+      <>
+        {count("epic") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from ${dyn(systems.join(", "))}: ${count("epic")}`}</p>}
+        <Button kind={imp.first && !count("epic") ? "primary" : "secondary"} onClick={onConnect}>Connect to your Health Record (Epic)</Button>
+      </>
+    );
+    const healthPart = (
+      <>
+        {count("health") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from Apple Health: ${count("health")}`}</p>}
+        <Button kind={imp.first && !count("health") ? "primary" : "secondary"} onClick={onAppleHealth}>Connect Apple Health</Button>
+        <HealthRecordsCard onOpen={onHealthRecords} />
+      </>
+    );
+
+    if (imp.first) {
+      // First setup: one way in per step, each with how to get the records ready. Every step can be skipped.
+      // Android's Health Connect joins the steps once the Android app can read it (HEALTH_CONNECT_READY).
+      const steps = [
+        { id: "pdf", title: "Lab reports (PDF files)",
+          intro: "If you have lab reports saved as PDF files, your phone can read the results in them. The files stay on this phone and are not sent anywhere.",
+          how: ["In MyChart or another patient portal, open a test result and choose Download or Print, then Save as PDF.",
+            "For a report sent by email, open the attachment and save it to Files.",
+            "For a paper report, ask your clinic for a PDF copy. Photos and scans of paper can't be read yet."],
+          part: pdfPart, done: files.some((f) => f.state === "done") },
+        ...(region !== "eu" ? [{ id: "epic", title: "Patient portal (Epic MyChart)",
+          intro: "If your health system uses Epic MyChart, you can copy your lab results and vital signs straight from your record.",
+          how: ["Have your MyChart username and password ready.",
+            "Find your health system in the list, then sign in on its own MyChart page.",
+            "You can connect more than one health system, one after the other."],
+          part: portalPart, done: count("epic") > 0 }] : []),
+        ...(IOS_APP && healthOk ? [{ id: "health", title: "Apple Health",
+          intro: "Bring in blood pressure, resting heart rate, weight and height from Apple Health on this iPhone.",
+          how: ["Your iPhone asks which kinds of data to share. You can turn on only some of them.",
+            "If your hospital is connected in the Health app (Health Records), your lab results can come from there too."],
+          part: healthPart, done: count("health") > 0 }] : []),
+        ...(ANDROID_APP && HEALTH_CONNECT_READY ? [{ id: "android", title: "Health Connect",
+          intro: "Bring in blood pressure, resting heart rate, weight and height from Health Connect on this phone.",
+          how: ["Your phone asks which kinds of data to share. You can turn on only some of them."],
+          part: <Button onClick={onAppleHealth}>Connect Health Connect</Button>, done: count("health") > 0 }] : []),
+      ];
+      const at = Math.min(imp.step || 0, steps.length);
+      const go = (n) => setImp({ ...imp, step: n });
+      const last = at === steps.length;
+      const st = steps[at];
+      const dots = (
+        <div className="flex gap-1 mb-3" aria-hidden="true">
+          {[...steps, null].map((x, i) => (
+            <span key={i} className="rounded-full" style={{ width: 28, height: 6, background: i <= at ? C.accent : C.line }} />
+          ))}
+        </div>
+      );
+      body = (
+        <div data-import-home data-import-guided={last ? "done" : st.id}>
+          {at === 0 && (
+            <p className="text-base mb-4">
+              Next, add the results you already have, so you don't have to type them. We'll go through each way one at a time. Skip any that don't apply to you.
+            </p>
+          )}
+          {dots}
+          {last ? (
+            <>
+              <p className="text-sm font-bold mb-1" style={{ color: C.muted }}>Last step</p>
+              <h2 className="text-2xl font-bold mb-2">{imp.batch.length ? "Check what was found" : "You're all set"}</h2>
+              {imp.batch.length > 0 ? (
+                <ul className="mb-4 text-base">
+                  {count("pdf") > 0 && <li>{`From lab reports: ${count("pdf")}`}</li>}
+                  {count("epic") > 0 && <li>{`From your patient portal: ${count("epic")}`}</li>}
+                  {count("health") > 0 && <li>{`From Apple Health: ${count("health")}`}</li>}
+                </ul>
+              ) : (
+                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Profile, Import records.</p>
+              )}
+              <p className="text-sm mb-5" style={{ color: C.muted }}>
+                You check every result before it is saved. Medicines are not imported: you add them yourself next, so the list is right.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {imp.batch.length > 0
+                  ? <Button disabled={reading} onClick={() => setImp({ ...imp, stage: "review" })}>{reading ? "Reading your files…" : `Check results: ${imp.batch.length}`}</Button>
+                  : <Button onClick={() => setImp({ ...imp, stage: "meds" })}>Continue</Button>}
+                <Button kind="secondary" onClick={() => go(at - 1)}>Back</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-bold mb-1" style={{ color: C.muted }}>{`Step ${at + 1} of ${steps.length}`}</p>
+              <h2 className="text-2xl font-bold mb-2">{st.title}</h2>
+              <p className="text-base mb-3">{st.intro}</p>
+              <section className="p-4 mb-3 rounded-lg" style={box} data-import-step={st.id}>
+                <h3 className="text-base font-bold mb-2">How to do it</h3>
+                <ol className="list-decimal text-sm mb-4" style={{ paddingInlineStart: 20 }}>
+                  {st.how.map((h) => <li key={h} className="mb-1">{h}</li>)}
+                </ol>
+                {st.part}
+              </section>
+              <div className="flex flex-wrap gap-2 mt-4">
+                <Button disabled={reading} kind={st.done ? "primary" : "secondary"} onClick={() => go(at + 1)}>
+                  {reading ? "Reading your files…" : st.done ? "Next" : "Skip this step"}
+                </Button>
+                {at > 0 && <Button kind="secondary" onClick={() => go(at - 1)}>Back</Button>}
+              </div>
+            </>
+          )}
+          <button className="text-sm underline mt-5 block" style={{ color: C.muted }} onClick={onClose}>I'll do this later</button>
+        </div>
+      );
+    } else {
     body = (
       <div data-import-home>
-        <h2 className="text-2xl font-bold mb-2">{imp.first ? "Add your records" : "Import records"}</h2>
+        <h2 className="text-2xl font-bold mb-2">Import records</h2>
         <p className="text-base mb-4">
           Bring in the results you already have, so you don't have to type them. You can use more than one way. The same result is never added twice, and you check everything before it is saved.
         </p>
@@ -4268,29 +4404,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
           <p className="text-sm mb-3" style={{ color: C.muted }}>
             Choose PDF files of your lab results. Your phone reads them. The files stay on this phone and are not sent anywhere.
           </p>
-          <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
-            onChange={(e) => { choose(e.target.files, false); e.target.value = ""; }} />
-          <Button kind={files.length ? "secondary" : "primary"} onClick={() => inputRef.current && inputRef.current.click()}>
-            {files.length ? "Choose more PDF files" : "Choose PDF files"}
-          </Button>
-          {files.length > 0 && (
-            <ul className="mt-3" aria-live="polite">
-              {files.map((f) => (
-                <li key={f.id} className="py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
-                  <span className="font-bold block" data-no-translate style={{ overflowWrap: "anywhere" }}>{f.name}</span>
-                  <span className="block" style={{ color: C.muted }}>{fileNote(f)}</span>
-                  {f.state === "done" && f.scanned > 0 && (
-                    <span className="block" style={{ color: C.muted }}>
-                      {`Pages that are pictures of paper (scans): ${f.scanned}. This version can't read scanned pages yet.`}
-                    </span>
-                  )}
-                  {f.state === "prior" && (
-                    <button className="underline" style={{ color: C.accent }} onClick={() => choose([picked.current[f.id]], true)}>Read it again</button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          {pdfPart}
         </section>
 
         {region !== "eu" && (
@@ -4299,8 +4413,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Sign in on your health system's MyChart page to copy your lab results and vital signs.
             </p>
-            {count("epic") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from ${dyn(systems.join(", "))}: ${count("epic")}`}</p>}
-            <Button kind="secondary" onClick={onConnect}>Connect to your Health Record (Epic)</Button>
+            {portalPart}
           </section>
         )}
 
@@ -4310,9 +4423,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.
             </p>
-            {count("health") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from Apple Health: ${count("health")}`}</p>}
-            <Button kind="secondary" onClick={onAppleHealth}>Connect Apple Health</Button>
-            <HealthRecordsCard onOpen={onHealthRecords} />
+            {healthPart}
           </section>
         )}
 
@@ -4323,10 +4434,11 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
           <Button disabled={!imp.batch.length || reading} onClick={() => setImp({ ...imp, stage: "review" })}>
             {reading ? "Reading your files…" : !imp.batch.length ? "Nothing to check yet" : `Check results: ${imp.batch.length}`}
           </Button>
-          <Button kind="secondary" onClick={onClose}>{imp.first ? "I'll do this later" : "Close"}</Button>
+          <Button kind="secondary" onClick={onClose}>Close</Button>
         </div>
       </div>
     );
+    }
   }
   const title = imp.first ? "Add your records" : "Import records";
   return (
