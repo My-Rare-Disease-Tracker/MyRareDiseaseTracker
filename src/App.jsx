@@ -955,6 +955,16 @@ function tryDownload(text, filename, mime) {
   browserDownload(text, filename, mime);
 }
 
+// The phone's own share list (iPhone app, and browsers that have one), for handing a file straight to another app.
+// The phone decides which apps are listed; this app can't choose them, and nothing is sent until the person picks one.
+const canShareFiles = () => {
+  if (ANDROID_APP) return false; // the Android app saves to Downloads instead
+  try { return typeof File !== "undefined" && Boolean(navigator.canShare) && navigator.canShare({ files: [new File(["x"], "x.csv", { type: "text/csv" })] }); } catch (e) { return false; }
+};
+function shareFile(text, filename, mime) {
+  try { navigator.share({ files: [new File([text], filename, { type: mime })], title: filename }).catch(() => {}); } catch (e) { /* closed, or not possible */ }
+}
+
 function browserDownload(text, filename, mime) {
   try {
     const url = URL.createObjectURL(new Blob([text], { type: mime }));
@@ -4051,13 +4061,13 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
               Sign in on your health system's MyChart page to copy your lab results and vital signs.
             </p>
             {count("epic") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from ${dyn(systems.join(", "))}: ${count("epic")}`}</p>}
-            <Button kind="secondary" onClick={onConnect}>Connect your health record</Button>
+            <Button kind="secondary" onClick={onConnect}>Connect to your Health Record (Epic)</Button>
           </section>
         )}
 
         {IOS_APP && healthOk && (
           <section className="p-4 mb-3 rounded-lg" style={box} data-import-health>
-            <h3 className="text-base font-bold mb-1">Apple Health</h3>
+            <h3 className="text-base font-bold mb-1">Connect to your Apple Health</h3>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.
             </p>
@@ -4483,7 +4493,7 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           <p className="text-sm mb-3">
             {connect.linked
               ? `Each time you open ${APP_INFO.name}, it checks ${connect.systemName} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.`
-              : "After your next lab tests, open Settings, choose Connect your health record, and sign in again. Results you've already added won't be added twice."}
+              : "After your next lab tests, open Settings, choose Connect to your Health Record (Epic), and sign in again. Results you've already added won't be added twice."}
           </p>
           <h3 className="text-base font-bold mb-1">Stopping sharing</h3>
           <p className="text-sm">
@@ -4509,11 +4519,11 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Connect your health record" className="fixed inset-0 z-50 overflow-y-auto"
+    <div role="dialog" aria-modal="true" aria-label="Connect to your Health Record (Epic)" className="fixed inset-0 z-50 overflow-y-auto"
       style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="sticky top-0 z-10" style={{ background: C.bg, borderBottom: `1px solid ${C.line}` }}>
         <div className="max-w-xl mx-auto px-4 flex items-center justify-between" style={{ height: 52 }}>
-          <span className="text-base font-bold" style={{ color: C.accent }}>Connect your health record</span>
+          <span className="text-base font-bold" style={{ color: C.accent }}>Connect to your Health Record (Epic)</span>
           {!["signing", "working"].includes(stage) && (
             <button onClick={onClose} aria-label="Close" className="fx-press flex items-center justify-center rounded-md text-2xl leading-none focus:outline-none focus:ring-2"
               style={{ width: 44, height: 44, color: C.muted, marginRight: -10 }}>×</button>
@@ -5374,7 +5384,7 @@ function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onC
                 {lastImport ? ` Last added ${fmtDate(toT(lastImport.date))} from ${lastImport.source}.` : ""}
               </p>
               <PortalLinkList links={portalLinks} onStop={onStopLink} />
-              <Button onClick={onConnect}>Connect your health record</Button>
+              <Button onClick={onConnect}>Connect to your Health Record (Epic)</Button>
             </>
           )}
           {IOS_APP && <AppleHealthCard onOpen={onAppleHealth} lastHealth={lastHealth} />}
@@ -10999,18 +11009,18 @@ function FabryTracker() {
             </section>
             {region !== "eu" && (
               <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <h2 className="text-base font-bold mb-1">Connect your health record</h2>
+                <h2 className="text-base font-bold mb-1">Connect to your Health Record (Epic)</h2>
                 <p className="text-sm mb-3" style={{ color: C.muted }}>
                   Copy your lab results from Epic MyChart instead of typing them.
                   {data.lastImport ? ` Last added ${fmtDate(toT(data.lastImport.date))} from ${data.lastImport.source}.` : ""}
                 </p>
                 <PortalLinkList links={data.portalLinks} onStop={unlinkPortal} />
-                <Button onClick={() => setConnect({ stage: "intro" })}>Connect your health record</Button>
+                <Button onClick={() => setConnect({ stage: "intro" })}>Connect to your Health Record (Epic)</Button>
               </section>
             )}
             {IOS_APP && (
               <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <h2 className="text-base font-bold mb-1">Apple Health</h2>
+                <h2 className="text-base font-bold mb-1">Connect to your Apple Health</h2>
                 <AppleHealthCard onOpen={() => setAppleHealth(true)} lastHealth={data.lastHealth} />
                 <HealthRecordsCard onOpen={() => setHealthRecords(true)} />
               </section>
@@ -11112,11 +11122,17 @@ function FabryTracker() {
                   <p className="text-sm mb-2">If nothing downloaded, copy the text below and paste it into the AI tool you chose.</p>
                   <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()} aria-label="Spreadsheet for AI"
                     className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
-                  <div className="flex gap-2 items-center">
+                  <div className="flex flex-wrap gap-2 items-center">
+                    {canShareFiles() && <Button onClick={() => shareFile(exported.text, exported.filename, "text/csv")}>Share to an app</Button>}
                     <Button kind="secondary" onClick={copyExport}>Copy text</Button>
                     <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
                     {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
                   </div>
+                  {canShareFiles() && (
+                    <p className="text-sm mt-2" style={{ color: C.muted }}>
+                      In the list that opens, choose your AI app. If you don't see it, slide the row of apps to the end and tap More.
+                    </p>
+                  )}
                 </div>
               )}
             </section>

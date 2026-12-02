@@ -3375,5 +3375,9 @@
   "Your iPhone will ask which records to share. Lab results and vital signs are all this app reads.",
   "You check every result before it is saved.",
   "Health Records couldn't be opened. Check that your hospital is connected in the Health app, then try again.",
-  "Reading Health Records…"
+  "Reading Health Records…",
+  "Connect to your Health Record (Epic)",
+  "Connect to your Apple Health",
+  "Share to an app",
+  "In the list that opens, choose your AI app. If you don't see it, slide the row of apps to the end and tap More."
 ]
