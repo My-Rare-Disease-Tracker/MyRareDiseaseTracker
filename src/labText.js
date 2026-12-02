@@ -1,0 +1,427 @@
+// Finds lab results in the text of a lab report (a PDF read on the phone; see pdfText.js).
+// Pure functions with no app state, so they can be tested on their own (see test/labText.test.mjs).
+//
+// A lab report is read line by line. A line counts as a result when it names a test the app charts and has a number
+// right after the name ("Creatinine  1.18  mg/dL  0.60 - 1.30"). The date comes from the line itself, or from the
+// nearest "Collected" date on the page. Two kinds of table are also read: dates across the top with one test per row,
+// and tests across the top with one date per row.
+//
+// Nothing found here is saved. Every result goes to the review page first, with a note when the unit or the date had
+// to be guessed or the number looks unusual, because a report can always be laid out in a way this doesn't expect.
+
+import { LAB_MAP } from "./labRules.js";
+
+// Lower case, no accents, and one plain form for letters a PDF can write in several ways (µ, ligatures, ²).
+export const foldText = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/[µμ]/g, "u").replace(/[‐‑‒–—−]/g, "-").replace(/[×✕]/g, "x");
+
+// ---------- The tests, by the names lab reports use ----------
+// re: the test's name. not: words in the name that mean it's a different test. need: words that must be there too.
+// units: the unit the app saves in, then the other common one. typ: the usual span of values, in the saved unit; a
+// number outside it is still shown, flagged for the patient to check. more: extra units, value × factor = saved unit.
+// The order matters: a longer name ("albumin/creatinine ratio") is looked for before a shorter one inside it.
+const TESTS = [
+  { metric: "uacr", re: /(?:micro)?albumin\w*\s*(?:[/:-]|\bto\b|-to-)\s*creat\w*(?:\s*ratio)?|(?:micro)?albumin\w*[\s,]+creat\w*[\s,]+ratio|\bu?acr\b|alb\s*\/\s*creat\w*/, units: ["mg/g", "mg/mmol"], typ: [0.3, 25000] },
+  { metric: "upcr", re: /prot(?:ein)?\w*\s*(?:[/:-]|\bto\b|-to-)\s*creat\w*(?:\s*ratio)?|prot(?:ein)?\w*[\s,]+creat\w*[\s,]+ratio|\bupcr\b|\bp\s*\/\s*c ratio\b/, units: ["mg/g", "mg/mmol"], typ: [10, 40000], more: { "g/g": 1000, "mg/mg": 1000 } },
+  { metric: "lysoGb3", re: /lyso[\s-]?(?:gb3|gl-?3)|globotriaosylsphingosine/, units: ["nmol/l"], typ: [0.1, 400], more: { "ng/ml": 1 / 0.786 } },
+  { metric: "gb3", re: /globotriaosylceramide|\b(?:gb3|gl-?3)\b/, not: /lyso/, units: ["ug/ml"], typ: [0.1, 60] },
+  { metric: "lysoGb1", re: /lyso[\s-]?(?:gb1|gl-?1)|glucosylsphingosine|glucopsychosine/, units: ["ng/ml"], typ: [0.1, 2000] },
+  { metric: "hba1c", re: /h(?:ae|a|e)moglobin\w*\s*a1c|\bhb\s*a1c\b|\ba1c\b|glycated h(?:ae|a|e)moglobin|glyco(?:sylated )?h(?:ae|a|e)moglobin|h(?:ae|a|e)moglobin\w* glic\w+/, not: /estimated|average|\beag\b/, units: ["%", "mmol/mol"], typ: [3, 18] },
+  { metric: "flcRatio", re: /kappa\s*[/:-]?\s*lambda(?:[^0-9]{0,24}ratio)?|\bk\s*\/\s*l\s+ratio\b/, units: [""], typ: [0.01, 500] },
+  { metric: "kappaFLC", re: /kappa/, need: /free|light|flc/, not: /ratio|lambda/, units: ["mg/l"], typ: [0.5, 5000] },
+  { metric: "lambdaFLC", re: /lambda/, need: /free|light|flc/, not: /ratio|kappa/, units: ["mg/l"], typ: [0.5, 5000] },
+  { metric: "alp", re: /alkaline phosphatase|\balk\.?\s*phos\w*|\balp\b|\balkp\b|fosfatasa alcalina|phosphatase alcaline|alkalische phosphatase|fosfatasi alcalina|fosfatase alcalina/, not: /bone|isoenzyme|specific/, units: ["u/l"], typ: [10, 3000] },
+  { metric: "ck", re: /creatine (?:phospho)?kinase|\bck\b|\bcpk\b|kreatinkinase|creatina quinasa|creatinchinasi/, not: /\bmb\b|isoenzyme|index/, units: ["u/l"], typ: [5, 100000] },
+  { metric: "creatinine", re: /\bcreatinine\b|\bcreat\b|\bkreatinin\b|\bcreatinina\b|\bkreatiniini\b|\bkreatinina?\b|肌酐|クレアチニン/,
+    not: /urin|clearance|ratio|creat\w*\s*\/|\/\s*creat|random|24|kinase|gfr|\bbun\b|albumin|protein|spot|cystatin|per day|orina|harn|aclaramiento/, units: ["mg/dl", "umol/l"], typ: [0.15, 20] },
+  { metric: "troponin", re: /troponin\w*|\bhs-?tn[ti]\b|\bc?tn[ti]\b/, units: ["ng/l"], typ: [0.5, 50000] },
+  { metric: "vitD", re: /vitamin\w?\s*d\b|25[\s-]*(?:oh|hydroxy)\w*(?:[\s-]*vitamin\w?)?[\s-]*d\b|calcidiol/, not: /1\s*[,.]\s*25|dihydroxy|calcitriol|\bd2\b|\bd3\b|binding/, units: ["ng/ml", "nmol/l"], typ: [3, 160] },
+  { metric: "b12", re: /vitamin\w?\s*b[\s-]?12|\bb[\s-]?12\b|cobalamin\w*/, not: /binding|ratio|holo|active/, units: ["pg/ml", "pmol/l"], typ: [50, 6000] },
+  { metric: "ldl", re: /\bldl\b/, not: /vldl|ratio|ldl\s*\/|\/\s*ldl|particle|pattern|size|small|oxidi[sz]ed|\bp\b/, units: ["mg/dl", "mmol/l"], typ: [10, 500] },
+  { metric: "phos", re: /phosphate\b|phosphorus\b|\bphos\b|\bfosforo\b|\bfosfato\b|\bphosphat\b|\bphosphore\b/, not: /alkalin|\balk\b|phosphatase|urin|lipid|kinase|tubular|\btrp\b|\btmp\b|dehydrogenase|glucose|pyridoxal/, units: ["mg/dl", "mmol/l"], typ: [0.8, 12] },
+  { metric: "pth", re: /parathyroid hormone|\bpth\b|parathormon\w*|paratohormona|paratormona/, not: /related|pthrp/, units: ["pg/ml", "pmol/l"], typ: [1, 3000] },
+  { metric: "calcium", re: /\bcalcium\b|\bcalcio\b|\bkalzium\b|\bcalcio\b|\bkalsium\b/, not: /urin|ioni[sz]ed|oxalate|24|corrected|adjusted|score|free|creat|phos|x\s*phos|orina|harn/, units: ["mg/dl", "mmol/l"], typ: [4, 16] },
+  { metric: "potassium", re: /\bpotassium\b|\bkalium\b|\bpotasio\b|\bpotassio\b|\bkalium\b/, not: /urin|orina|harn|24/, units: ["mmol/l"], typ: [1.5, 9] },
+  { metric: "bicarb", re: /bicarbonate?\b|\bco2\b|carbon dioxide|\bhco3\b|\btco2\b|bicarbonato/, not: /pco2|partial|urin|\bp\s*co2/, units: ["mmol/l"], typ: [5, 45] },
+  { metric: "mg", re: /\bmagnesium\b|\bmagnesio\b/, not: /urin|\brbc\b|orina|harn|24/, units: ["mg/dl", "mmol/l"], typ: [0.5, 5] },
+  { metric: "urate", re: /uric acid|\burate\b|acido urico|harnsaure|acide urique/, not: /urin|orina|24/, units: ["mg/dl", "umol/l"], typ: [0.5, 20] },
+  { metric: "tg", re: /triglycerid\w*|triglicerid\w*/, units: ["mg/dl", "mmol/l"], typ: [15, 6000] },
+  { metric: "alt", re: /\balt\b|\bsgpt\b|\balat\b|alanine\s*(?:amino)?transferase|alanine aminotrans\w*/, units: ["u/l"], typ: [2, 5000] },
+  { metric: "ast", re: /\bast\b|\bsgot\b|\basat\b|aspartate\s*(?:amino)?transferase|aspartate aminotrans\w*/, units: ["u/l"], typ: [2, 5000] },
+  { metric: "tsh", re: /\btsh\b|thyroid[\s-]stimulating hormone|thyrotropin/, not: /receptor|antibod|\btrab\b/, units: ["miu/l"], typ: [0.005, 150] },
+  { metric: "freeT4", re: /free\s*t4\b|\bft4\b|\bt4,?\s*free|free thyroxine|thyroxine,?\s*free|t4 libre|freies t4/, not: /index/, units: ["ng/dl", "pmol/l"], typ: [0.1, 8] },
+  { metric: "hgb", re: /h(?:ae|a|e)moglobin\w*|\bhgb\b|\bhb\b/, not: /a1c|glyc|glic|\bmch|mean|corpuscular|urin|free|plasma|fetal|electrophoresis|\ba2\b|variant|reticul|\bhb\s*[a-z]\b|orina/, units: ["g/dl", "g/l"], typ: [3, 22] },
+  { metric: "plt", re: /platelets?\b|\bplt\b|thrombo[cz]yt\w*|plaquetas|plaquettes|piastrine/, not: /mean|volume|\bmpv\b|distribution|\bpdw\b|large|antibod|function|aggregat|immature|crit\b/, units: ["10*3/ul"], typ: [5, 1500] },
+  { metric: "uox", re: /oxalate|oxalato|oxalat\b/, need: /urin|24|orina|harn|\/d\b|per day/, not: /plasma|serum|supersat|calcium oxalate|crystal|ss\s*caox/, units: ["mg/24h", "mmol/24h"], typ: [1, 400] },
+  { metric: "pox", re: /oxalate|oxalato|oxalat\b/, need: /plasma|serum/, not: /urin|24|orina/, units: ["umol/l"], typ: [0.2, 250], more: { "mg/l": 11.107 } },
+  { metric: "chito", re: /chitotriosidase|quitotriosidasa/, units: ["nmol/h/ml"], typ: [1, 50000] },
+  { metric: "hex4", re: /\bhex4\b|glucose tetrasaccharide|\bglc4\b/, units: ["mmol/mol"], typ: [0.1, 200] },
+  { metric: "ugag", re: /glycosaminoglycans?|\bu?gags?\b|mucopolysaccharides?/, not: /dermatan|heparan|keratan|chondroitin|fraction|electrophoresis/, units: ["mg/mmol"], typ: [0.1, 500], more: { "mg/g": 1 / 8.84 } },
+  { metric: "wbcCystine", re: /cystine/, need: /wbc|leu[ck]ocyte|white|granulocyte|half|hemi|intracell/, not: /urin/, units: ["nmol/mg"], typ: [0.01, 30] },
+  { metric: "carnitine", re: /carnitine|carnitina/, need: /free|libre|frei/, not: /total|acyl|ester|ratio/, units: ["umol/l"], typ: [1, 200] },
+  { metric: "copper", re: /\bcopper\b|\bkupfer\b|\bcobre\b|\bcuivre\b|\brame\b/, not: /urin|24|free|cerulo|orina/, units: ["ug/dl", "umol/l"], typ: [10, 400] },
+];
+const RULES = Object.fromEntries(LAB_MAP.map((r) => [r.metric, r]));
+export const TEXT_METRICS = TESTS.map((t) => t.metric);
+
+// ---------- Units ----------
+// The many ways a report writes the same unit, brought to the form the conversion rules know.
+function cleanUnit(u) {
+  let n = foldText(u).replace(/\s/g, "").replace(/^[([{]+|[)\]},;.:]+$/g, "");
+  n = n.replace(/^mcg/, "ug").replace(/\/mcl$/, "/ul").replace(/mcmol|micromol/, "umol").replace(/^mcu/, "u");
+  n = n.replace(/^(?:x|\*)?10(?:\^|e|\*\*|\*)?\(?(\d)\)?\//, "10^$1/").replace(/^x10e(\d)\//, "10^$1/");
+  n = n.replace(/^(?:thou(?:sand)?|k)\/ul$/, "k/ul");
+  n = n.replace(/\/(?:24h(?:r|rs|ours?)?|24hrs?|day|d|die|24std|tag|jour|dia)$/, "/24h");
+  n = n.replace(/^(?:iu|ui|u\.i\.)\/l$/, "iu/l").replace(/^(?:miu|mui|uiu\/ml|mu)\/?l?$/, (m) => (m.startsWith("uiu") ? "uiu/ml" : "miu/l"));
+  return n;
+}
+// Converts a value in a written unit to the saved unit. null when the unit isn't one this test can come in.
+function toSaved(test, value, unit) {
+  const n = cleanUnit(unit).replace(/(?:creat\w*|crea?|cr|prot\w*)$/, (m, i, all) => (/\/\w+$/.test(all.slice(0, i)) ? "" : m));
+  const rule = RULES[test.metric];
+  for (const cand of [n, cleanUnit(unit)]) {
+    if (test.more && test.more[cand] !== undefined) return value * test.more[cand];
+    const v = rule ? rule.convert(value, cand) : null;
+    if (v !== null && v !== undefined && isFinite(v)) return v;
+  }
+  return null;
+}
+const looksLikeUnit = (t) => /[a-z%]/i.test(t) && (/[/%^*]/.test(t) || /^(?:mg|ug|ng|pg|mmol|umol|nmol|pmol|miu|iu|u|g|meq|sec|seconds?)$/i.test(foldText(t)));
+const inTyp = (test, v) => v >= test.typ[0] && v <= test.typ[1];
+
+// ---------- Dates ----------
+const MONTHS = {};
+[
+  "january enero janvier januar gennaio janeiro jan ene janv gen",
+  "february febrero fevrier februar febbraio fevereiro feb fev fevr febr",
+  "march marzo mars marz marco mar mrz",
+  "april abril avril aprile apr abr avr",
+  "may mayo mai maggio maio mag",
+  "june junio juin juni giugno junho jun giu",
+  "july julio juillet juli luglio julho jul juil lug",
+  "august agosto aout aug ago",
+  "september septiembre setiembre septembre settembre setembro sep sept set",
+  "october octubre octobre oktober ottobre outubro oct okt ott out",
+  "november noviembre novembre novembro nov",
+  "december diciembre decembre dezember dicembre dezembro desember dec dic dez des",
+].forEach((names, i) => names.split(" ").forEach((n) => { MONTHS[n] = i + 1; }));
+const MONTH_WORD = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join("|");
+
+const pad = (n) => String(n).padStart(2, "0");
+function makeDate(y, m, d, latest) {
+  y = Number(y); m = Number(m); d = Number(d);
+  if (y < 100) y += y <= (Number(latest.slice(2, 4)) + 1) ? 2000 : 1900;
+  if (!(y >= 1950 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return "";
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (t.getUTCMonth() !== m - 1) return "";
+  const iso = `${y}-${pad(m)}-${pad(d)}`;
+  return iso > latest ? "" : iso;
+}
+// What the words just before a date say it is.
+const LABELS = [
+  ["skip", /birth|\bdob\b|d\.o\.b|born|nacimiento|naissance|geburt|nascita|nascimento|printed|print date|generated|\bpage\b|expires|downloaded|\bage\b|出生|生年月日/g],
+  ["collected", /collect\w*|drawn|draw date|specimen|sample|taken|obtained|date of service|service date|observation|fecha de (?:toma|extraccion|recogida|muestra)|prelev\w*|entnahme|abnahme|prelievo|coleta|colheita|odber|provetatt|naytteenotto|採取|采集|採檢|采样/g],
+  ["resulted", /result\w*|report\w*|received|final\w*|verified|released|informe|befund|referto|laudo|報告|报告|ordered/g],
+];
+function labelBefore(text, at) {
+  const before = text.slice(Math.max(0, at - 42), at);
+  let best = { kind: "", pos: -1 };
+  LABELS.forEach(([kind, re]) => {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(before))) if (m.index > best.pos) best = { kind, pos: m.index };
+  });
+  return best.kind;
+}
+// Every date in a line of (folded) text: [{ date, at, end, label }]. Numbers like 03/02/2023 are read month first in
+// the United States and day first elsewhere, unless one part can only be a day.
+export function findDates(text, { region = "us", latest = new Date().toISOString().slice(0, 10) } = {}) {
+  const out = [];
+  const taken = [];
+  const add = (m, iso) => {
+    if (!iso) return;
+    const at = m.index, end = m.index + m[0].length;
+    if (taken.some(([a, b]) => at < b && end > a)) return;
+    taken.push([at, end]);
+    out.push({ date: iso, at, end, label: labelBefore(text, at) });
+  };
+  const each = (re, fn) => { let m; re.lastIndex = 0; while ((m = re.exec(text))) fn(m); };
+  each(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/g, (m) => add(m, makeDate(m[1], m[2], m[3], latest)));
+  each(/(?:^|[^\d.])((\d{4})[-/.](\d{1,2})[-/.](\d{1,2}))(?![\d.]*\d)/g, (m) => add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, makeDate(m[2], m[3], m[4], latest)));
+  each(new RegExp(`(?:^|[^a-z0-9])((\\d{1,2})(?:st|nd|rd|th|\\.|er|o)?[\\s.-]+(?:de\\s+|of\\s+)?(${MONTH_WORD})\\.?,?[\\s.-]+(?:de\\s+|del\\s+)?(\\d{4}))(?!\\d)`, "g"),
+    (m) => add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, makeDate(m[4], MONTHS[m[3]], m[2], latest)));
+  each(new RegExp(`(?:^|[^a-z0-9])((${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4}))(?!\\d)`, "g"),
+    (m) => add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, makeDate(m[4], MONTHS[m[2]], m[3], latest)));
+  each(/(?:^|[^\d./-])((\d{1,2})([/.-])(\d{1,2})\3(\d{4}|\d{2}))(?![\d/-]|\.\d)/g, (m) => {
+    const a = Number(m[2]), b = Number(m[4]);
+    const dayFirst = m[3] === "." || a > 12 || (b <= 12 && region !== "us");
+    add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, dayFirst ? makeDate(m[5], b, a, latest) : makeDate(m[5], a, b, latest));
+  });
+  return out.sort((x, y) => x.at - y.at);
+}
+
+// ---------- Lines ----------
+// Text pieces from one PDF page ([{ x, y, w, h, text }], y growing upward) become lines of words, each word keeping
+// where it sits across the page so table columns can be told apart.
+export function linesOf(items) {
+  const rows = [];
+  [...items].filter((it) => it && String(it.text || "").trim()).sort((a, b) => b.y - a.y || a.x - b.x).forEach((it) => {
+    const tol = Math.max(2, (it.h || 10) * 0.45);
+    const row = rows.find((r) => Math.abs(r.y - it.y) <= tol);
+    if (row) row.items.push(it); else rows.push({ y: it.y, items: [it] });
+  });
+  return rows.map((r) => {
+    const words = [];
+    r.items.sort((a, b) => a.x - b.x).forEach((it) => {
+      const str = String(it.text);
+      const per = (it.w || str.length * 5) / Math.max(1, str.length);
+      const gapOk = (it.h || 10) * 0.25;
+      let m;
+      const re = /\S+/g;
+      while ((m = re.exec(str))) {
+        const x = it.x + m.index * per, x2 = x + m[0].length * per;
+        const last = words[words.length - 1];
+        // A word a PDF drew in two pieces, with no real gap between them, is put back together.
+        if (last && m.index === 0 && !/\s$/.test(last.tail || "") && x - last.x2 < gapOk && x - last.x2 > -gapOk * 4) {
+          last.t += m[0]; last.x2 = x2;
+        } else words.push({ t: m[0], x, x2 });
+        words[words.length - 1].tail = str.slice(m.index + m[0].length);
+      }
+    });
+    return makeLine(words);
+  }).filter((l) => l.words.length);
+}
+// For tests and plain text: each line of text, with a word's column standing in for where it sits on a page.
+export const linesFromText = (text) => String(text).split(/\r?\n/).map((raw) => {
+  const words = [];
+  const re = /\S+/g;
+  let m;
+  while ((m = re.exec(raw))) words.push({ t: m[0], x: m.index * 6, x2: (m.index + m[0].length) * 6 });
+  return makeLine(words);
+}).filter((l) => l.words.length);
+
+// "1.18mg/dL" written with no space is two words: the number and its unit.
+const unglue = (words) => words.flatMap((w) => {
+  const m = /^([<>≤≥]?\d+(?:[.,]\d+)?)((?:[a-zµμ]+\/[\w/µμ.]+)|%)$/i.exec(w.t);
+  if (!m) return [w];
+  const cut = w.x + (w.x2 - w.x) * (m[1].length / w.t.length);
+  return [{ t: m[1], x: w.x, x2: cut }, { t: m[2], x: cut, x2: w.x2 }];
+});
+function makeLine(list) {
+  const words = unglue(list);
+  let text = "";
+  const at = [];
+  words.forEach((w, i) => { if (i) text += " "; at.push(text.length); text += w.t; });
+  return { words, at, raw: text, text: foldText(text) };
+}
+// foldText can change a string's length (ligatures), so word positions are found again in the folded text.
+function foldedLine(line) {
+  if (line.fat) return line;
+  let text = "";
+  line.fat = line.words.map((w, i) => { if (i) text += " "; const a = text.length; text += foldText(w.t); return a; });
+  line.text = text;
+  line.fw = line.words.map((w) => foldText(w.t));
+  return line;
+}
+const wordAt = (line, pos) => { let k = 0; for (let i = 0; i < line.fat.length; i++) if (line.fat[i] <= pos) k = i; return k; };
+const center = (w) => (w.x + w.x2) / 2;
+
+// ---------- Numbers ----------
+// "1.18", "1,18", "1,200", "1.18H", "<0.5". Returns { value, censored } or null.
+function readNumber(tok, region) {
+  const m = /^([<>≤≥]?)=?(\d{1,7}(?:[.,]\d{1,4})*)(?:\*|\(?[hl]\)?|high|low)?[,;]?$/i.exec(tok);
+  if (!m) return null;
+  let s = m[2];
+  const commas = (s.match(/,/g) || []).length, dots = (s.match(/\./g) || []).length;
+  if (commas && dots) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (commas > 1 || dots > 1) s = s.replace(/[.,]/g, "");
+  else if (commas) s = region === "us" && /,\d{3}$/.test(s) ? s.replace(",", "") : s.replace(",", ".");
+  const value = Number(s);
+  return isFinite(value) ? { value, censored: Boolean(m[1]) } : null;
+}
+const isRangeTok = (t) => /^[<>≤≥]?\d+(?:[.,]\d+)?[-–]\d+(?:[.,]\d+)?$/.test(t);
+const FLAG_TOK = /^(?:\(?[hl]\)?|\*+|high|low|abnormal|normal|a|c|critical|!+|↑|↓)$/i;
+// Words allowed between a test's name and its number ("Creatinine, Serum: 1.18").
+const BETWEEN = /^(?:serum|plasma|blood|whole|total|urine|urinary|urin|orina|random|spot|ur|u|level|result|value|fasting|cholesterol|chol|c|mass|activity|concentration|conc|test|assay|quant\w*|direct|calc\w*|high|sensitiv\w*|hs|intact|free|s|p|b|se|pl|t|i|25|oh|25-oh|hydroxy|25-hydroxy|iii?|gen|5th|generation|suero|sangre|plasmatic[oa]|serique|im|in|\W+)$/;
+
+// The test a line names, if any: { test, s, e } (where the name sits in the folded text).
+function testsOn(line) {
+  const text = line.text;
+  const found = [];
+  const taken = [];
+  TESTS.forEach((test) => {
+    const re = new RegExp(test.re.source, "g");
+    let m;
+    while ((m = re.exec(text))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      const s = m.index, e = s + m[0].length;
+      if (taken.some(([a, b]) => s < b && e > a)) continue;
+      taken.push([s, e]);
+      found.push({ test, s, e });
+    }
+  });
+  return found.sort((a, b) => a.s - b.s);
+}
+// The name region a test's "not" and "need" words are checked in: the line up to its first number after the name.
+function nameRegion(line, hit, nextStart) {
+  const from = wordAt(line, hit.e - 1) + 1;
+  let end = nextStart === undefined ? line.text.length : nextStart;
+  for (let i = from; i < line.words.length; i++) {
+    if (line.fat[i] >= end) break;
+    if (/^[<>≤≥]?\d/.test(line.fw[i]) && !/^\d+[a-z]/.test(line.fw[i])) { end = line.fat[i]; break; }
+  }
+  // Words before the name count too ("Urine creatinine"), back to the previous test or the start of the line.
+  return line.text.slice(hit.from || 0, end);
+}
+const fits = (test, region) => !(test.not && new RegExp(test.not.source).test(region)) && (!test.need || new RegExp(test.need.source).test(region));
+
+// The unit written after a value (skipping flags and the normal range), or in brackets by the name.
+function unitNear(line, test, fromWord, regionText) {
+  for (let i = fromWord, seen = 0; i < line.words.length && seen < 6; i++, seen++) {
+    const t = line.words[i].t;
+    if (FLAG_TOK.test(t) || isRangeTok(t) || /^[-–]$/.test(t) || readNumber(t, "us")) continue;
+    const two = i + 1 < line.words.length ? t + line.words[i + 1].t : "";
+    if (toSaved(test, 1, t) !== null) return { unit: t };
+    if (two && toSaved(test, 1, two) !== null) return { unit: two };
+    if (looksLikeUnit(t)) return { unit: t, unknown: true };
+  }
+  const inBrackets = /[([]\s*([^()[\]]{1,24})\s*[)\]]/.exec(regionText);
+  if (inBrackets && toSaved(test, 1, inBrackets[1]) !== null) return { unit: inBrackets[1].trim() };
+  return null;
+}
+// A value with no unit written: the usual unit where the patient lives, unless only the other one gives a sensible number.
+function guessUnit(test, value, region) {
+  const order = region === "us" ? test.units : [...test.units].reverse();
+  const sensible = order.find((u) => { const v = toSaved(test, value, u); return v !== null && inTyp(test, v); });
+  return sensible === undefined ? order[0] : sensible;
+}
+
+// ---------- Reading a page ----------
+const RANK = { collected: 3, resulted: 2, "": 1 };
+// How a unit is written on the review page, however the report spelled it.
+const SHOW_UNIT = { "mg/dl": "mg/dL", "umol/l": "µmol/L", "mmol/l": "mmol/L", "g/dl": "g/dL", "g/l": "g/L", "ng/ml": "ng/mL", "pg/ml": "pg/mL",
+  "nmol/l": "nmol/L", "pmol/l": "pmol/L", "ug/ml": "µg/mL", "ug/dl": "µg/dL", "ng/l": "ng/L", "ng/dl": "ng/dL", "mg/l": "mg/L", "u/l": "U/L", "iu/l": "IU/L",
+  "miu/l": "mIU/L", "uiu/ml": "µIU/mL", "10^3/ul": "×10³/µL", "10^9/l": "×10⁹/L", "k/ul": "K/µL", "mg/24h": "mg/24 h", "mmol/24h": "mmol/24 h",
+  "nmol/h/ml": "nmol/h/mL" };
+
+// pages: [{ page, lines }] (lines from linesOf or linesFromText). allowed: the tests this person's condition charts
+// (a Set of ids, or null for all). Returns { found: [{ metric, date, value, unit, page, text, flags }], undated, badUnit }.
+// flags: "unit" (assumed), "date" (not clearly stated), "unusual" (outside the usual span of values).
+export function findLabs(pages, { allowed = null, region = "us", latest } = {}) {
+  const opts = { region, latest: latest || new Date().toISOString().slice(0, 10) };
+  const found = [];
+  let undated = 0, badUnit = 0;
+  let carry = ""; // the last clear date on an earlier page
+  (pages || []).forEach((pg) => {
+    const lines = (pg.lines || []).map(foldedLine);
+    const dates = lines.map((l) => findDates(l.text, opts));
+    // The date a result on line i belongs to, when its own line has none.
+    const dateFor = (i) => {
+      const usable = (k) => dates[k].filter((d) => d.label !== "skip");
+      for (const rank of [3, 2]) {
+        for (let k = i; k >= 0; k--) { const d = usable(k).find((x) => RANK[x.label] === rank); if (d) return { date: d.date, sure: true }; }
+        if (rank === 3) for (let k = i + 1; k < lines.length; k++) { const d = usable(k).find((x) => RANK[x.label] === 3); if (d) return { date: d.date, sure: true }; }
+      }
+      for (let k = i; k >= 0; k--) if (usable(k).length) return { date: usable(k)[0].date, sure: false };
+      for (let k = i + 1; k < lines.length; k++) if (usable(k).length) return { date: usable(k)[0].date, sure: false };
+      return carry ? { date: carry, sure: false } : null;
+    };
+    const push = (test, value, unitInfo, when, line, extraFlags = []) => {
+      if (allowed && !allowed.has(test.metric)) return;
+      if (!when) { undated++; return; }
+      let unit, guessed = false;
+      if (unitInfo && unitInfo.unknown) { badUnit++; return; }
+      if (unitInfo) unit = unitInfo.unit;
+      else { unit = guessUnit(test, value, region); guessed = test.units[0] !== ""; }
+      const saved = toSaved(test, value, unit);
+      if (saved === null) { badUnit++; return; }
+      const flags = [...extraFlags];
+      if (guessed) flags.push("unit");
+      if (!when.sure) flags.push("date");
+      if (!inTyp(test, saved)) flags.push("unusual");
+      found.push({ metric: test.metric, date: when.date, value: Math.round(saved * 1e4) / 1e4, unit: SHOW_UNIT[cleanUnit(unit)] || unit,
+        page: pg.page, text: line.raw.slice(0, 140), flags });
+    };
+
+    let dateCols = null; // dates across the top: [{ x, date }]
+    let testCols = null; // tests across the top: [{ x, test, unit }]
+    lines.forEach((line, i) => {
+      const hits = testsOn(line);
+      hits.forEach((h, k) => { h.from = k ? hits[k - 1].e : 0; h.region = nameRegion(line, h, k + 1 < hits.length ? hits[k + 1].s : undefined); });
+      const named = hits.filter((h) => fits(h.test, h.region));
+      const own = dates[i].filter((d) => d.label !== "skip");
+      // Numbers on the line, leaving out the parts of a date and the "25" of "25 OH vitamin D".
+      const numberWords = line.words.map((w, k) => ({ k, w, n: readNumber(w.t, region) })).filter((x) => x.n && !isRangeTok(x.w.t)
+        && !dates[i].some((d) => line.fat[x.k] >= d.at && line.fat[x.k] < d.end)
+        && !/^(?:oh|hydroxy)/.test(line.fw[x.k + 1] || ""))
+        .filter((x, _, all) => {
+          // "0.60 - 1.30" written as three words is the normal range, not two results.
+          const dash = (k) => /^(?:-|to)$/.test(line.fw[k] || "");
+          const num = (k) => all.some((y) => y.k === k);
+          return !(dash(x.k + 1) && num(x.k + 2)) && !(dash(x.k - 1) && num(x.k - 2));
+        });
+
+      // A row of dates with no test on it starts a table with dates across the top.
+      if (!named.length && own.length >= 2 && new Set(own.map((d) => d.date)).size >= 2 && own.every((d) => !d.label)) {
+        dateCols = own.map((d) => ({ date: d.date, x: (line.words[wordAt(line, d.at)].x + line.words[wordAt(line, d.end - 1)].x2) / 2 }));
+        testCols = null;
+        return;
+      }
+      // A row of test names with no numbers starts a table with tests across the top.
+      if (named.length >= 2 && !numberWords.length) {
+        testCols = named.map((h) => {
+          const w1 = line.words[wordAt(line, h.s)], w2 = line.words[wordAt(line, h.e - 1)];
+          const u = /^\s*[([]\s*([^()[\]]{1,24})\s*[)\]]/.exec(line.text.slice(h.e));
+          return { test: h.test, x: (w1.x + w2.x2) / 2, unit: u && toSaved(h.test, 1, u[1]) !== null ? { unit: u[1].trim() } : null };
+        });
+        dateCols = null;
+        return;
+      }
+      const spacing = (cols) => Math.min(...cols.slice(1).map((c, k) => Math.abs(c.x - cols[k].x)));
+      const nearest = (cols, x) => {
+        const c = cols.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+        return Math.abs(c.x - x) <= spacing(cols) * 0.45 ? c : null;
+      };
+
+      // One date per row, under a row of test names.
+      if (testCols && !named.length && own.length === 1 && own[0].at <= 14 && numberWords.length) {
+        numberWords.forEach(({ w, n }) => {
+          const col = nearest(testCols, center(w));
+          if (col && !n.censored) push(col.test, n.value, col.unit, { date: own[0].date, sure: true }, line);
+        });
+        return;
+      }
+      // A new "Collected" line means the table above has ended.
+      if (own.some((d) => d.label === "collected")) { dateCols = null; testCols = null; }
+      if (!named.length) return;
+      named.forEach((h, k) => {
+        const first = wordAt(line, h.e - 1) + 1;
+        const stop = k + 1 < named.length ? named[k + 1].s : line.text.length;
+        const after = numberWords.filter((x) => x.k >= first && line.fat[x.k] < stop);
+        if (!after.length) return;
+        // One test per row, under a row of dates.
+        if (dateCols) {
+          const placed = after.map((x) => ({ ...x, col: nearest(dateCols, center(x.w)) })).filter((x) => x.col);
+          if (placed.length >= 2 || (placed.length === 1 && after.length === 1)) {
+            const unitInfo = unitNear(line, h.test, line.words.length, h.region) || (() => {
+              const u = line.words.slice(first).find((w) => toSaved(h.test, 1, w.t) !== null && !readNumber(w.t, region));
+              return u ? { unit: u.t } : null;
+            })();
+            placed.forEach((x) => { if (!x.n.censored) push(h.test, x.n.value, unitInfo, { date: x.col.date, sure: true }, line); });
+            return;
+          }
+        }
+        // An ordinary result line: the number must come right after the name.
+        const val = after[0];
+        for (let j = first; j < val.k; j++) if (!BETWEEN.test(line.fw[j].replace(/[,:;.]+$/, "")) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
+        if (val.k - first > 5 || val.n.censored) return;
+        const unitInfo = unitNear(line, h.test, val.k + 1, h.region);
+        const when = own.length === 1 ? { date: own[0].date, sure: true } : dateFor(i);
+        push(h.test, val.n.value, unitInfo, when, line);
+      });
+    });
+    const clear = dates.flat().filter((d) => d.label === "collected");
+    if (clear.length) carry = clear[clear.length - 1].date;
+  });
+  return { found, undated, badUnit };
+}

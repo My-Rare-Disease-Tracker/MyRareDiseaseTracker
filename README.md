@@ -49,6 +49,47 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## Importing records (beta, December 2026)
+
+The first setup now has a second step, **Add your records**, and the same page opens any time from **Import records**
+on the Add tab and in Profile. Results can come from three places, and all of them end at one review page:
+
+- **PDF lab reports, read on the phone.** The patient chooses one or more PDF files. The app opens them in its own
+  memory with pdf.js (Mozilla, Apache 2.0, kept in `src/vendor/pdfjs` and built into `index.html`, which is why that file
+  grew by about 1.8 MB). Nothing is uploaded. `src/pdfText.js` reads each page's text; `src/labText.js` finds the tests
+  this person's condition charts by name ("Creatinine 1.18 mg/dL"), converts units with the same rules as the health
+  record connection (`src/labRules.js`), and takes the date from the result's line or the nearest "Collected" date. It
+  also reads tables with dates across the top or down the side. It leaves out look-alikes (urine creatinine, eGFR,
+  ratios, vitamin D 1,25) and results with no number ("<6").
+- **Epic MyChart** and **Apple Health**, as before, except that what they find is no longer saved directly.
+- **Medicines are never imported.** After a first import the app asks the patient to add them on the Treatments tab.
+
+**The review page** (`ImportReview` in `src/App.jsx`, rules in `src/importPlan.js`):
+
+- Nothing is saved until the patient chooses **Add results**. Each result shows where it came from (health system,
+  Apple Health, or file name and page), and that source is saved with it (`from` and `src` on the entry).
+- Left out without asking: results the record already has (same health record id, or same test, date and value), and
+  the same result found twice in one import. When two sources have it, the health record's copy is kept.
+- **Please check these:** a result within two days and about 3% of one typed by hand (1.2 typed, 1.18 reported) gets
+  three choices: Use the new one, Keep mine, Keep both. Results where the unit or date had to be assumed, or the number
+  is outside the usual span, are listed one by one with the line they were read from; unusual numbers start unticked.
+- Choosing a PDF again says "You already imported this file" (the app keeps a short fingerprint of the file, not its
+  name or contents, in `importedFiles`).
+- **Automatic updates** (iPhone app) no longer add results by themselves. New ones wait behind a notice on Trends
+  ("New results from your health record"); ones the record already has are skipped silently.
+
+**What this version can't do yet:**
+
+- **Scanned pages** (pictures of paper, faxes) have no text to read. They are counted and reported per file. Reading
+  them needs the phone's own text recognition (Apple Vision, Google ML Kit), which is native code for each app.
+- Lab results from **Apple Health Records**, and opening a PDF from the phone's Share menu, also need native code.
+- **Android** picks one PDF at a time (the app's file picker hands back a single file).
+- On the **website** only, signing in to MyChart reloads the page, so PDF results not yet added are lost. In the phone
+  apps the sign-in opens over the page and nothing is lost.
+- PDFs in right-to-left languages, and Chinese or Japanese PDFs that rely on fonts not stored in the file, may not read.
+
+Tests: `node test/labText.test.mjs` and `node test/importPlan.test.mjs`. The new text is in all 15 languages.
+
 ## Apple Watch app (3.29)
 
 - **What it does:** the Quick Log on the wrist (the 1-to-10 scores and one-tap events of the disease chosen in the

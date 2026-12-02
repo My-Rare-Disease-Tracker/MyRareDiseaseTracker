@@ -10,6 +10,10 @@ import { checkPassword } from "./passwords.js";
 import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
+import { LAB_MAP } from "./labRules.js";
+import { findLabs } from "./labText.js";
+import { planImport, groupForSaving } from "./importPlan.js";
+import { readPdf, fileFingerprint } from "./pdfText.js";
 import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
 import { labInfo } from "./labInfo.js";
@@ -860,7 +864,7 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false } = {}) {
     METRICS.forEach((m) => {
       if (forAI && m.kind === "text") return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
-        m.kind === "titer" ? "titer" : units.unit(m), e.source === "record" ? "from health record" : ""]);
+        m.kind === "titer" ? "titer" : units.unit(m), e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.source === "record" ? "from health record" : ""]);
     });
     ["L", "R"].forEach((ear) => {
       const v = pta4(e, ear);
@@ -3015,7 +3019,7 @@ function PortalLinkList({ links, onStop }) {
           <span>
             <span className="font-bold">{l.systemName}</span>
             <span className="block" style={{ color: C.muted }}>
-              Updates by itself each time you open the app{l.lastCheck ? `. Last checked ${fmtDate(toT(l.lastCheck))}` : ""}.
+              {l.lastCheck ? `Looks for new results each time you open the app. Last checked ${fmtDate(toT(l.lastCheck))}.` : "Looks for new results each time you open the app."}
             </span>
           </span>
           <Button kind="secondary" onClick={() => onStop(l)}>Stop</Button>
@@ -3114,7 +3118,7 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
         )}
         <div className="flex gap-2">
           <Button kind="secondary" onClick={onClose}>{total ? "Cancel" : "Close"}</Button>
-          {total > 0 && <Button onClick={() => { onAdd(found.fresh); onClose(); }}>Add them</Button>}
+          {total > 0 && <Button onClick={() => { onAdd(found.fresh); onClose(); }}>{`Check results: ${total}`}</Button>}
         </div>
       </>
     );
@@ -3386,66 +3390,7 @@ const epicClientId = (system) => {
   try { return window.localStorage.getItem(DEV_CLIENT_KEY) || ""; } catch (e) { return ""; }
 };
 
-// Which lab results go on which chart. Most are matched by LOINC code; the Fabry-specific tests often have
-// no standard code, so they are matched by name. Values are converted to the units the app saves in.
-const normUnit = (u) => (u || "").toLowerCase().replace(/\s/g, "").replace(/[µμ]/g, "u");
-const LAB_MAP = [
-  { metric: "lysoGb3", loinc: [], name: /lyso[\s-]?(gb3|gl-?3)|globotriaosylsphingosine/i,
-    convert: (v, u) => (["nmol/l", "nm", ""].includes(normUnit(u)) ? v : null) },
-  { metric: "gb3", loinc: [], name: /globotriaosylceramide|\b(gb3|gl-?3)\b/i,
-    convert: (v, u) => (["ug/ml", "mg/l"].includes(normUnit(u)) ? v : null) },
-  { metric: "creatinine", loinc: ["2160-0", "38483-4", "14682-9"],
-    convert: (v, u) => { const n = normUnit(u); return n === "mg/dl" ? v : n === "umol/l" ? v / 88.4 : null; } },
-  { metric: "uacr", loinc: ["9318-7", "14959-1"],
-    convert: (v, u) => { const n = normUnit(u); if (/^(mg\/g|ug\/mg)/.test(n)) return v; if (/^mg\/mmol/.test(n)) return v * 8.84; return null; } },
-  { metric: "upcr", loinc: ["2890-2"],
-    convert: (v, u) => { const n = normUnit(u); if (/^mg\/g/.test(n)) return v; if (/^(mg\/mg|g\/g)/.test(n)) return v * 1000; if (/^mg\/mmol/.test(n)) return v * 8.84; return null; } },
-  { metric: "troponin", loinc: ["89579-7", "67151-1", "6598-7", "10839-9"],
-    convert: (v, u) => { const n = normUnit(u); if (n === "ng/l" || n === "pg/ml") return v; if (n === "ng/ml" || n === "ug/l") return v * 1000; return null; } },
-  { metric: "vitD", loinc: ["62292-8", "1989-3"],
-    convert: (v, u) => { const n = normUnit(u); if (n === "ng/ml" || n === "ug/l") return v; if (n === "nmol/l") return v / 2.496; return null; } },
-  { metric: "b12", loinc: ["2132-9"],
-    convert: (v, u) => { const n = normUnit(u); if (n === "pg/ml" || n === "ng/l") return v; if (n === "pmol/l") return v / 0.7378; return null; } },
-  { metric: "ldl", loinc: ["13457-7", "18262-6", "2089-1"],
-    convert: (v, u) => { const n = normUnit(u); if (n === "mg/dl") return v; if (n === "mmol/l") return v * 38.67; return null; } },
-  // Tests for the other conditions. Codes checked on loinc.org.
-  ...[
-    ["phos", ["2777-1", "14879-1"], { "mg/dl": 1, "mmol/l": 1 / 0.3229 }],
-    ["alp", ["6768-6"], { "u/l": 1, "iu/l": 1 }],
-    ["pth", ["2731-8", "14866-8"], { "pg/ml": 1, "ng/l": 1, "pmol/l": 1 / 0.106 }],
-    ["calcium", ["17861-6", "2000-8"], { "mg/dl": 1, "mmol/l": 1 / 0.2495 }],
-    ["potassium", ["2823-3"], { "mmol/l": 1, "meq/l": 1 }],
-    ["bicarb", ["2028-9", "1963-8"], { "mmol/l": 1, "meq/l": 1 }],
-    ["mg", ["19123-9"], { "mg/dl": 1, "mmol/l": 1 / 0.4114 }],
-    ["urate", ["3084-1"], { "mg/dl": 1, "umol/l": 1 / 59.48 }],
-    ["tg", ["2571-8"], { "mg/dl": 1, "mmol/l": 1 / 0.01129 }],
-    ["alt", ["1742-6", "1743-4"], { "u/l": 1, "iu/l": 1 }],
-    ["ast", ["1920-8", "30239-8"], { "u/l": 1, "iu/l": 1 }],
-    ["tsh", ["3016-3", "11580-8"], { "miu/l": 1, "m[iu]/l": 1, "uiu/ml": 1, "u[iu]/ml": 1 }],
-    ["hgb", ["718-7"], { "g/dl": 1, "g/l": 0.1 }],
-    ["plt", ["777-3", "26515-7"], { "10*3/ul": 1, "10^3/ul": 1, "k/ul": 1, "10*9/l": 1, "10^9/l": 1, "x10e3/ul": 1 }],
-    ["ck", ["2157-6"], { "u/l": 1, "iu/l": 1 }],
-    ["uox", ["2701-1", "14862-7"], { "mg/(24.h)": 1, "mg/24h": 1, "mg/d": 1, "umol/(24.h)": 0.09003, "umol/24h": 0.09003, "mmol/(24.h)": 90.03, "mmol/24h": 90.03 }],
-    ["pox", ["15085-4", "2699-7"], { "umol/l": 1, "mg/l": 11.107 }],
-    ["chito", ["38355-4"], { "nmol/h/ml": 1, "u/l": 60, "nmol/min/ml": 60 }],
-    ["kappaFLC", ["36916-5"], { "mg/l": 1, "mg/dl": 10 }],
-    ["lambdaFLC", ["33944-0"], { "mg/l": 1, "mg/dl": 10 }],
-    ["flcRatio", ["48378-4"], { "": 1, "{ratio}": 1, "ratio": 1, "1": 1 }],
-    ["hex4", ["53868-6"], { "mmol/mol{creat}": 1, "mmol/mol": 1 }],
-    ["ugag", ["32799-9"], { "mg/mmol{creat}": 1, "mg/mmol": 1, "mg/g{creat}": 1 / 8.84, "mg/g": 1 / 8.84 }],
-    ["wbcCystine", ["33872-3"], { "nmol{1/2cys}/mg{protein}": 1, "nmol/mg": 1, "nmol/mg{protein}": 1 }],
-    ["freeT4", ["3024-7"], { "ng/dl": 1, "pmol/l": 1 / 12.87 }],
-    ["carnitine", ["14286-9"], { "umol/l": 1, "nmol/ml": 1 }],
-    ["copper", ["5631-7"], { "ug/dl": 1, "mcg/dl": 1, "umol/l": 1 / 0.1574 }],
-  ].map(([metric, loinc, units]) => ({
-    metric, loinc,
-    convert: (v, u) => { const f = units[normUnit(u)]; return f === undefined ? null : v * f; },
-  })),
-  { metric: "hba1c", loinc: ["4548-4", "17856-6", "59261-8"],
-    convert: (v, u) => { const n = normUnit(u); if (n === "%") return v; if (n === "mmol/mol") return v / 10.929 + 2.15; return null; } },
-  { metric: "lysoGb1", loinc: ["92750-9"], name: /lyso[\s-]?gb1|glucosylsphingosine|glucopsychosine/i,
-    convert: (v, u) => { const n = normUnit(u); if (n === "ng/ml") return v; if (n === "nmol/l") return v * 0.4616; if (n === "nmol/ml") return v * 461.6; return null; } },
-];
+// Which lab results go on which chart (LAB_MAP) lives in src/labRules.js, shared with the PDF reader.
 const FINAL_STATUS = new Set(["final", "amended", "corrected"]);
 
 function labRule(obs) {
@@ -3708,6 +3653,328 @@ function newFromRecord(r, rec, cond) {
     && !(VITAL_IDS.has(e.metric) && haveDays.has(`${e.date}|${e.metric}`)));
   const already = r.entries.filter((e) => haveIds.has(e.fhirId)).length;
   return { fresh, already };
+}
+
+// ---------- Importing records: PDF lab reports, the health record connection and Apple Health ----------
+// Every way of bringing results in ends at the same review page (ImportReview). Nothing is saved until the patient
+// chooses Add there. Each result found is a "candidate" (see src/importPlan.js) that says where it came from.
+// PDF files are read on the phone itself (src/pdfText.js and src/labText.js); they are never uploaded.
+const METRIC_ID_SET = new Set(METRICS.map((m) => m.id));
+const importDp = (id) => US_DP[id] ?? 2;
+const MAX_PDF_BYTES = 200 * 1024 * 1024;
+// Candidates from a health record download (see newFromRecord) and from Apple Health (see healthRows).
+const recordCandidates = (fresh, systemName) => fresh.map((e) => ({ key: uid(), metric: e.metric, date: e.date, value: e.value,
+  from: "epic", srcName: systemName, fhirId: e.fhirId, flags: [] }));
+const healthCandidates = (byDate) => Object.entries(byDate).flatMap(([date, vals]) => Object.entries(vals).map(([metric, value]) => (
+  { key: uid(), metric, date, value, from: "health", srcName: "Apple Health", flags: [] })));
+// Where a candidate came from, in words.
+const candSource = (c) => (c.from === "pdf" ? (c.page ? `${dyn(c.srcName)}, page ${c.page}` : dyn(c.srcName)) : c.from === "health" ? "Apple Health" : dyn(c.srcName || ""));
+// Where a saved result came from, for the results list and the tables.
+const entrySource = (e, short) => (e.from === "pdf" ? (short ? "From a PDF" : "From a PDF lab report")
+  : e.from === "health" ? "From Apple Health"
+  : e.source === "record" ? (short ? "From health record" : "From your health record") : "");
+const showValue = (units, c) => {
+  const m = metricById(c.metric);
+  return `${units.show(c.metric, c.value)} ${m ? units.unit(m) : ""}`.trim();
+};
+
+// A small line of the values being added, so a wrong number stands out before anything is saved.
+function ImportSpark({ list }) {
+  if (list.length < 2) return null;
+  const t = list.map((c) => toT(c.date)), v = list.map((c) => c.value);
+  const t0 = Math.min(...t), t1 = Math.max(...t), v0 = Math.min(...v), v1 = Math.max(...v);
+  const W = 240, H = 44, pad = 5;
+  const x = (k) => pad + (t1 === t0 ? 0.5 : (t[k] - t0) / (t1 - t0)) * (W - pad * 2);
+  const y = (k) => H - pad - (v1 === v0 ? 0.5 : (v[k] - v0) / (v1 - v0)) * (H - pad * 2);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} aria-hidden="true" preserveAspectRatio="none" className="mt-2">
+      <polyline points={list.map((_, k) => `${x(k).toFixed(1)},${y(k).toFixed(1)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      {list.map((c, k) => <circle key={c.key} cx={x(k)} cy={y(k)} r="2.2" fill="var(--accent)" />)}
+    </svg>
+  );
+}
+
+function ImportCheck({ checked, onChange, label }) {
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1" style={{ accentColor: "var(--accent)" }} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+// The review page. batch: every candidate found. record: the open record.
+// onApply({ add, replace, left }): add = candidates to save; replace = [{ entryId, metric }] values of the record that a
+// chosen candidate takes the place of; left = candidates the patient chose to leave out.
+function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
+  const plan = useMemo(() => planImport(batch, record.entries, { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET }), [batch, record.entries]);
+  const flagged = plan.add.filter((c) => (c.flags || []).length);
+  const plain = plan.add.filter((c) => !(c.flags || []).length);
+  // Left out to begin with: numbers that look unusual. Everything else starts ticked.
+  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => (c.flags || []).includes("unusual")).map((c) => c.key)));
+  const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
+  const [open, setOpen] = useState("");
+  const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" ? "mine" : "new");
+  const toggle = (keys, on) => setOff((s) => { const n = new Set(s); keys.forEach((k) => (on ? n.delete(k) : n.add(k))); return n; });
+  const chosen = [...plan.add.filter((c) => !off.has(c.key)), ...plan.probable.filter((p) => pick(p) !== "mine").map((p) => p.cand)];
+  const apply = () => onApply({
+    add: chosen,
+    replace: plan.probable.filter((p) => pick(p) === "new").map((p) => ({ entryId: p.existing.entryId, metric: p.cand.metric })),
+    left: [...plan.add.filter((c) => off.has(c.key)), ...plan.probable.filter((p) => pick(p) === "mine").map((p) => p.cand)],
+  });
+  const groups = METRICS.filter((m) => plain.some((c) => c.metric === m.id)).map((m) => ({ m, list: plain.filter((c) => c.metric === m.id) }));
+  const flagText = (c, f) => (f === "unit" ? `The unit wasn't written next to this result, so ${dyn(c.unit || "")} was assumed.`
+    : f === "date" ? "The date wasn't clearly marked on the page. Check it against your report."
+    : "This number looks unusual for this test. Check it against your report before you add it.");
+  const nothing = !plan.add.length && !plan.probable.length;
+  const box = { background: C.surface, border: `1px solid ${C.line}` };
+  return (
+    <div data-import-review>
+      <h2 className="text-2xl font-bold mb-1">Check what was found</h2>
+      {nothing ? (
+        <p className="text-base mb-3 p-3 rounded-md" style={{ background: C.subtle }}>
+          {plan.inRecord + plan.repeats > 0 ? "Nothing new was found. Your record already has these results." : "No results for your charts were found."}
+        </p>
+      ) : (
+        <p className="text-base mb-3" style={{ color: C.muted }}>Nothing is saved until you choose Add results at the bottom of this page.</p>
+      )}
+      {plan.inRecord > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because your record already has them: ${plan.inRecord}`}</p>}
+      {plan.repeats > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because the same result was found more than once: ${plan.repeats}`}</p>}
+
+      {(plan.probable.length > 0 || flagged.length > 0) && (
+        <section className="mt-4 mb-4 p-4 rounded-lg" style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }} data-import-check>
+          <h3 className="text-base font-bold mb-1">Please check these</h3>
+          {plan.probable.map((p) => {
+            const m = metricById(p.cand.metric);
+            const opts = [["new", "Use the new one"], ["mine", "Keep mine"], ["both", "Keep both"]];
+            return (
+              <div key={p.cand.key} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
+                <p className="text-base font-bold">{m.label}</p>
+                <p className="text-sm mb-1">This looks like a result your record already has.</p>
+                <p className="text-sm">{`In your record: ${dyn(showValue(units, { metric: p.cand.metric, value: p.existing.value }))} on ${fmtDate(toT(p.existing.date))}`}</p>
+                <p className="text-sm">{`Found: ${dyn(showValue(units, p.cand))} on ${fmtDate(toT(p.cand.date))}`}</p>
+                <p className="text-xs mb-2" style={{ color: C.muted }}>{candSource(p.cand)}</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={m.label}>
+                  {opts.map(([id, label]) => (
+                    <button key={id} aria-pressed={pick(p) === id} onClick={() => setChoice((c) => ({ ...c, [p.cand.key]: id }))}
+                      className="fx-press px-3 py-2 rounded-md text-sm font-bold focus:outline-none focus:ring-2"
+                      style={pick(p) === id ? { background: C.accent, color: C.onAccent } : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {flagged.map((c) => (
+            <div key={c.key} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
+              <p className="text-base font-bold">{metricById(c.metric).label}</p>
+              <p className="text-sm">{`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`}</p>
+              {c.flags.map((f) => <p key={f} className="text-sm">{flagText(c, f)}</p>)}
+              <p className="text-xs" style={{ color: C.muted }}>{candSource(c)}</p>
+              {c.text && <p className="text-xs mb-2" style={{ color: C.muted }} data-no-translate>{c.text}</p>}
+              <ImportCheck checked={!off.has(c.key)} onChange={(on) => toggle([c.key], on)} label="Add this result" />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {groups.map(({ m, list }) => {
+        const keys = list.map((c) => c.key);
+        const on = keys.filter((k) => !off.has(k)).length;
+        const names = [...new Set(list.map((c) => c.srcName).filter(Boolean))];
+        return (
+          <section key={m.id} className="p-4 mb-3 rounded-lg" style={box} data-import-group={m.id}>
+            <div className="flex justify-between gap-3">
+              <h3 className="text-base font-bold">{m.label}</h3>
+              <span className="font-bold" style={{ color: C.accent }}>{dyn(String(on))}</span>
+            </div>
+            <p className="text-sm" style={{ color: C.muted }}>
+              {list.length === 1 ? `Results: 1. Date: ${fmtDate(toT(list[0].date))}.` : `Results: ${list.length}. From ${fmtDate(toT(list[0].date))} to ${fmtDate(toT(list[list.length - 1].date))}.`}
+            </p>
+            {names.length > 0 && <p className="text-xs" style={{ color: C.muted }}>{`Source: ${dyn(names.slice(0, 4).join(", "))}`}</p>}
+            <ImportSpark list={list} />
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+              <ImportCheck checked={on > 0} onChange={(v) => toggle(keys, v)} label="Add these results" />
+              <button className="text-sm underline" style={{ color: C.accent }} aria-expanded={open === m.id}
+                onClick={() => setOpen(open === m.id ? "" : m.id)}>{open === m.id ? "Hide the list" : "Show each result"}</button>
+            </div>
+            {open === m.id && (
+              <ul className="mt-2">
+                {list.map((c) => (
+                  <li key={c.key} className="py-2" style={{ borderTop: `1px solid ${C.line}` }}>
+                    <ImportCheck checked={!off.has(c.key)} onChange={(v) => toggle([c.key], v)}
+                      label={`${dyn(showValue(units, c))} on ${fmtDate(toT(c.date))}`} />
+                    <p className="text-xs" style={{ color: C.muted, paddingInlineStart: 22 }}>{candSource(c)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+
+      <div className="flex flex-wrap gap-2 mt-5">
+        {chosen.length > 0 && <Button onClick={apply}>{`Add results: ${chosen.length}`}</Button>}
+        {onBack && <Button kind="secondary" onClick={onBack}>Add more records</Button>}
+        <Button kind="secondary" onClick={onCancel}>{nothing ? "Close" : "Cancel import"}</Button>
+      </div>
+    </div>
+  );
+}
+
+// The import page: choose where results come from, then review them. `imp` is { first, stage, batch, sources }.
+function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onApply, onMeds, onClose }) {
+  const [files, setFiles] = useState([]);
+  const [healthOk, setHealthOk] = useState(false);
+  useEffect(() => { if (IOS_APP) healthAvailable().then(setHealthOk); }, []);
+  const picked = useRef({}); // the chosen files, kept so "Read it again" works
+  const queue = useRef(Promise.resolve());
+  const gone = useRef(false);
+  useEffect(() => () => { gone.current = true; }, []);
+  const inputRef = useRef(null);
+  const update = (id, patch) => setFiles((list) => (list.some((f) => f.id === id) ? list.map((f) => (f.id === id ? { ...f, ...patch } : f)) : [...list, { id, ...patch }]));
+
+  const readOne = async (file, force) => {
+    const id = `${file.name}|${file.size}`;
+    picked.current[id] = file;
+    update(id, { name: file.name, state: "reading", page: 0, total: 0 });
+    try {
+      if (file.size > MAX_PDF_BYTES) { update(id, { state: "big" }); return; }
+      const buf = await file.arrayBuffer();
+      const hash = await fileFingerprint(buf);
+      const prior = (Array.isArray(record.importedFiles) ? record.importedFiles : []).find((f) => f && f.h === hash);
+      if (prior && !force) { update(id, { state: "prior", priorDate: prior.date }); return; }
+      const r = await readPdf(buf, { onPage: (page, total) => update(id, { page, total }), stop: () => gone.current });
+      if (gone.current) return;
+      const out = findLabs(r.pages, { allowed: condMetricIds(cond), region, latest: today() });
+      const cands = out.found.map((f) => ({ ...f, key: uid(), from: "pdf", srcName: file.name, fileId: hash }));
+      setImp((s) => (s ? { ...s, batch: [...s.batch.filter((c) => c.fileId !== hash), ...cands], files: { ...(s.files || {}), [hash]: cands.length } } : s));
+      update(id, { state: "done", found: cands.length, total: r.total, scanned: r.scanned });
+    } catch (e) {
+      update(id, { state: e && e.locked ? "locked" : "error" });
+    }
+  };
+  const choose = (list, force) => { Array.from(list || []).forEach((file) => { queue.current = queue.current.then(() => readOne(file, force)); }); };
+  const reading = files.some((f) => f.state === "reading");
+  const count = (from) => imp.batch.filter((c) => c.from === from).length;
+  const systems = [...new Set(imp.batch.filter((c) => c.from === "epic").map((c) => c.srcName))];
+  const box = { background: C.surface, border: `1px solid ${C.line}` };
+  const fileNote = (f) => {
+    if (f.state === "reading") return f.total ? `Reading page ${f.page} of ${f.total}…` : "Opening the file…";
+    if (f.state === "prior") return `You already imported this file on ${fmtDate(toT(f.priorDate))}.`;
+    if (f.state === "locked") return "This file is locked with a password, so it can't be read.";
+    if (f.state === "big") return "This file is too large to read on a phone.";
+    if (f.state === "error") return "This file couldn't be read. Check that it is a PDF.";
+    return `Results found: ${f.found}. Pages read: ${f.total}.`;
+  };
+
+  let body;
+  if (imp.stage === "review") {
+    body = <ImportReview key={imp.batch.length} batch={imp.batch} record={record} units={units} onApply={onApply}
+      onBack={() => setImp({ ...imp, stage: "home" })} onCancel={onClose} />;
+  } else if (imp.stage === "meds") {
+    body = (
+      <div data-import-meds>
+        <h2 className="text-2xl font-bold mb-2">Now add your medicines</h2>
+        <p className="text-base mb-3">
+          Medicines are not imported. Lists in health records are often out of date, so you add yours yourself.
+        </p>
+        <p className="text-base mb-5">
+          Add each medicine with the date you started it. Each one then shows as a line on your charts, so you can see what changed and when.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onMeds}>Add my medicines</Button>
+          <Button kind="secondary" onClick={onClose}>Later</Button>
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      <div data-import-home>
+        <h2 className="text-2xl font-bold mb-2">{imp.first ? "Add your records" : "Import records"}</h2>
+        <p className="text-base mb-4">
+          Bring in the results you already have, so you don't have to type them. You can use more than one way. The same result is never added twice, and you check everything before it is saved.
+        </p>
+
+        <section className="p-4 mb-3 rounded-lg" style={box} data-import-pdf>
+          <h3 className="text-base font-bold mb-1">Lab reports (PDF files)</h3>
+          <p className="text-sm mb-3" style={{ color: C.muted }}>
+            Choose PDF files of your lab results. Your phone reads them. The files stay on this phone and are not sent anywhere.
+          </p>
+          <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+            onChange={(e) => { choose(e.target.files, false); e.target.value = ""; }} />
+          <Button kind={files.length ? "secondary" : "primary"} onClick={() => inputRef.current && inputRef.current.click()}>
+            {files.length ? "Choose more PDF files" : "Choose PDF files"}
+          </Button>
+          {files.length > 0 && (
+            <ul className="mt-3" aria-live="polite">
+              {files.map((f) => (
+                <li key={f.id} className="py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
+                  <span className="font-bold block" data-no-translate style={{ overflowWrap: "anywhere" }}>{f.name}</span>
+                  <span className="block" style={{ color: C.muted }}>{fileNote(f)}</span>
+                  {f.state === "done" && f.scanned > 0 && (
+                    <span className="block" style={{ color: C.muted }}>
+                      {`Pages that are pictures of paper (scans): ${f.scanned}. This version can't read scanned pages yet.`}
+                    </span>
+                  )}
+                  {f.state === "prior" && (
+                    <button className="underline" style={{ color: C.accent }} onClick={() => choose([picked.current[f.id]], true)}>Read it again</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {region !== "eu" && (
+          <section className="p-4 mb-3 rounded-lg" style={box} data-import-portal>
+            <h3 className="text-base font-bold mb-1">Patient portal (Epic MyChart)</h3>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              Sign in on your health system's MyChart page to copy your lab results and vital signs.
+            </p>
+            {count("epic") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from ${dyn(systems.join(", "))}: ${count("epic")}`}</p>}
+            <Button kind="secondary" onClick={onConnect}>Connect your health record</Button>
+          </section>
+        )}
+
+        {IOS_APP && healthOk && (
+          <section className="p-4 mb-3 rounded-lg" style={box} data-import-health>
+            <h3 className="text-base font-bold mb-1">Apple Health</h3>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.
+            </p>
+            {count("health") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from Apple Health: ${count("health")}`}</p>}
+            <Button kind="secondary" onClick={onAppleHealth}>Connect Apple Health</Button>
+          </section>
+        )}
+
+        <p className="text-sm mb-5" style={{ color: C.muted }}>
+          Medicines are not imported. You add them yourself on the Treatments tab, so the list is right.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!imp.batch.length || reading} onClick={() => setImp({ ...imp, stage: "review" })}>
+            {reading ? "Reading your files…" : !imp.batch.length ? "Nothing to check yet" : `Check results: ${imp.batch.length}`}
+          </Button>
+          <Button kind="secondary" onClick={onClose}>{imp.first ? "I'll do this later" : "Close"}</Button>
+        </div>
+      </div>
+    );
+  }
+  const title = imp.first ? "Add your records" : "Import records";
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub
+      style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="sticky top-0 z-10" style={{ background: C.bg, borderBottom: `1px solid ${C.line}` }}>
+        <div className="max-w-xl mx-auto px-4 flex items-center justify-between" style={{ height: 52 }}>
+          <span className="text-base font-bold" style={{ color: C.accent }}>{title}</span>
+          <button onClick={onClose} aria-label="Close" className="fx-press flex items-center justify-center rounded-md text-2xl leading-none focus:outline-none focus:ring-2"
+            style={{ width: 44, height: 44, color: C.muted, marginRight: -10 }}>×</button>
+        </div>
+      </div>
+      <div key={imp.stage} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
+    </div>
+  );
 }
 
 // ---------- Automatic updates (iPhone app) ----------
@@ -4044,7 +4311,7 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
         {already > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{already} results were already added before and will be skipped.</p>}
         {r.link && (
           <p className="text-sm mb-1" style={{ color: C.muted }}>
-            {`New results will be added by themselves each time you open ${APP_INFO.name}, for as long as you allowed in MyChart.`}
+            {`${APP_INFO.name} will look for new results each time you open it, for as long as you allowed in MyChart, and ask you to check them.`}
           </p>
         )}
         {!r.link && r.linkError && (
@@ -4071,10 +4338,12 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           {fresh.length > 0 || (needProfile && useProfile) ? (
             <>
               <Button onClick={() => {
+                // The results go to the review page, where each one is checked before it's saved.
                 const n = onImport(fresh, needProfile && useProfile ? r.profile : null, r.systemName);
-                setConnect({ stage: "done", added: n, systemName: r.systemName, linked: Boolean(r.link) });
+                if (n) onClose();
+                else setConnect({ stage: "done", added: 0, systemName: r.systemName, linked: Boolean(r.link) });
               }}>
-                {fresh.length ? `Add ${fresh.length} ${fresh.length === 1 ? "result" : "results"}` : "Update my profile"}
+                {fresh.length ? `Check results: ${fresh.length}` : "Update my profile"}
               </Button>
               <Button kind="secondary" onClick={() => { if (r.link && onUnlink) onUnlink(r.link); onClose(); }}>Don't add</Button>
             </>
@@ -4095,7 +4364,7 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           <h3 className="text-base font-bold mb-1">Getting new results later</h3>
           <p className="text-sm mb-3">
             {connect.linked
-              ? `Each time you open ${APP_INFO.name}, it checks ${connect.systemName} for new results and adds them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.`
+              ? `Each time you open ${APP_INFO.name}, it checks ${connect.systemName} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.`
               : "After your next lab tests, open Settings, choose Connect your health record, and sign in again. Results you've already added won't be added twice."}
           </p>
           <h3 className="text-base font-bold mb-1">Stopping sharing</h3>
@@ -5383,6 +5652,8 @@ function sanitizeRecord(p) {
     const clean = { id: idStr(e.id) || uid(), date: e.date };
     if (str(e.fhirId)) clean.fhirId = str(e.fhirId);
     if (e.source === "record") clean.source = "record";
+    if (["pdf", "epic", "health"].includes(e.from)) clean.from = e.from;
+    if (str(e.src, 120)) clean.src = str(e.src, 120);
     METRICS.forEach((m) => {
       if (!hasVal(e[m.id])) return;
       if (m.kind === "text") { if (typeof e[m.id] === "string") clean[m.id] = e[m.id].slice(0, 2000); return; }
@@ -8259,35 +8530,67 @@ function FabryTracker() {
 
   // Adds the days found in Apple Health (see AppleHealthDialog). One entry per day.
   const [appleHealth, setAppleHealth] = useState(false);
-  const importHealth = (fresh) => {
-    const added = Object.entries(fresh).map(([date, vals]) => ({ id: uid(), date, ...vals, source: "record" }));
-    if (!added.length) return;
-    const ids = new Set(added.map((a) => a.id));
-    const n = added.reduce((a, e) => a + Object.keys(e).filter((k) => !["id", "date", "source"].includes(k)).length, 0);
-    setData((d) => ({ ...d, entries: [...d.entries, ...added], lastHealth: { date: today(), count: n } }));
-    setToast({ text: `${n} results added from Apple Health`, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => !ids.has(e.id)) })) });
+  // ----- Importing records (see ImportHub) -----
+  // `imp` is the import page while it's open: { first (part of first setup), stage: "home" | "review" | "meds",
+  // batch (results found so far, none saved yet), files (PDFs read, by fingerprint) }.
+  const [imp, setImp] = useState(null);
+  const [tourHold, setTourHold] = useState(false); // first setup ended on the Treatments tab: the tour waits for the next visit
+  // New results from automatic updates, waiting to be checked: { [person id]: candidates }.
+  const [portalNew, setPortalNew] = useState({});
+  const openImport = () => setImp({ first: false, stage: "home", batch: [], files: {} });
+  // Results found by a connection go to the import page: added to what it already holds, or straight to its review.
+  const queueImport = (cands) => {
+    if (!cands.length) return;
+    setImp((s) => (s ? { ...s, batch: [...s.batch, ...cands] } : { first: false, stage: "review", batch: cands, files: {} }));
+  };
+  const importHealth = (fresh) => queueImport(healthCandidates(fresh));
+
+  // Results downloaded from a health record: the profile details are saved now if the patient chose that; the results
+  // go to the review page. Returns how many results there are to check.
+  const importRecord = (fresh, recordProfile, systemName) => {
+    if (recordProfile) {
+      setData((d) => ({ ...d, onboarded: true,
+        profile: { ...d.profile, birthDate: recordProfile.birthDate || d.profile.birthDate, sex: recordProfile.sex || d.profile.sex } }));
+    }
+    queueImport(recordCandidates(fresh, systemName));
+    return fresh.length;
   };
 
-  // Adds results downloaded from a health record. Returns how many were added.
-  const importRecord = (fresh, recordProfile, systemName) => {
-    const added = fresh.map((e) => ({ id: uid(), date: e.date, [e.metric]: e.value, fhirId: e.fhirId, source: "record" }));
-    const ids = new Set(added.map((a) => a.id));
-    setData((d) => ({
-      ...d,
-      onboarded: true,
-      entries: [...d.entries, ...added],
-      profile: recordProfile
-        ? { ...d.profile, birthDate: recordProfile.birthDate || d.profile.birthDate, sex: recordProfile.sex || d.profile.sex }
-        : d.profile,
-      lastImport: { date: today(), source: systemName, count: added.length },
-    }));
-    if (added.length) {
-      setToast({
-        text: `${added.length} results added from ${systemName}`,
-        undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => !ids.has(e.id)) })),
+  // Saves what the patient chose on the review page (see ImportReview), with Undo.
+  const applyImport = (sel) => {
+    const before = data.entries;
+    const added = groupForSaving(sel.add, uid);
+    const files = imp && imp.files ? Object.keys(imp.files) : [];
+    const epic = sel.add.filter((c) => c.from === "epic");
+    const health = sel.add.filter((c) => c.from === "health");
+    const leftIds = sel.left.map((c) => c.fhirId).filter(Boolean);
+    setData((d) => {
+      // A typed result the patient chose to swap for the imported one is taken out; the rest of that visit stays.
+      const entries = d.entries.flatMap((e) => {
+        const gone = sel.replace.filter((r) => r.entryId === e.id);
+        if (!gone.length) return [e];
+        const rest = { ...e };
+        gone.forEach((r) => { delete rest[r.metric]; });
+        return METRICS.some((m) => hasVal(rest[m.id])) ? [rest] : [];
       });
+      return {
+        ...d, onboarded: true, entries: [...entries, ...added],
+        ...(epic.length ? { lastImport: { date: today(), source: epic[0].srcName, count: epic.length } } : {}),
+        ...(health.length ? { lastHealth: { date: today(), count: health.length } } : {}),
+        // Fingerprints of the PDFs read (not their names or contents), so choosing one again is noticed.
+        ...(files.length ? { importedFiles: [...(Array.isArray(d.importedFiles) ? d.importedFiles : []).filter((f) => f && !files.includes(f.h)),
+          ...files.map((h) => ({ h, date: today() }))].slice(-300) } : {}),
+        // Health record results the patient left out aren't offered again by automatic updates.
+        ...(leftIds.length ? { importSkipped: [...new Set([...(Array.isArray(d.importSkipped) ? d.importSkipped : []), ...leftIds])].slice(-3000) } : {}),
+      };
+    });
+    setPortalNew((pn) => { if (!pn[activeId]) return pn; const x = { ...pn }; delete x[activeId]; return x; });
+    if (sel.add.length) {
+      setToast({ text: `Results added to your record: ${sel.add.length}`,
+        undo: () => setData((d) => ({ ...d, entries: before })) });
     }
-    return added.length;
+    if (imp && imp.first) setImp({ ...imp, stage: "meds", batch: [] });
+    else { setImp(null); setTab("trends"); }
   };
 
   // Automatic updates from a health system (iPhone app; see registerAutoUpdate). One link per health system per person.
@@ -8304,7 +8607,7 @@ function FabryTracker() {
     setData((d) => ({ ...d, portalLinks: (Array.isArray(d.portalLinks) ? d.portalLinks : []).filter((l) => l.tag !== link.tag) }));
   };
   // Checks each linked health system for new results when the record opens, and again when the app comes back to
-  // the front if it's been at least 30 minutes. New results are added straight away, with Undo.
+  // the front if it's been at least 30 minutes. New results wait on Trends for the patient to check them.
   const portalBusy = useRef(false);
   const portalChecked = useRef({});
   useEffect(() => {
@@ -8326,23 +8629,20 @@ function FabryTracker() {
             const cur = recordsRef.current[pid];
             if (!cur) continue;
             const { fresh } = newFromRecord(r, cur, condOf(cur));
-            const added = fresh.map((e) => ({ id: uid(), date: e.date, [e.metric]: e.value, fhirId: e.fhirId, source: "record" }));
+            // Nothing is added by itself any more: new results wait for the patient to check them (see the notice on
+            // Trends). Results the record already has, typed by hand or imported, are skipped without a word, and so
+            // are ones the patient left out before.
+            const skipped = new Set(Array.isArray(cur.importSkipped) ? cur.importSkipped : []);
+            const cands = recordCandidates(fresh.filter((e) => !skipped.has(e.fhirId)), link.systemName);
+            const plan = planImport(cands, cur.entries || [], { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET });
+            const waiting = [...plan.add, ...plan.probable.map((x) => x.cand)];
             setRecords((rs) => {
               const x = rs[pid];
-              if (!x) return rs;
-              const haveNow = new Set((x.entries || []).map((e) => e.fhirId).filter(Boolean));
-              const add = added.filter((a) => !haveNow.has(a.fhirId));
-              return { ...rs, [pid]: { ...x,
-                entries: add.length ? [...(x.entries || []), ...add] : x.entries,
-                portalLinks: (x.portalLinks || []).map((l) => (l.tag === link.tag && l.lastCheck !== today() ? { ...l, lastCheck: today() } : l)),
-                lastImport: add.length ? { date: today(), source: link.systemName, count: add.length } : x.lastImport } };
+              if (!x || !(x.portalLinks || []).some((l) => l.tag === link.tag && l.lastCheck !== today())) return rs;
+              return { ...rs, [pid]: { ...x, portalLinks: x.portalLinks.map((l) => (l.tag === link.tag ? { ...l, lastCheck: today() } : l)) } };
             });
-            if (added.length) {
-              const ids = new Set(added.map((a) => a.id));
-              setToast({
-                text: added.length === 1 ? `1 new result added from ${link.systemName}` : `${added.length} new results added from ${link.systemName}`,
-                undo: () => setRecords((rs) => (rs[pid] ? { ...rs, [pid]: { ...rs[pid], entries: rs[pid].entries.filter((e) => !ids.has(e.id)) } } : rs)),
-              });
+            if (waiting.length) {
+              setPortalNew((pn) => ({ ...pn, [pid]: [...(pn[pid] || []).filter((c) => !waiting.some((w) => w.fhirId === c.fhirId)), ...waiting] }));
             }
           } catch (e) {
             if (!e.ended) continue; // offline or a passing problem: try again later
@@ -8892,11 +9192,11 @@ function FabryTracker() {
   // Run the tour once, the first time the main screen appears.
   const onMainScreen = loaded && termsOk && !showWelcome && (data.onboarded || data.profile.birthDate || data.entries.length > 0);
   useEffect(() => {
-    if (onMainScreen && tourSeen === false && !tourOn && !connect) {
+    if (onMainScreen && tourSeen === false && !tourOn && !connect && !imp && !tourHold) {
       setTab("trends");
       setTourOn(true);
     }
-  }, [onMainScreen, tourSeen]);
+  }, [onMainScreen, tourSeen, Boolean(imp), tourHold]);
 
   // Clinical trial alerts: checked every two weeks for the open record, while the app is open.
   const where = {
@@ -9001,7 +9301,7 @@ function FabryTracker() {
   const tableSpec = (() => {
     if (!table) return null;
     const dateField = (v) => ({ name: "date", label: "Date", type: "date", value: v });
-    const tag = (e) => (e.source === "record" ? "From health record" : isSample(e) ? "Sample" : "");
+    const tag = (e) => entrySource(e, true) || (isSample(e) ? "Sample" : "");
     if (table.kind === "metric") {
       const m = metricById(table.id);
       if (!m) return null;
@@ -9343,6 +9643,8 @@ function FabryTracker() {
           ? { ...d.profile, birthDate: setup.birthDate, sex: setup.sex, mutation: setup.mutation.trim(), phenotype: setup.phenotype, country: setup.country, infusions }
           : { ...d.profile, infusions },
       }));
+      // Next step of first setup: bringing in records (PDF lab reports, the patient portal, Apple Health).
+      setImp({ first: true, stage: "home", batch: [], files: {} });
       setShowWelcome(false);
     };
     const darkInput = inputStyle;
@@ -9583,6 +9885,19 @@ function FabryTracker() {
                 </div>
               </section>
             )}
+            {(portalNew[activeId] || []).length > 0 && !tourOn && !imp && (
+              <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="new-results" data-new-results
+                style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
+                <h2 id="new-results" className="text-base font-bold mb-1">
+                  {`New results from your health record: ${portalNew[activeId].length}`}
+                </h2>
+                <p className="text-sm mb-3">Check them before they go on your charts.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => setImp({ first: false, stage: "review", batch: portalNew[activeId], files: {} })}>Check them</Button>
+                  <Button kind="secondary" onClick={() => setPortalNew((pn) => { const x = { ...pn }; delete x[activeId]; return x; })}>Not now</Button>
+                </div>
+              </section>
+            )}
             {alertUnread.length > 0 && !tourOn && (
               <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="new-trials"
                 style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
@@ -9812,6 +10127,13 @@ function FabryTracker() {
 
         {tab === "add" && (
           <div>
+            <section className="p-4 mb-4 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">Import records</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
+              </p>
+              <Button kind="secondary" onClick={openImport}>Import records</Button>
+            </section>
             <div className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label="Date of test">
                 <input type="date" className={inputCls} style={inputStyle} value={form.date} max={today()}
@@ -9920,7 +10242,7 @@ function FabryTracker() {
                       <div className="font-bold">{fmtDate(toT(e.date))}</div>
                       <div className="text-sm" style={{ color: C.muted }}>
                         {resultsLine(e, data.profile, units)}
-                        {e.source === "record" && <span className="block text-xs" style={{ color: C.accent }}>From your health record</span>}
+                        {entrySource(e) && <span className="block text-xs" style={{ color: C.accent }}>{entrySource(e)}</span>}
                       </div>
                     </div>
                     <button className="text-sm underline ml-3" style={{ color: C.muted }}
@@ -10450,6 +10772,13 @@ function FabryTracker() {
             </div>
 
             {IOS_APP && <AppleWatchCard />}
+            <section className="p-4 mb-5 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">Import records</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
+              </p>
+              <Button onClick={openImport}>Import records</Button>
+            </section>
             {region !== "eu" && (
               <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
                 <h2 className="text-base font-bold mb-1">Connect your health record</h2>
@@ -10670,6 +10999,11 @@ function FabryTracker() {
         portalLinks={data.portalLinks} onStopLink={unlinkPortal}
         onAppleHealth={() => { setShowSettings(false); setAppleHealth(true); }} lastHealth={data.lastHealth}
         onClose={() => setShowSettings(false)} />}
+      {imp && (
+        <ImportHub imp={imp} setImp={setImp} record={data} cond={cond} region={region} units={units}
+          onConnect={() => setConnect({ stage: "intro" })} onAppleHealth={() => setAppleHealth(true)} onApply={applyImport}
+          onMeds={() => { setImp(null); setTourHold(true); setTab("meds"); }} onClose={() => setImp(null)} />
+      )}
       {connect && (
         <ConnectWizard connect={connect} setConnect={setConnect} region={region} units={units} profile={data.profile}
           personName={family ? (activePerson.id === SELF ? "your" : `${personLabel(activePerson)}'s`) : ""}
