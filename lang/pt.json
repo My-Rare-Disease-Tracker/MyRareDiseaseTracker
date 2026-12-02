@@ -3354,5 +3354,15 @@
   "Do Apple Saúde",
   "Procura novos resultados sempre que você abre o aplicativo.",
   "Procura novos resultados sempre que você abre o aplicativo. Última verificação: {0}.",
-  "O My Rare Disease Tracker vai procurar novos resultados sempre que você o abrir, pelo tempo que você permitiu no MyChart, e vai pedir que você os confira."
+  "O My Rare Disease Tracker vai procurar novos resultados sempre que você o abrir, pelo tempo que você permitiu no MyChart, e vai pedir que você os confira.",
+  "O que incluir",
+  "Tudo",
+  "Só o que é novo desde a minha última exportação",
+  "A sua última exportação deste tipo foi em {0}.",
+  "Você ainda não fez este tipo de exportação.",
+  "Um intervalo de datas",
+  "Itens nesta exportação: {0}",
+  "Os tratamentos que você fazia nesse período estão incluídos.",
+  "Ocultar até ter resultados",
+  "Ainda sem resultados"
 ]

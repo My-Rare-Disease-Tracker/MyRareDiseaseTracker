@@ -3354,5 +3354,15 @@
   "Fra Apple Helse",
   "Ser etter nye resultater hver gang du åpner appen.",
   "Ser etter nye resultater hver gang du åpner appen. Sist sjekket {0}.",
-  "My Rare Disease Tracker ser etter nye resultater hver gang du åpner den, så lenge du tillot i MyChart, og ber deg sjekke dem."
+  "My Rare Disease Tracker ser etter nye resultater hver gang du åpner den, så lenge du tillot i MyChart, og ber deg sjekke dem.",
+  "Hva skal være med",
+  "Alt",
+  "Bare det som er nytt siden min siste eksport",
+  "Din siste eksport av denne typen var {0}.",
+  "Du har ikke gjort denne typen eksport ennå.",
+  "Et datointervall",
+  "Elementer i denne eksporten: {0}",
+  "Behandlinger du brukte i den perioden, er tatt med.",
+  "Skjul til det finnes resultater",
+  "Ingen resultater ennå"
 ]

@@ -3354,5 +3354,15 @@
   "Applen Terveydestä",
   "Etsii uusia tuloksia aina, kun avaat sovelluksen.",
   "Etsii uusia tuloksia aina, kun avaat sovelluksen. Viimeksi tarkistettu {0}.",
-  "My Rare Disease Tracker etsii uusia tuloksia aina, kun avaat sen, niin kauan kuin sallit MyChartissa, ja pyytää sinua tarkistamaan ne."
+  "My Rare Disease Tracker etsii uusia tuloksia aina, kun avaat sen, niin kauan kuin sallit MyChartissa, ja pyytää sinua tarkistamaan ne.",
+  "Mitä sisällytetään",
+  "Kaikki",
+  "Vain viimeisimmän vientini jälkeen lisätyt",
+  "Viimeisin tämäntyyppinen vientisi oli {0}.",
+  "Et ole vielä tehnyt tämäntyyppistä vientiä.",
+  "Aikaväli",
+  "Kohteita tässä viennissä: {0}",
+  "Mukana ovat hoidot, joita käytit sinä aikana.",
+  "Piilota, kunnes tuloksia on",
+  "Ei vielä tuloksia"
 ]

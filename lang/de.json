@@ -3354,5 +3354,15 @@
   "Aus Apple Health",
   "Sucht bei jedem Öffnen der App nach neuen Ergebnissen.",
   "Sucht bei jedem Öffnen der App nach neuen Ergebnissen. Zuletzt geprüft: {0}.",
-  "My Rare Disease Tracker sucht bei jedem Öffnen nach neuen Ergebnissen, solange Sie es in MyChart erlaubt haben, und bittet Sie, sie zu prüfen."
+  "My Rare Disease Tracker sucht bei jedem Öffnen nach neuen Ergebnissen, solange Sie es in MyChart erlaubt haben, und bittet Sie, sie zu prüfen.",
+  "Was soll enthalten sein",
+  "Alles",
+  "Nur Neues seit meinem letzten Export",
+  "Ihr letzter Export dieser Art war am {0}.",
+  "Sie haben diese Art von Export noch nicht gemacht.",
+  "Ein Zeitraum",
+  "Einträge in diesem Export: {0}",
+  "Behandlungen, die Sie in dieser Zeit erhalten haben, sind enthalten.",
+  "Ausblenden, bis es Ergebnisse gibt",
+  "Noch keine Ergebnisse"
 ]

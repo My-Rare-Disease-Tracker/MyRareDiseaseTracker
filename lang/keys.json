@@ -3354,5 +3354,15 @@
   "From Apple Health",
   "Looks for new results each time you open the app.",
   "Looks for new results each time you open the app. Last checked {0}.",
-  "My Rare Disease Tracker will look for new results each time you open it, for as long as you allowed in MyChart, and ask you to check them."
+  "My Rare Disease Tracker will look for new results each time you open it, for as long as you allowed in MyChart, and ask you to check them.",
+  "What to include",
+  "Everything",
+  "Only what is new since my last export",
+  "Your last export of this kind was on {0}.",
+  "You haven't made this kind of export yet.",
+  "A date range",
+  "Items in this export: {0}",
+  "Treatments you were taking during that time are included.",
+  "Hide until it has results",
+  "No results yet"
 ]

@@ -90,6 +90,21 @@ on the Add tab and in Profile. Results can come from three places, and all of th
 
 Tests: `node test/labText.test.mjs` and `node test/importPlan.test.mjs`. The new text is in all 15 languages.
 
+## Folded empty charts and export choices (beta, December 2026)
+
+- **Charts with no results are one line** on Trends (the chart's name, "No results yet"), so a new record isn't a long
+  page of empty boxes. Tapping the line opens the chart; "Hide until it has results" folds it again. A chart opens by
+  itself as soon as it has a result. Which empty charts were opened is kept with the other display choices on the
+  phone (`openEmpty`, beside `collapsed`). Folded charts are left out of the charts PDF.
+- **Spreadsheet exports ask what to include** (both the care-team CSV and the AI CSV): Everything; Only what is new
+  since my last export; A date range. The box shows how many items the choice holds before anything is downloaded.
+  - "New since my last export" keeps items dated since that export, and also items added since then with an older
+    date (an old result typed or imported afterward). The time an item was added is read from its id (`madeAt`).
+    Each kind of spreadsheet remembers its own last export (`fabry-tracker-last-export`: times only).
+  - With a period, treatments being taken at any time in it are still listed, and the file says it is only part of
+    the record.
+  - **The backup (JSON) always holds the whole record.** A partial backup would lose the rest when restored.
+
 ## Apple Watch app (3.29)
 
 - **What it does:** the Quick Log on the wrist (the 1-to-10 scores and one-tap events of the disease chosen in the

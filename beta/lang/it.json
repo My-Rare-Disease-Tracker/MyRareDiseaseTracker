@@ -3354,5 +3354,15 @@
   "Da Apple Salute",
   "Cerca nuovi risultati ogni volta che apre l'app.",
   "Cerca nuovi risultati ogni volta che apre l'app. Ultimo controllo: {0}.",
-  "My Rare Disease Tracker cercherà nuovi risultati ogni volta che la apre, per il tempo che ha consentito in MyChart, e Le chiederà di controllarli."
+  "My Rare Disease Tracker cercherà nuovi risultati ogni volta che la apre, per il tempo che ha consentito in MyChart, e Le chiederà di controllarli.",
+  "Che cosa includere",
+  "Tutto",
+  "Solo le novità dalla mia ultima esportazione",
+  "La Sua ultima esportazione di questo tipo è del {0}.",
+  "Non ha ancora fatto questo tipo di esportazione.",
+  "Un intervallo di date",
+  "Voci in questa esportazione: {0}",
+  "Sono incluse le terapie che seguiva in quel periodo.",
+  "Nascondi finché non ci sono risultati",
+  "Ancora nessun risultato"
 ]

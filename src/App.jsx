@@ -857,10 +857,30 @@ const csvCell = (v) => {
 // (age in whole years instead), no gene variant, no notes or trial names typed by the person, and every date is
 // replaced by a day number counted from the first item in the file. The day the file was made is left out too, since
 // it would let the real dates be worked back out. The name is never in this file.
-function buildCSV(data, units = makeUnits("us"), { forAI = false } = {}) {
+// When a saved item was made, read from its id (ids start with the time they were made). null when it can't be told,
+// as for sample data and ids from very old versions.
+const madeAt = (id) => {
+  const m = /^([0-9a-z]{8})[0-9a-z]{5}$/.exec(String(id || ""));
+  const t = m ? parseInt(m[1], 36) : NaN;
+  return t > 1.5e12 && t < Date.now() + 864e5 ? t : null;
+};
+// The part of the record an export covers. sel: { mode: "all" | "new" | "range", from, to }; last: when this kind of
+// export was last made (ms). Returns null for everything, or { from, to, since }, or false when the choice isn't complete.
+function exportPeriod(sel, last) {
+  if (!sel || sel.mode === "all") return null;
+  if (sel.mode === "new") return last ? { from: localDate(last), to: today(), since: last } : false;
+  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+  return ok(sel.from) && ok(sel.to) && sel.from <= sel.to ? { from: sel.from, to: sel.to } : false;
+}
+// The rows of a spreadsheet export: [date, type, item, value, unit, notes], oldest first.
+// With a period, a row is kept when its date falls in the period, or (for "new since my last export") when it was
+// added after that export, whatever its date, so older results typed or imported since then are not missed.
+// Treatments being taken at any time in the period are listed too, so the results can be read with them.
+function exportRows(data, units, { forAI = false, period = null } = {}) {
   const rows = [];
-  const cond = condOf(data);
-  data.entries.forEach((e) => {
+  const keep = (date, id) => !period || Boolean(date && date >= period.from && date <= period.to)
+    || Boolean(period.since && madeAt(id) !== null && madeAt(id) >= period.since);
+  data.entries.filter((e) => keep(e.date, e.id)).forEach((e) => {
     METRICS.forEach((m) => {
       if (forAI && m.kind === "text") return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
@@ -877,15 +897,21 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false } = {}) {
     const listed = MEDS.find((x) => x.id === effectiveMed(m).med);
     // A trial drug's name or study number is typed by the person, so the AI copy uses the plain name.
     const d = forAI && listed && listed.trial ? listed : medInfo(m);
-    rows.push([m.start, "Treatment started", d.name, m.startDose || "", "", ""]);
-    (m.doses || []).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, dc.dose, "", ""]));
-    if (m.stop) rows.push([m.stop, "Treatment stopped", d.name, "", "", ""]);
+    const taken = period && m.start <= period.to && (!m.stop || m.stop >= period.from);
+    if (keep(m.start, m.id) || taken) rows.push([m.start, "Treatment started", d.name, m.startDose || "", "", ""]);
+    (m.doses || []).filter((dc) => keep(dc.date, dc.id)).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, dc.dose, "", ""]));
+    if (m.stop && keep(m.stop)) rows.push([m.stop, "Treatment stopped", d.name, "", "", ""]);
   });
-  (data.events || []).forEach((e) => {
+  (data.events || []).filter((e) => keep(e.date, e.id)).forEach((e) => {
     const g = eventType(e.type);
     rows.push([e.date, "Event", g ? eventName(g) : e.type, 1, "event", ""]);
   });
   rows.sort((a, b) => a[0].localeCompare(b[0]));
+  return rows;
+}
+function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null } = {}) {
+  const cond = condOf(data);
+  const rows = exportRows(data, units, { forAI, period });
   // The leading byte-order mark lets Excel show symbols like µ and ² correctly.
   const file = (lines) => "\uFEFF" + lines.map((r) => r.map(csvCell).join(",")).join("\r\n");
   if (forAI) {
@@ -900,6 +926,7 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false } = {}) {
       // Ages of 90 and over are grouped, as health privacy rules ask.
       ["", "Profile", "Age", years === null || years < 0 ? "" : years >= 90 ? "90 or older" : years, "years", ""],
       ["", "Profile", "Sex", data.profile.sex || "", "", ""],
+      ...(period ? [["", "Export", "Part of the record only", "Yes", "", "A period chosen by the person. Treatments being taken in that period are included."]] : []),
       ["Day", "Type", "Item", "Value", "Unit", "Notes"],
       ...rows.map((r) => [day(r[0]), ...r.slice(1)]),
     ]);
@@ -912,6 +939,8 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false } = {}) {
     ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
     ["", "Profile", "Birth date", data.profile.birthDate || "", "", ""],
     ["", "Profile", "Sex", data.profile.sex || "", "", ""],
+    ...(period ? [["", "Export", "Part of the record only", period.since ? `Added since ${period.from}` : `${period.from} to ${period.to}`, "",
+      "Treatments being taken in that period are included."]] : []),
     ["Date", "Type", "Item", "Value", "Unit", "Notes"],
   ];
   return file([...head, ...rows]);
@@ -6023,6 +6052,53 @@ function saveBackupDate(personId) {
   try { window.localStorage.setItem(BACKUP_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
   return next;
 }
+// When each kind of spreadsheet was last exported, for "only what is new since my last export".
+// { personId: { csv: ms, csvai: ms } } (times only, no health information).
+const EXPORT_KEY = "fabry-tracker-last-export";
+function readExportTimes() {
+  try { return JSON.parse(window.localStorage.getItem(EXPORT_KEY)) || {}; } catch (e) { return {}; }
+}
+function saveExportTime(personId, kind) {
+  const all = readExportTimes();
+  const next = { ...all, [personId]: { ...(all[personId] || {}), [kind]: Date.now() } };
+  try { window.localStorage.setItem(EXPORT_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
+  return next;
+}
+// What a spreadsheet export should hold: everything, what's new since the last one, or a date range.
+function ExportRange({ sel, onChange, last, count, ready }) {
+  const name = useId();
+  const row = "flex items-start gap-2 text-sm mb-1";
+  const radio = (mode, label, disabled) => (
+    <label className={row} style={disabled ? { opacity: 0.55 } : undefined}>
+      <input type="radio" name={name} checked={sel.mode === mode} disabled={disabled} onChange={() => onChange({ ...sel, mode })}
+        className="mt-1" style={{ accentColor: "var(--accent)" }} />
+      <span>{label}</span>
+    </label>
+  );
+  return (
+    <fieldset className="mb-3" data-export-range>
+      <legend className="text-sm font-bold mb-1">What to include</legend>
+      {radio("all", "Everything")}
+      {radio("new", "Only what is new since my last export", !last)}
+      <p className="text-xs mb-1" style={{ color: C.muted, paddingInlineStart: 22 }}>
+        {last ? `Your last export of this kind was on ${fmtDate(last)}.` : "You haven't made this kind of export yet."}
+      </p>
+      {radio("range", "A date range")}
+      {sel.mode === "range" && (
+        <div className="flex gap-2 mb-2" style={{ paddingInlineStart: 22 }}>
+          <label className="text-sm flex-1"><span className="block mb-1">From</span>
+            <input type="date" className={inputCls} style={inputStyle} value={sel.from} max={sel.to || today()} onChange={(e) => onChange({ ...sel, from: e.target.value })} />
+          </label>
+          <label className="text-sm flex-1"><span className="block mb-1">To</span>
+            <input type="date" className={inputCls} style={inputStyle} value={sel.to} max={today()} onChange={(e) => onChange({ ...sel, to: e.target.value })} />
+          </label>
+        </div>
+      )}
+      {ready && <p className="text-sm font-bold mt-2" aria-live="polite">{`Items in this export: ${count}`}</p>}
+      {ready && sel.mode !== "all" && <p className="text-xs" style={{ color: C.muted }}>Treatments you were taking during that time are included.</p>}
+    </fieldset>
+  );
+}
 const daysSinceDate = (d) => (d ? (Date.now() - toT(d)) / 864e5 : Infinity);
 // Reminds people to back up once they have a few things saved, and every 60 days after.
 function useBackupNudge(data, lastBackup) {
@@ -8259,6 +8335,8 @@ function FabryTracker() {
   const [trialShown, setTrialShown] = useState(10);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [collapsed, setCollapsed] = useState({});
+  // Charts with nothing on them yet are folded down to one line. This holds the empty ones the person opened anyway.
+  const [openEmpty, setOpenEmpty] = useState({});
   const [showSettings, setShowSettings] = useState(false);
   const [terms, setTerms] = useState(null); // null while loading, then { version, date } or false
   const [showTerms, setShowTerms] = useState(false);
@@ -8348,6 +8426,7 @@ function FabryTracker() {
           if (pr.topic) setTopic(pr.topic);
           if (pr.trialFilter) setTrialFilter(pr.trialFilter);
           if (pr.collapsed) setCollapsed(pr.collapsed);
+          if (pr.openEmpty && typeof pr.openEmpty === "object") setOpenEmpty(pr.openEmpty);
         }
       } catch (e) {
         // no saved preferences yet
@@ -8359,8 +8438,8 @@ function FabryTracker() {
 
   useEffect(() => {
     if (!prefsLoaded) return;
-    window.storage.set(PREFS_KEY, JSON.stringify({ tab, topic, trialFilter, collapsed }), false).catch(() => {});
-  }, [tab, topic, trialFilter, collapsed, prefsLoaded]);
+    window.storage.set(PREFS_KEY, JSON.stringify({ tab, topic, trialFilter, collapsed, openEmpty }), false).catch(() => {});
+  }, [tab, topic, trialFilter, collapsed, openEmpty, prefsLoaded]);
 
   const loadTrials = async () => {
     setTrialsLoading(true);
@@ -8421,8 +8500,10 @@ function FabryTracker() {
   const [backupDates, setBackupDates] = useState(readBackupDates);
   const exportData = async (kind, password) => {
     let text;
-    if (kind === "csv") text = buildCSV(data, units);
-    else if (kind === "csvai") text = buildCSV(data, units, { forAI: true });
+    const period = kind === "csv" || kind === "csvai" ? exportPeriod(exportSel, (exportTimes[activeId] || {})[kind]) : null;
+    if (period === false) return;
+    if (kind === "csv") text = buildCSV(data, units, { period });
+    else if (kind === "csvai") text = buildCSV(data, units, { forAI: true, period });
     else if (password) text = JSON.stringify(await lockRecord(recordFile(data, activePerson), password));
     else text = JSON.stringify(recordFile(data, activePerson), null, 2);
     // The AI copy's file name has no person's name and no date in it.
@@ -8432,6 +8513,17 @@ function FabryTracker() {
     setCopied(false);
     setExportAsk("");
     if (kind === "json") setBackupDates(saveBackupDate(activeId));
+    else setExportTimes(saveExportTime(activeId, kind));
+  };
+  // What a spreadsheet export holds (see ExportRange). The choice starts again at "Everything" each time the box opens.
+  const [exportSel, setExportSel] = useState({ mode: "all", from: "", to: today() });
+  const [exportTimes, setExportTimes] = useState(readExportTimes);
+  useEffect(() => { if (exportAsk) setExportSel({ mode: "all", from: "", to: today() }); }, [exportAsk]);
+  const exportBox = (kind) => {
+    const last = (exportTimes[activeId] || {})[kind];
+    const period = exportPeriod(exportSel, last);
+    const count = period === false ? 0 : exportRows(data, units, { forAI: kind === "csvai", period }).length;
+    return { count, ready: period !== false, box: <ExportRange sel={exportSel} onChange={setExportSel} last={last} count={count} ready={period !== false} /> };
   };
   const backupNudge = useBackupNudge(data, backupDates[activeId]);
 
@@ -8444,8 +8536,9 @@ function FabryTracker() {
         Anyone who gets this file can read the health information in it. Only send it to people you trust, like
         your care team, and delete it from your phone or computer when you're done.
       </p>
+      {exportAsk === "csv" && exportBox("csv").box}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => exportData("csv")}>Download spreadsheet</Button>
+        <Button onClick={() => exportData("csv")} disabled={exportAsk === "csv" && !exportBox("csv").count}>Download spreadsheet</Button>
         <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
       </div>
     </div>
@@ -8461,8 +8554,9 @@ function FabryTracker() {
         information, and it can't be locked. Putting it into an AI tool is your choice and your responsibility.
         My Rare Disease Tracker is not responsible for what happens to it there.
       </p>
+      {exportAsk === "csvai" && exportBox("csvai").box}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => exportData("csvai")}>I understand, download</Button>
+        <Button onClick={() => exportData("csvai")} disabled={exportAsk === "csvai" && !exportBox("csvai").count}>I understand, download</Button>
         <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
       </div>
     </div>
@@ -10071,6 +10165,38 @@ function FabryTracker() {
                     <div className="fx-fade">
                       {c.charts.map((k, ci) => {
                         const isMarker = ci === 0 && c.id === (cond.categories.find((x) => x.id !== "vitals") || {}).id;
+                        // A chart with no results yet is one line until it has some, unless the person opens it.
+                        // (The tour points at the first chart, so that one stays open while the tour runs.)
+                        const grpK = eventGroup(cond, k);
+                        const mK = metricById(k);
+                        const any = (ids) => data.entries.some((e) => ids.some((id) => hasVal(e[id])));
+                        const hasData = grpK ? (data.events || []).some((e) => grpK.types.includes(e.type))
+                          : k === "egfr" ? any(["creatinine"]) : k === "stoneProcs" ? any(["stoneProc"]) : k === "eyeVisits" ? any(["eyeVisit", "eyeNotes"])
+                          : k === "vaccines" ? any(["vaccine"]) : k === "bmi" ? any(["weight"]) : k === "symptoms" ? any(["pain", "fatigue"])
+                          : HEARING_CHARTS.includes(k) ? any(HEARING_IDS) : any([k]);
+                        const keepOpen = tourOn && isMarker;
+                        const known = grpK || mK || ["egfr", "stoneProcs", "eyeVisits", "vaccines", "bmi", "symptoms", ...HEARING_CHARTS].includes(k);
+                        if (known && !hasData && !openEmpty[k] && !keepOpen) {
+                          return (
+                            <div key={k} data-empty-chart={k}>
+                              <button onClick={() => setOpenEmpty((x) => ({ ...x, [k]: true }))} aria-expanded="false"
+                                className="fx-press w-full flex items-center justify-between gap-3 p-3 mb-2 rounded-lg text-left focus:outline-none focus:ring-2"
+                                style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+                                <span>
+                                  <span className="block text-base font-bold" style={{ color: C.ink }}>{mK ? metricLabel(cond, mK) : chartName(k)}</span>
+                                  <span className="block text-sm" style={{ color: C.muted }}>No results yet</span>
+                                </span>
+                                <span className="text-lg" aria-hidden="true" style={{ color: C.muted }}>▸</span>
+                              </button>
+                            </div>
+                          );
+                        }
+                        const hideAgain = known && !hasData && openEmpty[k] && !keepOpen && (
+                          <div className="-mt-2 mb-3 text-right">
+                            <button className="text-sm underline" style={{ color: C.accent }}
+                              onClick={() => setOpenEmpty((x) => { const n = { ...x }; delete n[k]; return n; })}>Hide until it has results</button>
+                          </div>
+                        );
                         const chart = (() => {
                         if (k === "egfr") {
                           return <EGFRChart key={k} entries={data.entries} profile={data.profile} meds={medsFor("egfr", sortedMeds)} domain={domain}
@@ -10109,7 +10235,8 @@ function FabryTracker() {
                         return m ? <MetricChart key={k} metric={{ ...m, label: metricLabel(cond, m) }} entries={data.entries}
                           meds={medsFor(k, sortedMeds)} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
                         })();
-                        return isMarker && chart ? <div key={k} data-tour="marker">{chart}</div> : chart;
+                        if (!chart) return null;
+                        return <Fragment key={k}>{isMarker ? <div data-tour="marker">{chart}</div> : chart}{hideAgain}</Fragment>;
                       })}
                     </div>
                   )}

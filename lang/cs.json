@@ -3354,5 +3354,15 @@
   "Z aplikace Zdraví",
   "Při každém otevření aplikace hledá nové výsledky.",
   "Při každém otevření aplikace hledá nové výsledky. Naposledy zkontrolováno {0}.",
-  "My Rare Disease Tracker bude při každém otevření hledat nové výsledky po dobu, kterou jste povolili v MyChart, a požádá vás, abyste je zkontrolovali."
+  "My Rare Disease Tracker bude při každém otevření hledat nové výsledky po dobu, kterou jste povolili v MyChart, a požádá vás, abyste je zkontrolovali.",
+  "Co zahrnout",
+  "Vše",
+  "Jen to, co je nové od mého posledního exportu",
+  "Váš poslední export tohoto druhu byl {0}.",
+  "Tento druh exportu jste ještě neprovedli.",
+  "Rozmezí dat",
+  "Položky v tomto exportu: {0}",
+  "Léčba, kterou jste v té době užívali, je zahrnuta.",
+  "Skrýt, dokud nebudou výsledky",
+  "Zatím žádné výsledky"
 ]
