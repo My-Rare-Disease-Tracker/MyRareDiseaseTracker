@@ -3,3 +3,4 @@
 "NSFaceIDUsageDescription" = "Face IDを使うと、パスワードを入力せずに健康記録を開けます。顔のデータはiPhoneから出ることはありません。";
 "NSHealthShareUsageDescription" = "ヘルスケアに接続すると、アプリは血圧、安静時心拍数、体重、身長を読み取り、このiPhone上のあなたの記録に追加します。私たちや他の誰にも送信されることはありません。";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Trackerはヘルスケアから読み取るだけです。ヘルスケアに書き込んだり、変更や削除をしたりすることはありません。";
+"NSHealthClinicalHealthRecordsShareUsageDescription" = "ヘルスケア記録を接続すると、病院からヘルスケアAppに送られた検査結果とバイタルサインをアプリが読み取り、あなたが承認したものをこのiPhone上の記録に追加します。当社にも他の誰にも何も送信されません。";

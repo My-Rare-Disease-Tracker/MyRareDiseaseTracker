@@ -3,3 +3,4 @@
 "NSFaceIDUsageDescription" = "يفتح Face ID سجلك الصحي دون كتابة كلمة المرور. تبقى بيانات وجهك على جهاز iPhone.";
 "NSHealthShareUsageDescription" = "إذا اخترت ربط تطبيق صحة Apple، يقرأ التطبيق ضغط دمك ونبض القلب أثناء الراحة ووزنك وطولك ويضيفها إلى سجلك على هذا الـ iPhone. لا يُرسل أي شيء إلينا أو إلى أي شخص آخر.";
 "NSHealthUpdateUsageDescription" = "يقرأ My Rare Disease Tracker من تطبيق صحة Apple فقط، ولا يكتب أو يغيّر أو يحذف أي شيء فيه أبدًا.";
+"NSHealthClinicalHealthRecordsShareUsageDescription" = "إذا اخترت ربط السجلات الصحية، يقرأ التطبيق نتائج التحاليل والعلامات الحيوية التي أرسلها مستشفاك إلى تطبيق «صحتي»، ويضيف ما توافق عليه إلى سجلك على هذا الـ iPhone. لا يُرسل أي شيء إلينا أو إلى أي أحد آخر.";

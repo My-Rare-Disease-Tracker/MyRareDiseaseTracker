@@ -149,6 +149,9 @@ public class HealthDataPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recordsAvailable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recordsConnect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recordsRead", returnType: CAPPluginReturnPromise),
     ]
     private let store = HKHealthStore()
 
@@ -221,6 +224,55 @@ public class HealthDataPlugin: CAPPlugin, CAPBridgedPlugin {
                 lock.lock(); result[key] = rows; lock.unlock()
                 group.leave()
             }
+        }
+        group.notify(queue: .main) { call.resolve(result) }
+    }
+
+    // ----- Health Records (lab results and vital signs a hospital has sent to the Health app) -----
+    // Asked for separately from the measurements above, and only when the patient taps "Connect Health Records".
+    // Needs the Clinical Health Records capability (App.entitlements) and NSHealthClinicalHealthRecordsShareUsageDescription.
+    // Each record is handed to the page as the hospital wrote it (FHIR), and the page picks out the tests it charts,
+    // exactly as it does for the MyChart connection. Nothing is written, and nothing leaves the phone.
+    private let recordJobs: [(String, HKClinicalTypeIdentifier)] = [("labs", .labResultRecord), ("vitals", .vitalSignRecord)]
+
+    private var recordsSupported: Bool {
+        return HKHealthStore.isHealthDataAvailable() && store.supportsHealthRecords()
+    }
+
+    @objc func recordsAvailable(_ call: CAPPluginCall) {
+        call.resolve(["available": recordsSupported])
+    }
+
+    @objc func recordsConnect(_ call: CAPPluginCall) {
+        guard recordsSupported else { call.reject("Health Records isn't available on this device", "unavailable"); return }
+        var types = Set<HKObjectType>()
+        for (_, id) in recordJobs { if let t = HKObjectType.clinicalType(forIdentifier: id) { types.insert(t) } }
+        store.requestAuthorization(toShare: nil, read: types) { ok, error in
+            if ok { call.resolve() } else { call.reject(error?.localizedDescription ?? "Not allowed", "failed") }
+        }
+    }
+
+    // Resolves with { labs: [{ json, source }], vitals: [{ json, source }] }: each record's FHIR text and the name
+    // of the hospital it came from. Records the person didn't allow simply aren't there.
+    @objc func recordsRead(_ call: CAPPluginCall) {
+        guard recordsSupported else { call.reject("Health Records isn't available on this device", "unavailable"); return }
+        let group = DispatchGroup()
+        var result: [String: Any] = [:]
+        let lock = NSLock()
+        for (key, id) in recordJobs {
+            guard let type = HKObjectType.clinicalType(forIdentifier: id) else { continue }
+            group.enter()
+            let query = HKSampleQuery(sampleType: type, predicate: nil, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                var rows: [[String: Any]] = []
+                for sample in samples ?? [] {
+                    guard let record = sample as? HKClinicalRecord, let fhir = record.fhirResource,
+                          let text = String(data: fhir.data, encoding: .utf8) else { continue }
+                    rows.append(["json": text, "source": record.sourceRevision.source.name])
+                }
+                lock.lock(); result[key] = rows; lock.unlock()
+                group.leave()
+            }
+            store.execute(query)
         }
         group.notify(queue: .main) { call.resolve(result) }
     }

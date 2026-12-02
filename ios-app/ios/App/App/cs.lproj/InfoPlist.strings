@@ -3,3 +3,4 @@
 "NSFaceIDUsageDescription" = "Face ID otevře váš zdravotní záznam bez zadávání hesla. Data o vašem obličeji zůstávají v iPhonu.";
 "NSHealthShareUsageDescription" = "Pokud připojíte aplikaci Zdraví, aplikace přečte krevní tlak, klidovou srdeční frekvenci, hmotnost a výšku a přidá je do vašeho záznamu v tomto iPhonu. Nic se neposílá nám ani nikomu jinému.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker z aplikace Zdraví pouze čte. Nikdy v ní nic nezapisuje, nemění ani nemaže.";
+"NSHealthClinicalHealthRecordsShareUsageDescription" = "Pokud se rozhodnete připojit Zdravotní záznamy, aplikace přečte laboratorní výsledky a životní funkce, které vaše nemocnice odeslala do aplikace Zdraví, a ty, které schválíte, přidá do vašeho záznamu v tomto iPhonu. Nic se neodesílá nám ani nikomu jinému.";

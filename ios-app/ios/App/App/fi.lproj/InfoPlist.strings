@@ -3,3 +3,4 @@
 "NSFaceIDUsageDescription" = "Face ID avaa terveystietosi ilman salasanan kirjoittamista. Kasvotietosi pysyvät iPhonessasi.";
 "NSHealthShareUsageDescription" = "Jos yhdistät Applen Terveys-apin, sovellus lukee verenpaineesi, leposykkeesi, painosi ja pituutesi ja lisää ne tietoihisi tässä iPhonessa. Mitään ei lähetetä meille eikä kenellekään muulle.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker vain lukee tietoja Applen Terveys-apista. Se ei koskaan kirjoita, muuta tai poista mitään Terveys-apissa.";
+"NSHealthClinicalHealthRecordsShareUsageDescription" = "Jos päätät yhdistää Terveystiedot, sovellus lukee laboratoriotulokset ja elintoimintojen mittaukset, jotka sairaalasi on lähettänyt Terveys-sovellukseen, ja lisää hyväksymäsi tietoihisi tässä iPhonessa. Mitään ei lähetetä meille eikä kenellekään muulle.";

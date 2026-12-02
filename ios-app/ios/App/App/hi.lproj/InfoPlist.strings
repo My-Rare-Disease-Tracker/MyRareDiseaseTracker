@@ -3,3 +3,4 @@
 "NSFaceIDUsageDescription" = "Face ID से पासवर्ड टाइप किए बिना आपका स्वास्थ्य रिकॉर्ड खुलता है। आपके चेहरे का डेटा आपके iPhone में ही रहता है।";
 "NSHealthShareUsageDescription" = "अगर आप Apple Health से जोड़ना चुनते हैं, तो ऐप आपका ब्लड प्रेशर, आराम के समय की हृदय गति, वज़न और लंबाई पढ़कर इस iPhone पर आपके रिकॉर्ड में जोड़ता है। हमें या किसी और को कुछ नहीं भेजा जाता।";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker Apple Health से केवल पढ़ता है। यह Apple Health में कभी कुछ लिखता, बदलता या मिटाता नहीं है।";
+"NSHealthClinicalHealthRecordsShareUsageDescription" = "अगर आप हेल्थ रिकॉर्ड कनेक्ट करना चुनते हैं, तो ऐप वे लैब परिणाम और वाइटल साइन पढ़ता है जो आपके अस्पताल ने Health ऐप को भेजे हैं, और जिन्हें आप मंज़ूर करते हैं उन्हें इस iPhone पर आपके रिकॉर्ड में जोड़ता है। हमें या किसी और को कुछ नहीं भेजा जाता।";

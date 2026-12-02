@@ -40,6 +40,8 @@ const js = await build({
   define: { "process.env.NODE_ENV": '"production"', __BETA__: BETA ? "true" : "false" },
   plugins: BETA ? [betaKeys] : [],
   legalComments: "none",
+  // The PDF reader (src/vendor/pdfjs) mentions import.meta in parts only used outside a web page.
+  logOverride: { "empty-import-meta": "silent" },
   write: false,
 });
 const script = js.outputFiles[0].text
