@@ -3364,5 +3364,16 @@
   "Kohteita tässä viennissä: {0}",
   "Mukana ovat hoidot, joita käytit sinä aikana.",
   "Piilota, kunnes tuloksia on",
-  "Ei vielä tuloksia"
+  "Ei vielä tuloksia",
+  "(Ei vielä tuloksia)",
+  "Jos sairaalasi tai klinikkasi on yhdistetty tämän iPhonen Terveys-sovelluksessa, tuo laboratoriotuloksesi ja elintoimintojen mittaukset sieltä. Vain, jos itse haluat.",
+  "Yhdistä Terveystietueet",
+  "Terveystietueet",
+  "Terveystietueista ei löytynyt laboratoriotuloksia tai elintoimintojen mittauksia kaavioihisi. Jos odotit niitä, avaa Terveys-sovellus, napauta kuvaasi, sitten Terveystietueet, ja tarkista, että sairaalasi on yhdistetty ja että tällä sovelluksella on lupa lukea tietoja.",
+  "My Rare Disease Tracker voi lukea laboratoriotulokset ja elintoimintojen mittaukset, jotka sairaalasi on lähettänyt tämän iPhonen Terveys-sovellukseen.",
+  "Yhdistä ensin sairaalasi Terveys-sovelluksessa: napauta kuvaasi, sitten Terveystietueet ja sitten Lisää tili.",
+  "iPhone kysyy, mitkä tietueet jaetaan. Tämä sovellus lukee vain laboratoriotulokset ja elintoimintojen mittaukset.",
+  "Tarkistat jokaisen tuloksen ennen tallennusta.",
+  "Terveystietueita ei voitu avata. Tarkista, että sairaalasi on yhdistetty Terveys-sovelluksessa, ja yritä uudelleen.",
+  "Luetaan Terveystietueita…"
 ]

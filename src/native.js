@@ -179,6 +179,15 @@ export async function healthAvailable() {
 export const healthConnect = () => prefsLike("HealthData", "connect", {});
 // Returns { sbp, dbp, hr, weightKg, heightCm }: lists of { date: "YYYY-MM-DD", value } (one average per day).
 export const healthRead = (days = 730) => prefsLike("HealthData", "read", { days });
+// Health Records: lab results and vital signs a hospital has sent to the iPhone's Health app (where Apple offers it).
+// Asked for on its own, only when the patient taps "Connect Health Records".
+export async function healthRecordsAvailable() {
+  if (!IOS_APP) return false;
+  try { const r = await prefsLike("HealthData", "recordsAvailable", {}); return Boolean(r && r.available); } catch (e) { return false; }
+}
+export const healthRecordsConnect = () => prefsLike("HealthData", "recordsConnect", {});
+// Returns { labs, vitals }: lists of { json (the record as the hospital wrote it, FHIR), source (the hospital's name) }.
+export const healthRecordsRead = () => prefsLike("HealthData", "recordsRead", {});
 
 // ---------- Apple Watch (iPhone app only) ----------
 // WatchSyncPlugin in SceneDelegate.swift. The phone tells the watch which Quick Log buttons to show (the current

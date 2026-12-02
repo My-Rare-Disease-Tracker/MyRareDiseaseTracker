@@ -3,3 +3,4 @@
 "NSFaceIDUsageDescription" = "Face ID ouvre votre dossier de santé sans saisir votre mot de passe. Les données de votre visage restent sur votre iPhone.";
 "NSHealthShareUsageDescription" = "Si vous choisissez de connecter Santé d'Apple, l'app lit votre tension artérielle, votre fréquence cardiaque au repos, votre poids et votre taille et les ajoute à votre dossier sur cet iPhone. Rien n'est envoyé à nous ni à personne d'autre.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker lit seulement les données de Santé d'Apple. Elle n'écrit, ne modifie et ne supprime jamais rien dans Santé.";
+"NSHealthClinicalHealthRecordsShareUsageDescription" = "Si vous choisissez de connecter les Dossiers médicaux, l’app lit les résultats d’analyses et les signes vitaux que votre hôpital a envoyés à l’app Santé, et ajoute ceux que vous approuvez à votre dossier sur cet iPhone. Rien n’est envoyé, ni à nous ni à personne d’autre.";

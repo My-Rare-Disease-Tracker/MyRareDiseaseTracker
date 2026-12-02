@@ -3364,5 +3364,16 @@
   "Elementer i denne eksporten: {0}",
   "Behandlinger du brukte i den perioden, er tatt med.",
   "Skjul til det finnes resultater",
-  "Ingen resultater ennå"
+  "Ingen resultater ennå",
+  "(Ingen resultater ennå)",
+  "Hvis sykehuset eller klinikken din er koblet til i Helse-appen på denne iPhonen, kan du hente laboratorieresultater og vitale tegn derfra. Bare hvis du vil.",
+  "Koble til Helsejournaler",
+  "Helsejournaler",
+  "Ingen laboratorieresultater eller vitale tegn til diagrammene dine ble funnet i Helsejournaler. Hvis du ventet noen, åpne Helse-appen, trykk på bildet ditt, deretter Helsejournaler, og sjekk at sykehuset ditt er koblet til og at denne appen har lov til å lese.",
+  "My Rare Disease Tracker kan lese laboratorieresultatene og de vitale tegnene sykehuset ditt har sendt til Helse-appen på denne iPhonen.",
+  "Koble først til sykehuset ditt i Helse-appen: trykk på bildet ditt, deretter Helsejournaler, deretter Legg til konto.",
+  "iPhonen spør hvilke journaler som skal deles. Denne appen leser bare laboratorieresultater og vitale tegn.",
+  "Du sjekker hvert resultat før det lagres.",
+  "Helsejournaler kunne ikke åpnes. Sjekk at sykehuset ditt er koblet til i Helse-appen, og prøv igjen.",
+  "Leser Helsejournaler…"
 ]

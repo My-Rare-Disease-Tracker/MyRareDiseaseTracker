@@ -90,6 +90,26 @@ on the Add tab and in Profile. Results can come from three places, and all of th
 
 Tests: `node test/labText.test.mjs` and `node test/importPlan.test.mjs`. The new text is in all 15 languages.
 
+## Health Records lab results (iPhone app, December 2026, not yet built in Xcode)
+
+Where Apple offers Health Records, **Connect Health Records** (on the import page, in Profile and in Settings) reads the
+lab results and vital signs a hospital has sent to the iPhone's Health app. It is asked for separately from the Apple
+Health measurements, and what it finds goes to the same review page as every other import.
+
+- `HealthDataPlugin` in `SceneDelegate.swift` has three new calls: `recordsAvailable`, `recordsConnect`, `recordsRead`.
+  Each record is passed to the page as the hospital wrote it (FHIR), and the page picks out tests with the same rules
+  as the MyChart connection (`mapObservations`, `mapVitals`). A result MyChart already brought in has the same id, so
+  it is not added twice.
+- `App.entitlements` asks for `health-records`; `Info.plist` and every language's `InfoPlist.strings` have
+  `NSHealthClinicalHealthRecordsShareUsageDescription`. The button is hidden where Health Records isn't available.
+- The Swift was written without a compiler. Build it in Xcode and try it (the Simulator's Health app has sample
+  accounts). The iPhone and watch build number is 8.
+- For App Review: say in the review notes and the privacy policy that the app reads Health Records (read only, kept on
+  the phone, never used for advertising).
+
+The iPhone folders (`ios-app/www`, `ios-app/ios/App/App/public`) and `android-src.zip` now hold this build of the page,
+including record importing. The website's own `index.html` is unchanged.
+
 ## Folded empty charts and export choices (beta, December 2026)
 
 - **Charts with no results are one line** on Trends (the chart's name, "No results yet"), so a new record isn't a long

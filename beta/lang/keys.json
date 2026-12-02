@@ -3364,5 +3364,16 @@
   "Items in this export: {0}",
   "Treatments you were taking during that time are included.",
   "Hide until it has results",
-  "No results yet"
+  "No results yet",
+  "(No results yet)",
+  "If your hospital or clinic is connected in the Health app on this iPhone, bring in your lab results and vital signs from there. Only if you choose to.",
+  "Connect Health Records",
+  "Health Records",
+  "No lab results or vital signs for your charts were found in Health Records. If you expected some, open the Health app, tap your picture, then Health Records, and check that your hospital is connected and that this app is allowed to read it.",
+  "My Rare Disease Tracker can read the lab results and vital signs your hospital has sent to the Health app on this iPhone.",
+  "First connect your hospital in the Health app: tap your picture, then Health Records, then Add Account.",
+  "Your iPhone will ask which records to share. Lab results and vital signs are all this app reads.",
+  "You check every result before it is saved.",
+  "Health Records couldn't be opened. Check that your hospital is connected in the Health app, then try again.",
+  "Reading Health Records…"
 ]

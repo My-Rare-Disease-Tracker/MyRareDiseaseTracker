@@ -3364,5 +3364,16 @@
   "Éléments dans cette exportation : {0}",
   "Les traitements que vous preniez pendant cette période sont inclus.",
   "Masquer jusqu’à ce qu’il y ait des résultats",
-  "Pas encore de résultats"
+  "Pas encore de résultats",
+  "(Pas encore de résultats)",
+  "Si votre hôpital ou votre clinique est connecté dans l’app Santé de cet iPhone, importez-en vos résultats d’analyses et vos signes vitaux. Seulement si vous le choisissez.",
+  "Connecter les Dossiers médicaux",
+  "Dossiers médicaux",
+  "Aucun résultat d’analyse ni signe vital pour vos graphiques n’a été trouvé dans les Dossiers médicaux. Si vous en attendiez, ouvrez l’app Santé, touchez votre photo, puis Dossiers médicaux, et vérifiez que votre hôpital est connecté et que cette app est autorisée à le lire.",
+  "My Rare Disease Tracker peut lire les résultats d’analyses et les signes vitaux que votre hôpital a envoyés à l’app Santé de cet iPhone.",
+  "Connectez d’abord votre hôpital dans l’app Santé : touchez votre photo, puis Dossiers médicaux, puis Ajouter un compte.",
+  "Votre iPhone vous demandera quels dossiers partager. Cette app ne lit que les résultats d’analyses et les signes vitaux.",
+  "Vous vérifiez chaque résultat avant son enregistrement.",
+  "Les Dossiers médicaux n’ont pas pu être ouverts. Vérifiez que votre hôpital est connecté dans l’app Santé, puis réessayez.",
+  "Lecture des Dossiers médicaux…"
 ]

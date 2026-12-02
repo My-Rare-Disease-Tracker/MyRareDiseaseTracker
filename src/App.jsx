@@ -7,7 +7,7 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove } from "./native.js";
+import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { LAB_MAP } from "./labRules.js";
@@ -3073,6 +3073,94 @@ function AppleHealthCard({ onOpen, lastHealth }) {
   );
 }
 
+// Health Records: lab results and vital signs a hospital has sent to the iPhone's Health app. Shown only where Apple
+// offers Health Records. What is found goes to the import review page, like every other source.
+function HealthRecordsCard({ onOpen }) {
+  const [can, setCan] = useState(false);
+  useEffect(() => { healthRecordsAvailable().then(setCan); }, []);
+  if (!IOS_APP || !can) return null;
+  return (
+    <div className="mt-3" data-health-records>
+      <p className="text-sm mb-2" style={{ color: C.muted }}>
+        If your hospital or clinic is connected in the Health app on this iPhone, bring in your lab results and vital signs from there. Only if you choose to.
+      </p>
+      <Button kind="secondary" onClick={onOpen}>Connect Health Records</Button>
+    </div>
+  );
+}
+// The Observations in what Health Records hands over ([{ json, source }]), each with the hospital it came from.
+function recordObservations(rows) {
+  const out = [];
+  (Array.isArray(rows) ? rows : []).forEach((r) => {
+    let res = null;
+    try { res = JSON.parse(r.json); } catch (e) { res = null; }
+    if (res && res.resourceType === "Observation") out.push({ res, source: String(r.source || "").slice(0, 80) });
+  });
+  return out;
+}
+function HealthRecordsDialog({ cond, onAdd, onClose }) {
+  const [stage, setStage] = useState("intro");
+  const [err, setErr] = useState("");
+  const start = async () => {
+    setErr("");
+    setStage("asking");
+    try {
+      await healthRecordsConnect();
+      setStage("reading");
+      const raw = await healthRecordsRead();
+      const allowed = condMetricIds(cond);
+      const labs = recordObservations(raw.labs), vitals = recordObservations(raw.vitals);
+      const sourceOf = {};
+      [...labs, ...vitals].forEach((o) => { if (o.res.id) sourceOf[String(o.res.id)] = o.source; });
+      // The same rules as the MyChart connection: tests matched by code, units converted, one vital sign a day.
+      const found = [...mapObservations(labs.map((o) => o.res)).entries, ...mapVitals(vitals.map((o) => o.res))].filter((e) => allowed.has(e.metric));
+      const cands = found.map((e) => ({ key: uid(), metric: e.metric, date: e.date, value: e.value, from: "health",
+        srcName: sourceOf[String(e.fhirId).split(":")[0]] || "Apple Health", fhirId: e.fhirId, flags: [] }));
+      if (!cands.length) { setStage("none"); return; }
+      onAdd(cands);
+      onClose();
+    } catch (e) {
+      setErr("Health Records couldn't be opened. Check that your hospital is connected in the Health app, then try again.");
+      setStage("intro");
+    }
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: C.scrim }}>
+      <div role="dialog" aria-modal="true" aria-label="Health Records" className="fx-fade w-full max-w-xl rounded-lg p-5 overflow-y-auto"
+        style={{ background: C.surface, color: C.ink, maxHeight: "calc(100vh - 32px)", marginBottom: "env(safe-area-inset-bottom)" }}>
+        <h2 className="text-2xl font-bold mb-2">Health Records</h2>
+        {stage === "none" ? (
+          <>
+            <p className="text-base mb-3">
+              No lab results or vital signs for your charts were found in Health Records. If you expected some, open the Health app, tap your picture, then Health Records, and check that your hospital is connected and that this app is allowed to read it.
+            </p>
+            <Button onClick={onClose}>Close</Button>
+          </>
+        ) : (
+          <>
+            <p className="text-base mb-3">
+              {`${APP_INFO.name} can read the lab results and vital signs your hospital has sent to the Health app on this iPhone.`}
+            </p>
+            <ul className="text-base mb-3" style={{ listStyle: "disc", paddingLeft: 20 }}>
+              <li className="mb-1">First connect your hospital in the Health app: tap your picture, then Health Records, then Add Account.</li>
+              <li className="mb-1">Your iPhone will ask which records to share. Lab results and vital signs are all this app reads.</li>
+              <li className="mb-1">It only reads. Nothing is written to Apple Health, and nothing is sent to us or anyone else.</li>
+              <li>You check every result before it is saved.</li>
+            </ul>
+            {err && <p className="text-sm mb-3" role="alert" style={{ color: C.error }}>{err}</p>}
+            <div className="flex gap-2">
+              <Button kind="secondary" onClick={onClose}>Not now</Button>
+              <Button onClick={start} disabled={stage !== "intro"}>
+                {stage === "asking" ? "Waiting for your iPhone…" : stage === "reading" ? "Reading Health Records…" : "Connect Health Records"}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
   const [stage, setStage] = useState("intro");
   const [found, setFound] = useState(null);
@@ -3853,7 +3941,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
 }
 
 // The import page: choose where results come from, then review them. `imp` is { first, stage, batch, sources }.
-function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onApply, onMeds, onClose }) {
+function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onHealthRecords, onApply, onMeds, onClose }) {
   const [files, setFiles] = useState([]);
   const [healthOk, setHealthOk] = useState(false);
   useEffect(() => { if (IOS_APP) healthAvailable().then(setHealthOk); }, []);
@@ -3975,6 +4063,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
             </p>
             {count("health") > 0 && <p className="text-sm mb-2 font-bold">{`Results ready to check from Apple Health: ${count("health")}`}</p>}
             <Button kind="secondary" onClick={onAppleHealth}>Connect Apple Health</Button>
+            <HealthRecordsCard onOpen={onHealthRecords} />
           </section>
         )}
 
@@ -5152,7 +5241,7 @@ function MoodSlider({ hint }) {
   );
 }
 
-function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, lastHealth, onClose }) {
+function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
   const closeRef = useRef(null);
   const [bio, setBio] = useState({ can: false, on: bioEnabled(), busy: false, msg: "", err: false, why: "" });
   useEffect(() => {
@@ -5289,6 +5378,7 @@ function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onC
             </>
           )}
           {IOS_APP && <AppleHealthCard onOpen={onAppleHealth} lastHealth={lastHealth} />}
+          {IOS_APP && <HealthRecordsCard onOpen={onHealthRecords} />}
         </section>
         {!NATIVE_APP && <InstallSection />}
         <section className="mb-5">
@@ -8624,6 +8714,7 @@ function FabryTracker() {
 
   // Adds the days found in Apple Health (see AppleHealthDialog). One entry per day.
   const [appleHealth, setAppleHealth] = useState(false);
+  const [healthRecords, setHealthRecords] = useState(false);
   // ----- Importing records (see ImportHub) -----
   // `imp` is the import page while it's open: { first (part of first setup), stage: "home" | "review" | "meds",
   // batch (results found so far, none saved yet), files (PDFs read, by fingerprint) }.
@@ -10182,9 +10273,9 @@ function FabryTracker() {
                               <button onClick={() => setOpenEmpty((x) => ({ ...x, [k]: true }))} aria-expanded="false"
                                 className="fx-press w-full flex items-center justify-between gap-3 p-3 mb-2 rounded-lg text-left focus:outline-none focus:ring-2"
                                 style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                                <span>
-                                  <span className="block text-base font-bold" style={{ color: C.ink }}>{mK ? metricLabel(cond, mK) : chartName(k)}</span>
-                                  <span className="block text-sm" style={{ color: C.muted }}>No results yet</span>
+                                <span className="text-base">
+                                  <span className="font-bold" style={{ color: C.ink }}>{mK ? metricLabel(cond, mK) : chartName(k)}</span>{" "}
+                                  <span style={{ color: C.muted }}>(No results yet)</span>
                                 </span>
                                 <span className="text-lg" aria-hidden="true" style={{ color: C.muted }}>▸</span>
                               </button>
@@ -10921,6 +11012,7 @@ function FabryTracker() {
               <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
                 <h2 className="text-base font-bold mb-1">Apple Health</h2>
                 <AppleHealthCard onOpen={() => setAppleHealth(true)} lastHealth={data.lastHealth} />
+                <HealthRecordsCard onOpen={() => setHealthRecords(true)} />
               </section>
             )}
 
@@ -11125,10 +11217,12 @@ function FabryTracker() {
         onConnect={() => { setShowSettings(false); setConnect({ stage: "intro" }); }} lastImport={data.lastImport}
         portalLinks={data.portalLinks} onStopLink={unlinkPortal}
         onAppleHealth={() => { setShowSettings(false); setAppleHealth(true); }} lastHealth={data.lastHealth}
+        onHealthRecords={() => { setShowSettings(false); setHealthRecords(true); }}
         onClose={() => setShowSettings(false)} />}
       {imp && (
         <ImportHub imp={imp} setImp={setImp} record={data} cond={cond} region={region} units={units}
-          onConnect={() => setConnect({ stage: "intro" })} onAppleHealth={() => setAppleHealth(true)} onApply={applyImport}
+          onConnect={() => setConnect({ stage: "intro" })} onAppleHealth={() => setAppleHealth(true)}
+          onHealthRecords={() => setHealthRecords(true)} onApply={applyImport}
           onMeds={() => { setImp(null); setTourHold(true); setTab("meds"); }} onClose={() => setImp(null)} />
       )}
       {connect && (
@@ -11161,6 +11255,7 @@ function FabryTracker() {
         <WatchReviewDialog key={watchVoice.map((v) => v.id).join("|")} items={watchVoice} records={records} people={people.list}
           units={units} onSave={saveWatchVoice} onLater={() => setWatchLater(true)} />
       )}
+      {healthRecords && <HealthRecordsDialog cond={cond} onAdd={queueImport} onClose={() => setHealthRecords(false)} />}
       {appleHealth && <AppleHealthDialog cond={cond} entries={data.entries} onAdd={importHealth} onClose={() => setAppleHealth(false)} />}
       <div className="sr-only" role="status" aria-live="polite">{spoken}</div>
       {toast && (

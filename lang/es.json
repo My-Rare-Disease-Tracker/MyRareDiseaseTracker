@@ -3364,5 +3364,16 @@
   "Elementos en esta exportación: {0}",
   "Se incluyen los tratamientos que tomaba durante ese tiempo.",
   "Ocultar hasta que tenga resultados",
-  "Aún no hay resultados"
+  "Aún no hay resultados",
+  "(Aún no hay resultados)",
+  "Si su hospital o clínica está conectado en la app Salud de este iPhone, traiga desde allí sus resultados de laboratorio y signos vitales. Solo si usted lo elige.",
+  "Conectar Registros de salud",
+  "Registros de salud",
+  "No se encontraron en Registros de salud resultados de laboratorio ni signos vitales para sus gráficas. Si esperaba alguno, abra la app Salud, toque su foto, luego Registros de salud, y compruebe que su hospital esté conectado y que esta app tenga permiso para leerlo.",
+  "My Rare Disease Tracker puede leer los resultados de laboratorio y los signos vitales que su hospital envió a la app Salud de este iPhone.",
+  "Primero conecte su hospital en la app Salud: toque su foto, luego Registros de salud y luego Agregar cuenta.",
+  "Su iPhone le preguntará qué registros compartir. Esta app solo lee resultados de laboratorio y signos vitales.",
+  "Usted revisa cada resultado antes de que se guarde.",
+  "No se pudo abrir Registros de salud. Compruebe que su hospital esté conectado en la app Salud y vuelva a intentarlo.",
+  "Leyendo Registros de salud…"
 ]
