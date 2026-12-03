@@ -3441,5 +3441,19 @@
   "centímetros",
   "libras",
   "quilogramas",
-  "Este número não é possível para este exame (os valores possíveis vão de cerca de {0} a {1}). Provavelmente é um erro de digitação, de leitura ou de unidade. O número pode estar em {2}."
+  "Este número não é possível para este exame (os valores possíveis vão de cerca de {0} a {1}). Provavelmente é um erro de digitação, de leitura ou de unidade. O número pode estar em {2}.",
+  "Dados",
+  "Voltar para Você",
+  "Abrir o diário",
+  "Escreva como você está se sentindo, ou salve imagens, poemas e letras de músicas. Fica neste celular.",
+  "Os alertas de estudos estão ativados",
+  "Os alertas de estudos estão desativados",
+  "Defina seu país e cidade para os alertas na aba Aprender.",
+  "Na aba Você, abra o diário para escrever como você está se sentindo, salvar fotos das suas obras de arte ou escrever poemas e letras de músicas. Cada registro tem data e hora e fica neste celular. Você também pode abri-lo pelo botão Pensamentos, Diário, Imaginação na sua página de Tendências. Você é mais do que a sua doença.",
+  "Adicione seu país abaixo e, a cada duas semanas, o app vai avisar sobre novos estudos de {0} recrutando perto de você. Seu país fica neste celular.",
+  "Os alertas de estudos estão silenciados. Ative-os de novo abaixo ou em Configurações.",
+  "Sem a sua senha ou o seu código de recuperação, ninguém pode abrir este registro, nem mesmo os desenvolvedores do aplicativo. Você pode apagar tudo neste celular e começar de novo. Se você exportou um arquivo de backup, pode restaurá-lo depois em Dados.",
+  "Enviado. A pessoa pode abri-lo em Você e depois em Abrir um registro compartilhado.",
+  "Toque em Você, na parte de baixo da tela, para atualizar o seu nome, data de nascimento, variante genética ou a condição que este registro acompanha.",
+  "Nada foi adicionado desta vez. Você pode digitar resultados em Adicionar ou trazer registros quando quiser em Dados, Importar resultados."
 ]

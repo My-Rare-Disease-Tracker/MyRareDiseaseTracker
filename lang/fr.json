@@ -3441,5 +3441,19 @@
   "centimètres",
   "livres",
   "kilogrammes",
-  "Ce nombre n’est pas possible pour cet examen (les valeurs possibles vont d’environ {0} à {1}). Il s’agit probablement d’une erreur de saisie, de lecture ou d’unité. Le nombre est peut-être en {2}."
+  "Ce nombre n’est pas possible pour cet examen (les valeurs possibles vont d’environ {0} à {1}). Il s’agit probablement d’une erreur de saisie, de lecture ou d’unité. Le nombre est peut-être en {2}.",
+  "Données",
+  "Retour à Vous",
+  "Ouvrir le journal",
+  "Écrivez ce que vous ressentez, ou enregistrez des images, des poèmes et des paroles de chansons. Tout reste sur ce téléphone.",
+  "Les alertes d’essais sont activées",
+  "Les alertes d’essais sont désactivées",
+  "Indiquez votre pays et votre ville pour les alertes dans l’onglet Apprendre.",
+  "Dans l’onglet Vous, ouvrez le journal pour écrire ce que vous ressentez, enregistrer des photos de vos œuvres, ou écrire des poèmes et des paroles de chansons. Chaque entrée est datée et horodatée, et reste sur ce téléphone. Vous pouvez aussi l'ouvrir avec le bouton Pensées, Journal, Imagination de votre page Tendances. Vous êtes bien plus que votre maladie.",
+  "Ajoutez votre pays ci-dessous et, toutes les deux semaines, l'appli vous signalera les nouveaux essais sur {0} qui recrutent près de chez vous. Votre pays reste sur ce téléphone.",
+  "Les alertes d'essais sont désactivées. Réactivez-les ci-dessous ou dans Réglages.",
+  "Sans votre mot de passe ou votre code de récupération, personne ne peut ouvrir ce dossier, pas même les développeurs de l’application. Vous pouvez tout effacer sur ce téléphone et recommencer. Si vous avez exporté un fichier de sauvegarde, vous pourrez ensuite le restaurer depuis Données.",
+  "Envoyé. La personne peut l’ouvrir depuis Vous, puis Ouvrir un dossier partagé.",
+  "Touchez Vous en bas de l’écran pour modifier votre nom, votre date de naissance, votre variant génétique ou la maladie suivie dans ce dossier.",
+  "Aucun dossier n’a été ajouté cette fois. Vous pouvez saisir des résultats dans Ajouter, ou importer des dossiers à tout moment depuis Données, Importer des résultats."
 ]

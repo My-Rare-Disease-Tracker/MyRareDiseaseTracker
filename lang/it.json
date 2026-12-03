@@ -3441,5 +3441,19 @@
   "centimetri",
   "libbre",
   "chilogrammi",
-  "Questo numero non è possibile per questo esame (i valori possibili vanno circa da {0} a {1}). Probabilmente è un errore di battitura, di lettura o di unità. Il numero potrebbe essere in {2}."
+  "Questo numero non è possibile per questo esame (i valori possibili vanno circa da {0} a {1}). Probabilmente è un errore di battitura, di lettura o di unità. Il numero potrebbe essere in {2}.",
+  "Dati",
+  "Torna a Lei",
+  "Apri il diario",
+  "Scriva come si sente, o salvi immagini, poesie e testi di canzoni. Resta su questo telefono.",
+  "Gli avvisi sugli studi sono attivi",
+  "Gli avvisi sugli studi sono disattivati",
+  "Imposti paese e città per gli avvisi nella scheda Informazioni.",
+  "Nella scheda Lei, apri il diario per scrivere come ti senti, salvare foto delle tue opere o scrivere poesie e testi di canzoni. Ogni voce ha data e ora e resta su questo telefono. Puoi aprirlo anche dal pulsante Pensieri, Diario, Immaginazione nella pagina Andamenti. Sei più della tua malattia.",
+  "Aggiungi il tuo paese qui sotto e ogni due settimane l'app ti avviserà dei nuovi studi su {0} che stanno reclutando vicino a te. Il tuo paese resta su questo telefono.",
+  "Gli avvisi sugli studi sono silenziati. Riattivali qui sotto o in Impostazioni.",
+  "Senza la Sua password o il codice di recupero, nessuno può aprire questa cartella, nemmeno gli sviluppatori dell'app. Può cancellare tutto su questo telefono e ricominciare. Se ha esportato un file di backup, potrà poi ripristinarlo da Dati.",
+  "Inviato. La persona può aprirlo da Lei, poi Apri una cartella condivisa.",
+  "Tocchi Lei in fondo allo schermo per aggiornare nome, data di nascita, variante genetica o la malattia monitorata in questa cartella.",
+  "Questa volta non è stato aggiunto nulla. Può digitare i risultati in Aggiungi, o importarli quando vuole da Dati, Importa risultati."
 ]

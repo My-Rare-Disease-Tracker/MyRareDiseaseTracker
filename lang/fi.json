@@ -3441,5 +3441,19 @@
   "senttimetreinä",
   "paunoina",
   "kilogrammoina",
-  "Tämä luku ei ole mahdollinen tälle kokeelle (mahdolliset arvot ovat noin {0}–{1}). Kyseessä on luultavasti kirjoitus-, luku- tai yksikkövirhe. Luku voi olla {2}."
+  "Tämä luku ei ole mahdollinen tälle kokeelle (mahdolliset arvot ovat noin {0}–{1}). Kyseessä on luultavasti kirjoitus-, luku- tai yksikkövirhe. Luku voi olla {2}.",
+  "Tiedot",
+  "Takaisin: Sinä",
+  "Avaa päiväkirja",
+  "Kirjoita, miltä sinusta tuntuu, tai tallenna kuvia, runoja ja laulujen sanoja. Ne pysyvät tässä puhelimessa.",
+  "Tutkimusilmoitukset ovat päällä",
+  "Tutkimusilmoitukset ovat pois päältä",
+  "Aseta ilmoitusten maa ja kaupunki Tietoa-välilehdellä.",
+  "Avaa päiväkirja Sinä-välilehdeltä kirjoittaaksesi, miltä sinusta tuntuu, tallentaaksesi kuvia taideteoksistasi tai kirjoittaaksesi runoja ja laulunsanoja. Jokaiseen merkintään tallentuu päivämäärä ja kellonaika, ja se pysyy tässä puhelimessa. Voit avata sen myös Trendit-sivun Ajatukset, päiväkirja, mielikuvitus -painikkeesta. Olet enemmän kuin sairautesi.",
+  "Lisää maasi alla, niin sovellus kertoo kahden viikon välein uusista tutkimuksista (sairaus: {0}), joihin otetaan osallistujia lähelläsi. Maasi pysyy tässä puhelimessa.",
+  "Tutkimusilmoitukset on hiljennetty. Ota ne takaisin käyttöön alla tai Asetuksissa.",
+  "Ilman salasanaasi tai palautuskoodiasi kukaan ei voi avata näitä tietoja, eivät edes sovelluksen kehittäjät. Voit poistaa kaiken tästä puhelimesta ja aloittaa alusta. Jos veit varmuuskopiotiedoston, voit palauttaa sen jälkeenpäin Tiedot-välilehdeltä.",
+  "Lähetetty. Hän voi avata sen kohdasta Sinä ja sitten Avaa jaetut tiedot.",
+  "Napauta Sinä näytön alareunassa päivittääksesi nimesi, syntymäaikasi, geenivarianttisi tai sairauden, jota nämä tiedot seuraavat.",
+  "Tällä kertaa mitään ei lisätty. Voit kirjoittaa tuloksia kohdassa Lisää tai tuoda niitä milloin tahansa kohdasta Tiedot, Tuo tuloksia."
 ]

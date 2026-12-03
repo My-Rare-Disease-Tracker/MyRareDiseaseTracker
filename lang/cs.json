@@ -3441,5 +3441,19 @@
   "centimetrech",
   "librách",
   "kilogramech",
-  "Toto číslo u tohoto vyšetření není možné (možné hodnoty jsou přibližně {0} až {1}). Nejspíš jde o chybu při psaní, čtení nebo v jednotkách. Číslo je možná v {2}."
+  "Toto číslo u tohoto vyšetření není možné (možné hodnoty jsou přibližně {0} až {1}). Nejspíš jde o chybu při psaní, čtení nebo v jednotkách. Číslo je možná v {2}.",
+  "Data",
+  "Zpět na Vy",
+  "Otevřít deník",
+  "Napište, jak se cítíte, nebo si uložte obrázky, básně a texty písní. Zůstává to v tomto telefonu.",
+  "Upozornění na hodnocení jsou zapnuta",
+  "Upozornění na hodnocení jsou vypnuta",
+  "Zemi a město pro upozornění nastavíte na kartě Informace.",
+  "Na kartě Vy otevřete deník a napíšete, jak se cítíte, uložíte obrázky svých výtvorů nebo napíšete básně a texty písní. Každý záznam má datum a čas a zůstává na tomto telefonu. Otevřít ho můžete také tlačítkem Myšlenky, deník, představivost na stránce Trendy. Jste víc než vaše nemoc.",
+  "Přidejte níže svou zemi a aplikace vám každé dva týdny dá vědět o nových hodnoceních pro {0}, která nabírají ve vašem okolí. Vaše země zůstává na tomto telefonu.",
+  "Upozornění na hodnocení jsou ztlumena. Znovu je zapnete níže nebo v Nastavení.",
+  "Bez hesla nebo kódu pro obnovení nemůže tento záznam otevřít nikdo, ani vývojáři aplikace. Můžete vymazat vše na tomto telefonu a začít znovu. Pokud jste exportovali soubor zálohy, můžete ho poté obnovit na kartě Data.",
+  "Odesláno. Otevřou ho na kartě Vy přes Otevřít sdílený záznam.",
+  "Klepnutím na Vy dole na obrazovce aktualizujete své jméno, datum narození, variantu genu nebo onemocnění, které tento záznam sleduje.",
+  "Tentokrát nebylo nic přidáno. Výsledky můžete zapsat v části Přidat, nebo je kdykoli importovat v části Data, Importovat výsledky."
 ]

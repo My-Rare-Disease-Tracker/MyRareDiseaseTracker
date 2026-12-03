@@ -2973,6 +2973,7 @@ const TAB_ICONS = {
   news: <><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z" /><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z" /></>,
   journal: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  data: <><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" /><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></>,
 };
 
 function TabIcon({ id }) {
@@ -4356,7 +4357,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
                   {count("health") > 0 && <li>{`From Apple Health: ${count("health")}`}</li>}
                 </ul>
               ) : (
-                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Profile, Import records.</p>
+                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Data, Import records.</p>
               )}
               <p className="text-sm mb-5" style={{ color: C.muted }}>
                 You check every result before it is saved. Medicines are not imported: you add them yourself next, so the list is right.
@@ -4977,15 +4978,16 @@ const ALL_TOUR_STEPS = [
     body: "See the latest published articles about your condition, from PubMed. Choose a topic, like treatments, to narrow the list. Only the topic is searched; your health information stays on this phone.",
   },
   {
-    target: "tab-journal",
+    tab: "profile",
+    target: "you-journal",
     title: "Thoughts, Journal, Imagination",
-    body: "Tap Journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Thoughts, Journal, Imagination button on your Trends page. You are more than your disease.",
+    body: "On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Thoughts, Journal, Imagination button on your Trends page. You are more than your disease.",
   },
   {
     tab: "profile",
     target: "profile-details",
     title: "Your profile",
-    body: "Tap Profile at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
+    body: "Tap You at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
   },
   {
     tab: "profile",
@@ -5000,13 +5002,13 @@ const ALL_TOUR_STEPS = [
     body: "Send a password-locked copy of a record to someone you trust, so they can see it in the app on their own phone.",
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-backup",
     title: "Back up and export",
     body: "Your record is kept only on this phone, so save a locked backup now and then. You can also export a spreadsheet for your care team, or connect your MyChart to bring in lab results.",
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-export",
     fallback: "profile-backup",
     top: true,
@@ -5014,14 +5016,14 @@ const ALL_TOUR_STEPS = [
     body: "Tap Export charts (PDF) for a copy of your charts to print or bring to appointments. Tap Export spreadsheet (CSV) for a file of all your results, which is easiest to share with your care team. Neither file can be locked, so only send them to people you trust.",
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-ai",
     fallback: "profile-backup",
     title: "Using artificial intelligence (AI) with your results",
     body: `To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet for AI (CSV) and paste it in. It is made without a name, birth date or exact dates. Putting your results into an AI tool is your choice and your responsibility. ${APP_INFO.name} is not responsible for that decision, for what the tool does with your information or for any AI's answers. AI doesn't replace your doctor.`,
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-restore",
     fallback: "profile-backup",
     title: "Restore from a backup",
@@ -5602,7 +5604,7 @@ function MoodSlider({ hint }) {
   );
 }
 
-function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
+function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
   const closeRef = useRef(null);
   const [bio, setBio] = useState({ can: false, on: bioEnabled(), busy: false, msg: "", err: false, why: "" });
   useEffect(() => {
@@ -5657,6 +5659,18 @@ function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onC
             <Button kind="secondary" onClick={onPassword}>Change password</Button>
             <Button kind="secondary" onClick={onNewCode}>New recovery code</Button>
           </div>
+          {viewing && (
+            <div className="mt-3 pt-3" data-viewing-now style={{ borderTop: `1px solid ${C.line}` }}>
+              <p className="text-sm font-bold mb-2">Viewing now</p>
+              <button onClick={onSwitchPerson} aria-label={`Viewing ${whoseRecord(viewing)} record. Switch person`}
+                className="fx-press flex items-center gap-2 pl-1 pr-3 rounded-full focus:outline-none focus:ring-2"
+                style={{ height: 44, background: C.chip, color: C.ink, maxWidth: "100%" }}>
+                <Avatar person={viewing} size={32} />
+                <span className="text-base font-bold truncate">{personLabel(viewing)}</span>
+                <span aria-hidden="true" style={{ color: C.muted }}>▾</span>
+              </button>
+            </div>
+          )}
           {!bio.can && !bio.on && bioWhy && (
             <div className="mt-3 pt-3" data-bio style={{ borderTop: `1px solid ${C.line}` }}>
               <p className="text-sm" style={{ color: C.muted }}>
@@ -5682,6 +5696,15 @@ function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onC
             </div>
           )}
         </section>
+        <fieldset className="mb-5" data-settings-trial-alerts>
+          <legend className="text-base font-bold mb-1">Clinical Trial Proximity Alerts</legend>
+          <label className="flex items-center gap-3" style={{ minHeight: 44 }}>
+            <input type="checkbox" role="switch" checked={!alertsOff} onChange={onToggleAlerts}
+              style={{ width: "1.4rem", height: "1.4rem", flexShrink: 0, accentColor: "var(--accent)" }} />
+            <span className="text-base">{alertsOff ? "Trial alerts are off" : "Trial alerts are on"}</span>
+          </label>
+          <p className="text-sm" style={{ color: C.muted }}>Set your country and city for alerts on the Learn tab.</p>
+        </fieldset>
         <LanguagePicker />
         <fieldset>
           <legend className="text-base font-bold mb-1">Appearance</legend>
@@ -6643,7 +6666,7 @@ function ShareCard({ data, person }) {
   const share = async () => {
     try {
       await navigator.share({ files: [file], title: `${APP_INFO.name} record` });
-      setNote("Sent. They can open it from Profile, then Open a shared record.");
+      setNote("Sent. They can open it from You, then Open a shared record.");
     } catch (e) {
       if (e && e.name !== "AbortError") setNote("Sharing didn't work here. Use Download file and send it yourself.");
     }
@@ -7987,7 +8010,7 @@ function ForgotPassword({ account, onDone, onBack }) {
         <p className="text-sm mb-2" style={{ color: C.muted }}>
           {hasCode ? "Lost your recovery code too? " : ""}Without your password or recovery code, nobody can open this record,
           including the app's developers. You can erase everything on this phone and start again. If you exported a backup
-          file, you can restore it afterwards from Profile.
+          file, you can restore it afterwards from Data.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button kind="secondary" onClick={onBack}>Back to log in</Button>
@@ -8159,7 +8182,7 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
         <h3 className="text-base font-bold mb-1">Trial alerts</h3>
         <p className="text-sm mb-3" style={{ color: C.muted }}>
-          {`Add your country in Profile and every two weeks the app will let you know about new ${cond.short} trials that are enrolling near you. Your country stays on this phone.`}
+          {`Add your country below and every two weeks the app will let you know about new ${cond.short} trials that are enrolling near you. Your country stays on this phone.`}
         </p>
         <Button onClick={onSetUp}>Set up trial alerts</Button>
       </section>
@@ -8175,7 +8198,7 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       style={{ background: C.surface, border: `2px solid ${C.accent}` }}>
       <h3 id="trial-alerts" className="text-base font-bold mb-1">Trials enrolling near you</h3>
       {w.off ? (
-        <p className="text-sm mb-3" style={{ color: C.muted }}>Trial alerts are silenced. Turn them back on in Profile.</p>
+        <p className="text-sm mb-3" style={{ color: C.muted }}>Trial alerts are silenced. Turn them back on below, or in Settings.</p>
       ) : (
         <p className="text-sm mb-2" style={{ color: C.muted }}>
           {cond.name} trials that are enrolling now, with the site closest to {placeName}.
@@ -9921,8 +9944,8 @@ function FabryTracker() {
     ["add", "Add"],
     ["meds", "Treatments"],
     ["news", "Learn"],
-    ["journal", "Journal"],
-    ["profile", "Profile"],
+    ["data", "Data"],
+    ["profile", "You"],
   ];
 
   // The rows for the table behind each chart.
@@ -10506,7 +10529,7 @@ function FabryTracker() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => {
-                    setTab("profile"); setExported(null); setExportAsk("backup");
+                    setTab("data"); setExported(null); setExportAsk("backup");
                     setTimeout(() => { const el = document.getElementById("export"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
                   }}>Back up now</Button>
                   <Button kind="secondary" onClick={backupNudge.later}>Not now</Button>
@@ -11233,7 +11256,9 @@ function FabryTracker() {
             <div id="trial-alerts-box" style={{ scrollMarginTop: 72 }}>
               <TrialAlertsCard cond={cond} where={where} watch={watch ? { ...watch, off: alertsOff } : (alertsOff ? { off: true } : null)}
                 region={region} checking={alertChecking} error={alertError} onCheck={checkTrialAlerts}
-                onSetUp={() => goTo("profile", "trial-location")} onSilence={toggleAlerts} />
+                onSetUp={() => goTo("news", "trial-location")} onSilence={toggleAlerts} />
+              <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
+                onChange={setWhere} onSilence={toggleAlerts} />
             </div>
             <div className="flex flex-wrap gap-2 mb-3">
               {TRIAL_FILTERS.map((f) => (
@@ -11372,12 +11397,16 @@ function FabryTracker() {
         )}
 
         {tab === "journal" && (
+          <button onClick={() => setTab("profile")} className="text-sm underline font-bold mb-3 block" style={{ color: C.accent }}>Back to You</button>
+        )}
+        {tab === "journal" && (
           <JournalTab key={activeId} journal={journal} recordChars={recordChars} whose={activePerson.id === SELF ? "your" : "their"}
             onAdd={addJournal} onUpdate={updateJournal} onDelete={deleteJournal} />
         )}
 
         {tab === "profile" && (
           <div>
+            <h2 className="text-lg font-bold mb-2">Profile</h2>
             <div data-tour="profile-details" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label={activePerson.id === SELF ? "Your first name (optional)" : "First name"}>
                 <input className={inputCls} style={inputStyle} value={activePerson.name} maxLength={40}
@@ -11435,9 +11464,6 @@ function FabryTracker() {
               <ProfileHeight entries={data.entries} profile={data.profile} units={units} onSave={saveHeight} />
             </div>
 
-            <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
-              onChange={setWhere} onSilence={toggleAlerts} />
-
             <h2 id="family" className="text-lg font-bold mb-1 mt-2" style={{ scrollMarginTop: 72 }}>Family</h2>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Everything here stays on this phone unless you choose to share a copy.
@@ -11450,7 +11476,21 @@ function FabryTracker() {
               <ShareCard key={people.active} data={data} person={activePerson} />
             </div>
 
+            <section className="p-4 mb-5 rounded-lg" data-tour="you-journal" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">{JOURNAL_TITLE}</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Write how you're feeling, or save pictures, poems and song lyrics. It stays on this phone.
+              </p>
+              <Button onClick={() => setTab("journal")}>Open the journal</Button>
+            </section>
+
             {IOS_APP && <AppleWatchCard />}
+          </div>
+        )}
+
+        {/* Data: bringing records in, Analyze with AI, exports, restoring a backup and the stored data. */}
+        {tab === "data" && (
+          <div>
             <section className="p-4 mb-5 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h2 className="text-base font-bold mb-1">Import records</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
@@ -11477,61 +11517,7 @@ function FabryTracker() {
               </section>
             )}
 
-            <div data-tour="profile-backup">
-            <h2 id="export" className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h2>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>
-              A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
-              spreadsheet file is easiest to share with your care team.
-            </p>
-            <div className="flex flex-wrap gap-2 mb-2" data-tour="profile-export">
-              <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Export backup (JSON)</Button>
-              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
-              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("pdf"); }} disabled={pdfBusy || !data.entries.length}>
-                Export charts (PDF)
-              </Button>
-            </div>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>A PDF of your charts is easiest to print or bring to appointments.</p>
-            <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
-              {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
-            </p>
-            </div>
-            {exportAsk === "backup" && (
-              <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
-            )}
-            {exportAsk === "pdf" && (
-              <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="PDF warning"
-                style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
-                <p className="text-sm font-bold mb-1" style={{ color: C.error }}>PDF files can't be locked</p>
-                <p className="text-sm mb-3">
-                  Anyone who gets this file can read the health information in it. Only send it to people you trust, like
-                  your care team, and delete it from your phone or computer when you're done.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={saveTrendsPdf}>Save PDF</Button>
-                  <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
-                </div>
-              </div>
-            )}
-            {exportAsk === "csv" && csvWarning}
-            {exported && exported.kind !== "csvai" && (
-              <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
-                <p className="text-sm mb-2">
-                  Downloading <span className="font-bold">{exported.filename}</span>
-                  {exported.kind === "json" ? (exported.locked ? ", locked with your password" : ", not locked") : ""}. Keep it
-                  somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
-                  it into an email or note.
-                </p>
-                <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
-                  className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
-                <div className="flex gap-2 items-center">
-                  <Button kind="secondary" onClick={copyExport}>Copy text</Button>
-                  <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
-                  {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
-                </div>
-              </div>
-            )}
-
-            <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+            <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>
               <p className="text-sm mb-2">
                 Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export a spreadsheet made for
@@ -11608,6 +11594,60 @@ function FabryTracker() {
               )}
             </section>
 
+            <div data-tour="profile-backup">
+            <h2 id="export" className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h2>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
+              spreadsheet file is easiest to share with your care team.
+            </p>
+            <div className="flex flex-wrap gap-2 mb-2" data-tour="profile-export">
+              <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Export backup (JSON)</Button>
+              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
+              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("pdf"); }} disabled={pdfBusy || !data.entries.length}>
+                Export charts (PDF)
+              </Button>
+            </div>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>A PDF of your charts is easiest to print or bring to appointments.</p>
+            <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
+              {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
+            </p>
+            </div>
+            {exportAsk === "backup" && (
+              <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
+            )}
+            {exportAsk === "pdf" && (
+              <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="PDF warning"
+                style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
+                <p className="text-sm font-bold mb-1" style={{ color: C.error }}>PDF files can't be locked</p>
+                <p className="text-sm mb-3">
+                  Anyone who gets this file can read the health information in it. Only send it to people you trust, like
+                  your care team, and delete it from your phone or computer when you're done.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={saveTrendsPdf}>Save PDF</Button>
+                  <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
+                </div>
+              </div>
+            )}
+            {exportAsk === "csv" && csvWarning}
+            {exported && exported.kind !== "csvai" && (
+              <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                <p className="text-sm mb-2">
+                  Downloading <span className="font-bold">{exported.filename}</span>
+                  {exported.kind === "json" ? (exported.locked ? ", locked with your password" : ", not locked") : ""}. Keep it
+                  somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
+                  it into an email or note.
+                </p>
+                <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
+                  className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
+                <div className="flex gap-2 items-center">
+                  <Button kind="secondary" onClick={copyExport}>Copy text</Button>
+                  <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
+                  {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
+                </div>
+              </div>
+            )}
+
             <div data-tour="profile-restore">
               <h2 className="text-base font-bold mb-2 mt-5">Restore from a backup</h2>
               <OpenRecordFile label="Choose a backup file"
@@ -11675,7 +11715,7 @@ function FabryTracker() {
         style={{ background: C.surface, borderTop: `1px solid ${C.line}`, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="max-w-2xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([id, label]) => {
-            const on = tab === id;
+            const on = tab === id || (id === "profile" && tab === "journal");
             const dot = id === "news" && alertUnread.length > 0 && !on;
             return (
               <button key={id} data-tour={`tab-${id}`} onClick={() => setTab(id)} aria-current={on ? "page" : undefined}
@@ -11694,7 +11734,8 @@ function FabryTracker() {
         </div>
       </nav>
 
-      {showSettings && <SettingsDialog theme={theme} onTheme={chooseTheme} region={region} onRegion={chooseRegion}
+      {showSettings && <SettingsDialog viewing={family ? activePerson : null} onSwitchPerson={() => { setShowSettings(false); setShowPeople(true); }}
+        alertsOff={alertsOff} onToggleAlerts={toggleAlerts} theme={theme} onTheme={chooseTheme} region={region} onRegion={chooseRegion}
         onTour={() => { setShowSettings(false); setTab("trends"); setTourOn(true); }}
         onTerms={() => { setShowSettings(false); setShowTerms(true); }}
         onContact={() => { setShowSettings(false); setShowContact(true); }}

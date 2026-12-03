@@ -3441,5 +3441,19 @@
   "centimeter",
   "pund",
   "kilogram",
-  "Dette tallet er ikke mulig for denne prøven (mulige verdier er omtrent {0} til {1}). Det er sannsynligvis en skrivefeil, lesefeil eller feil enhet. Tallet kan være i {2}."
+  "Dette tallet er ikke mulig for denne prøven (mulige verdier er omtrent {0} til {1}). Det er sannsynligvis en skrivefeil, lesefeil eller feil enhet. Tallet kan være i {2}.",
+  "Data",
+  "Tilbake til Du",
+  "Åpne dagboken",
+  "Skriv om hvordan du har det, eller lagre bilder, dikt og sangtekster. Det blir på denne telefonen.",
+  "Varsler om studier er på",
+  "Varsler om studier er av",
+  "Angi land og by for varslene under Lær.",
+  "Åpne dagboken under Du for å skrive om hvordan du har det, lagre bilder av kunstverkene dine eller skrive dikt og sangtekster. Hver oppføring får dato og klokkeslett og blir på denne telefonen. Du kan også åpne den fra knappen Tanker, dagbok, fantasi på Trender-siden. Du er mer enn sykdommen din.",
+  "Legg til landet ditt nedenfor, så gir appen deg beskjed annenhver uke om nye studier om {0} som rekrutterer i nærheten av deg. Landet ditt blir på denne telefonen.",
+  "Varsler om studier er dempet. Slå dem på igjen nedenfor eller i Innstillinger.",
+  "Uten passordet eller gjenopprettingskoden kan ingen åpne denne journalen, heller ikke utviklerne av appen. Du kan slette alt på denne telefonen og begynne på nytt. Hvis du har eksportert en sikkerhetskopi, kan du gjenopprette den etterpå fra Data.",
+  "Sendt. De kan åpne den fra Du og deretter Åpne en delt journal.",
+  "Trykk på Du nederst på skjermen for å oppdatere navn, fødselsdato, genvariant eller sykdommen denne journalen følger.",
+  "Ingenting ble lagt til denne gangen. Du kan skrive inn resultater under Legg til, eller hente inn når som helst fra Data, Importer resultater."
 ]

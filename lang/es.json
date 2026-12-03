@@ -3441,5 +3441,19 @@
   "centímetros",
   "libras",
   "kilogramos",
-  "Este número no es posible para esta prueba (los valores posibles van aproximadamente de {0} a {1}). Probablemente sea un error al escribirlo, al leerlo o de unidad. Puede que el número esté en {2}."
+  "Este número no es posible para esta prueba (los valores posibles van aproximadamente de {0} a {1}). Probablemente sea un error al escribirlo, al leerlo o de unidad. Puede que el número esté en {2}.",
+  "Datos",
+  "Volver a Usted",
+  "Abrir el diario",
+  "Escriba cómo se siente, o guarde imágenes, poemas y letras de canciones. Se queda en este teléfono.",
+  "Las alertas de ensayos están activadas",
+  "Las alertas de ensayos están desactivadas",
+  "Indique su país y ciudad para las alertas en la pestaña Aprender.",
+  "En la pestaña Usted, abra el diario para escribir cómo se siente, guardar fotos de sus obras de arte o escribir poemas y letras de canciones. Cada entrada lleva fecha y hora, y se queda en este teléfono. También puede abrirlo con el botón Pensamientos, Diario, Imaginación en su página de Tendencias. Usted es más que su enfermedad.",
+  "Agregue su país abajo y, cada dos semanas, la app le avisará de nuevos ensayos de {0} que estén reclutando cerca de usted. Su país se queda en este teléfono.",
+  "Las alertas de ensayos están silenciadas. Vuelva a activarlas abajo o en Configuración.",
+  "Sin su contraseña o su código de recuperación, nadie puede abrir este registro, ni siquiera los desarrolladores de la aplicación. Puede borrar todo lo que hay en este teléfono y empezar de nuevo. Si exportó un archivo de copia de seguridad, puede restaurarlo después desde Datos.",
+  "Enviado. Pueden abrirlo desde Usted y luego Abrir un registro compartido.",
+  "Toque Usted en la parte inferior de la pantalla para actualizar su nombre, fecha de nacimiento, variante genética o la enfermedad que sigue este registro.",
+  "Esta vez no se agregaron registros. Puede escribir resultados en Agregar o traer registros cuando quiera desde Datos, Importar resultados."
 ]

@@ -3441,5 +3441,19 @@
   "centimeters",
   "pounds",
   "kilograms",
-  "This number isn't possible for this test (possible values are about {0} to {1}). It's probably a typing, reading or unit mistake. The number may be in {2}."
+  "This number isn't possible for this test (possible values are about {0} to {1}). It's probably a typing, reading or unit mistake. The number may be in {2}.",
+  "Data",
+  "Back to You",
+  "Open the journal",
+  "Write how you're feeling, or save pictures, poems and song lyrics. It stays on this phone.",
+  "Trial alerts are on",
+  "Trial alerts are off",
+  "Set your country and city for alerts on the Learn tab.",
+  "On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Thoughts, Journal, Imagination button on your Trends page. You are more than your disease.",
+  "Add your country below and every two weeks the app will let you know about new {0} trials that are enrolling near you. Your country stays on this phone.",
+  "Trial alerts are silenced. Turn them back on below, or in Settings.",
+  "Without your password or recovery code, nobody can open this record, including the app's developers. You can erase everything on this phone and start again. If you exported a backup file, you can restore it afterwards from Data.",
+  "Sent. They can open it from You, then Open a shared record.",
+  "Tap You at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
+  "No records were added this time. You can type results under Add, or bring in records any time from Data, Import records."
 ]
