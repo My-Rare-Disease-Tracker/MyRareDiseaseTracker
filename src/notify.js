@@ -2,8 +2,8 @@
 // How often each one may appear is chosen in Settings and kept on this phone (no health information in it).
 // Pure functions with no app state, so they can be tested on their own (see test/notify.test.mjs).
 
-export const NOTIFY_KEY = "mrdt-notify"; // { nudge, trials, pubs }: "off" or one of FREQS
-export const NUDGE_STATE_KEY = "mrdt-nudge"; // { lastLog, lastShown, asked } in milliseconds
+export const NOTIFY_KEY = "fabry-tracker-notify"; // { nudge, trials, pubs }: "off" or one of FREQS
+export const NUDGE_STATE_KEY = "fabry-tracker-nudge"; // { lastLog, lastShown, asked } in milliseconds
 export const FREQS = [
   { id: "week", days: 7, label: "Once a week at most" },
   { id: "month", days: 30, label: "Once a month at most" },
