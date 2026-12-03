@@ -314,3 +314,12 @@ export async function portalKeyRemove(tag) {
   if (!IOS_APP || !tag) return;
   try { await prefsLike("PortalKey", "remove", { tag }); } catch (e) { /* already gone */ }
 }
+
+// ----- Phone notifications for the "How are you doing?" nudge (iPhone app) -----
+// The nudge is a local notification: the iPhone itself shows it at the time the app asked for. Nothing is sent
+// to or from a server. status and request resolve { granted, asked }.
+export const NUDGE_NATIVE = IOS_APP;
+export const nudgeStatus = () => prefsLike("Nudge", "status", {}).catch(() => ({ granted: false, asked: false }));
+export const nudgeRequest = () => prefsLike("Nudge", "request", {}).catch(() => ({ granted: false, asked: true }));
+// times: when to show it (milliseconds). Replaces any nudges already waiting; an empty list just clears them.
+export const nudgeSchedule = (title, body, times) => prefsLike("Nudge", "schedule", { title, body, times: JSON.stringify(times) }).catch(() => {});

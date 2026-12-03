@@ -8,13 +8,14 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove } from "./native.js";
+import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { LAB_MAP } from "./labRules.js";
 import { findLabs } from "./labText.js";
 import { planImport, groupForSaving } from "./importPlan.js";
 import { checkValue, valuesOf, eventLogStart } from "./valueChecks.js";
+import { NOTIFY_KEY, NUDGE_STATE_KEY, FREQS, cleanNotify, freqDays, nudgeDue, nudgeTimes } from "./notify.js";
 import { readPdf, fileFingerprint } from "./pdfText.js";
 import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
@@ -1863,6 +1864,18 @@ function articleType(pubtypes) {
   if (/case reports/.test(t)) return "Case report";
   return "Study";
 }
+
+// For new publication alerts: the PubMed ids of the newest articles on the condition. Only the condition is sent.
+async function fetchPubIds(cond) {
+  const search = await (await getWithTimeout(
+    `${EUTILS}/esearch.fcgi?db=pubmed&tool=fabry-tracker&retmode=json&retmax=40&sort=pub_date&datetype=pdat&reldate=183&term=${encodeURIComponent(cond.pubmed)}`
+  )).json();
+  return ((search.esearchresult || {}).idlist || []).filter((id) => /^\d+$/.test(id));
+}
+const readNotify = () => { try { return cleanNotify(JSON.parse(window.localStorage.getItem(NOTIFY_KEY) || "null")); } catch (e) { return cleanNotify(null); } };
+const readNudgeState = () => {
+  try { const v = JSON.parse(window.localStorage.getItem(NUDGE_STATE_KEY) || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
+};
 
 // Newest articles on the condition from PubMed (NCBI E-utilities). Free, no key, no personal data sent.
 async function searchResearch(cond, topicId) {
@@ -5623,7 +5636,7 @@ function MoodSlider({ hint }) {
   );
 }
 
-function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
+function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
   const closeRef = useRef(null);
   const [bio, setBio] = useState({ can: false, on: bioEnabled(), busy: false, msg: "", err: false, why: "" });
   useEffect(() => {
@@ -5715,14 +5728,30 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, th
             </div>
           )}
         </section>
-        <fieldset className="mb-5" data-settings-trial-alerts>
-          <legend className="text-base font-bold mb-1">Clinical Trial Proximity Alerts</legend>
-          <label className="flex items-center gap-3" style={{ minHeight: 44 }}>
-            <input type="checkbox" role="switch" checked={!alertsOff} onChange={onToggleAlerts}
-              style={{ width: "1.4rem", height: "1.4rem", flexShrink: 0, accentColor: "var(--accent)" }} />
-            <span className="text-base">{alertsOff ? "Trial alerts are off" : "Trial alerts are on"}</span>
-          </label>
-          <p className="text-sm" style={{ color: C.muted }}>Set your country and city for alerts on the Learn tab.</p>
+        <fieldset className="mb-5" data-settings-notifications>
+          <legend className="text-base font-bold mb-1">Notifications</legend>
+          <p className="text-sm mb-3" style={{ color: C.muted }}>
+            Choose how often each kind may appear, or silence it. The nudge asks "How are you doing?" when nothing has been logged for 30 days.
+          </p>
+          {[["nudge", "Nudge: How are you doing?"], ["trials", "Clinical Trial Proximity Alerts"], ["pubs", "New publication alerts"]].map(([id, label]) => (
+            <Field key={id} label={label}>
+              <select className={inputCls} style={inputStyle} data-notify={id}
+                value={id === "trials" && alertsOff ? "off" : notify[id]}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (id === "trials" && (v === "off") !== Boolean(alertsOff)) onToggleAlerts();
+                  if (v !== "off" || id !== "trials") onNotify({ [id]: v });
+                }}>
+                <option value="off">Silenced</option>
+                {FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </select>
+            </Field>
+          ))}
+          <p className="text-sm" style={{ color: C.muted }}>
+            {NUDGE_NATIVE
+              ? "The nudge can appear as a notification on this iPhone. Trial and publication alerts appear when you open the app. Set your country and city for trial alerts on the Learn tab."
+              : "These appear when you open the app. Set your country and city for trial alerts on the Learn tab."}
+          </p>
         </fieldset>
         <LanguagePicker />
         <fieldset>
@@ -6247,6 +6276,7 @@ function recordFile(data, person, { shared = false } = {}) {
   if (shared) {
     delete rest.journal;
     delete rest.trialAlerts;
+    delete rest.pubAlerts;
     // Private ratings (like anxiety) stay on this phone.
     rest.entries = (rest.entries || []).map((e) => {
       const { anxiety: _ax, ...keep } = e;
@@ -8217,7 +8247,7 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
         <h3 className="text-base font-bold mb-1">Trial alerts</h3>
         <p className="text-sm mb-3" style={{ color: C.muted }}>
-          {`Add your country below and every two weeks the app will let you know about new ${cond.short} trials that are enrolling near you. Your country stays on this phone.`}
+          {`Add your country below and the app will regularly let you know about new ${cond.short} trials that are enrolling near you. Your country stays on this phone.`}
         </p>
         <Button onClick={onSetUp}>Set up trial alerts</Button>
       </section>
@@ -8237,7 +8267,7 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       ) : (
         <p className="text-sm mb-2" style={{ color: C.muted }}>
           {cond.name} trials that are enrolling now, with the site closest to {placeName}.
-          {w.lastCheck ? ` Checked ${fmtDate(Date.parse(w.lastCheck))}; the app checks again every two weeks.` : ""}
+          {w.lastCheck ? ` Checked ${fmtDate(Date.parse(w.lastCheck))}.` : ""}
         </p>
       )}
       {checking && <p className="text-sm mb-2" style={{ color: C.muted }}>Checking ClinicalTrials.gov…</p>}
@@ -8284,8 +8314,8 @@ function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
       <h2 className="text-base font-bold mb-1">Clinical Trial Proximity Alerts</h2>
       <p className="text-sm mb-2" style={{ color: C.muted }}>
         {isSelf
-          ? "Every two weeks the app looks for new trials of your condition that are enrolling, and tells you about the ones with a site in your country, with the closest site and how to contact it."
-          : "Every two weeks the app looks for new trials of this person's condition that are enrolling, and tells you about the ones with a site in their country, with the closest site and how to contact it."}
+          ? "The app regularly looks for new trials of your condition that are enrolling, and tells you about the ones with a site in your country, with the closest site and how to contact it."
+          : "The app regularly looks for new trials of this person's condition that are enrolling, and tells you about the ones with a site in their country, with the closest site and how to contact it."}
       </p>
       <div className="p-3 mb-3 rounded-md text-sm" style={{ background: C.accentSoft }}>
         <p className="font-bold mb-1">Why we ask, and where it goes</p>
@@ -9884,7 +9914,79 @@ function FabryTracker() {
     }
   }, [onMainScreen, tourSeen, Boolean(imp), tourHold]);
 
-  // Clinical trial alerts: checked every two weeks for the open record, while the app is open.
+  // ----- Notification settings (kept on this phone; no health information) -----
+  const [notify, setNotify] = useState(readNotify);
+  const saveNotify = (patch) => setNotify((n) => {
+    const next = cleanNotify({ ...n, ...patch });
+    try { window.localStorage.setItem(NOTIFY_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
+    return next;
+  });
+  // The "How are you doing?" nudge: when something was last logged, and when the nudge was last shown.
+  const [nudge, setNudge] = useState(readNudgeState);
+  const saveNudge = (patch) => setNudge((n) => {
+    const next = { ...n, ...patch };
+    try { window.localStorage.setItem(NUDGE_STATE_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
+    return next;
+  });
+  // Anything added or changed in results, symptoms, treatments or the journal counts as logging.
+  const logSeen = useRef(null);
+  useEffect(() => {
+    if (!onMainScreen) return;
+    const now = { id: activeId, a: data.entries, b: data.events, c: data.meds, d: data.journal };
+    const was = logSeen.current;
+    logSeen.current = now;
+    if (was && was.id === now.id && (was.a !== now.a || was.b !== now.b || was.c !== now.c || was.d !== now.d)) { saveNudge({ lastLog: Date.now() }); return; }
+    if (!nudge.lastLog) {
+      // First time: start from the newest thing already in the record, or from today.
+      const times = [...data.entries, ...(data.events || []), ...data.meds].map((x) => madeAt(x.id)).filter(Boolean);
+      (data.journal || []).forEach((j) => { const t = Date.parse(j.at); if (isFinite(t)) times.push(t); });
+      saveNudge({ lastLog: times.length ? Math.max(...times) : Date.now() });
+    }
+  }, [onMainScreen, activeId, data.entries, data.events, data.meds, data.journal]);
+  const nudgeShowing = onMainScreen && !tourOn && nudgeDue(notify.nudge, nudge);
+  const nudgeDone = () => saveNudge({ lastShown: Date.now() });
+  // iPhone: the phone shows the nudge itself at the right time, even when the app is closed. Opening the app
+  // from it lands on the Add tab.
+  const nudgeOpened = useRef(false);
+  useEffect(() => {
+    if (!NUDGE_NATIVE || !onMainScreen || tourOn || !nudge.lastLog) return;
+    if (nudgeShowing && !nudgeOpened.current) { nudgeOpened.current = true; setTab("add"); }
+    let gone = false;
+    (async () => {
+      let st = await nudgeStatus();
+      if (!st.granted && !st.asked && notify.nudge !== "off") st = await nudgeRequest();
+      if (gone || !st.granted) return;
+      nudgeSchedule(tr("How are you doing?"), tr("It's been a while since you logged anything. Tap to add how you're feeling or a new result."),
+        nudgeTimes(notify.nudge, nudge));
+    })();
+    return () => { gone = true; };
+  }, [onMainScreen, tourOn, notify.nudge, nudge.lastLog, nudge.lastShown, currentLang()]);
+
+  // New publication alerts: now and then the app looks at the newest PubMed articles on the condition and says
+  // when there are ones it hasn't seen. The first look only notes what is already there.
+  const pubs = data.pubAlerts && data.pubAlerts.cond === cond.id ? data.pubAlerts : null;
+  const pubUnread = notify.pubs !== "off" && pubs ? pubs.unread || [] : [];
+  const pubAttempt = useRef("");
+  useEffect(() => {
+    if (!onMainScreen || notify.pubs === "off" || !cond.pubmed) return;
+    if (pubs && pubs.lastCheck && !alertDue(pubs, freqDays(notify.pubs))) return;
+    const key = `${activeId}|${cond.id}|${today()}`;
+    if (pubAttempt.current === key) return;
+    pubAttempt.current = key;
+    const id = activeId, c = cond;
+    fetchPubIds(c).then((ids) => setRecords((rs) => {
+      const d = rs[id];
+      if (!d || condOf(d).id !== c.id) return rs;
+      const prev = d.pubAlerts && d.pubAlerts.cond === c.id ? d.pubAlerts : null;
+      const seen = new Set(prev ? prev.seen : ids);
+      const fresh = ids.filter((x) => !seen.has(x));
+      return { ...rs, [id]: { ...d, pubAlerts: { cond: c.id, lastCheck: new Date().toISOString(),
+        seen: [...new Set([...(prev ? prev.seen : []), ...ids])].slice(-500),
+        unread: [...new Set([...((prev && prev.unread) || []), ...fresh])].slice(-40) } } };
+    })).catch(() => { /* PubMed couldn't be reached: the app tries again the next day it is opened */ });
+  }, [onMainScreen, activeId, cond.id, notify.pubs, pubs && pubs.lastCheck]);
+
+  // Clinical trial alerts: checked as often as Settings says for the open record, while the app is open.
   const where = {
     country: data.profile.country || "", city: (data.profile.city || "").trim(), area: (data.profile.area || "").trim(),
     near: data.profile.near || null,
@@ -9929,19 +10031,22 @@ function FabryTracker() {
   };
   useEffect(() => {
     if (!onMainScreen || !where.country || alertsOff || alertChecking) return;
-    const due = !watch || alertDue(watch) || watch.whereKey !== whereKey;
+    const due = !watch || alertDue(watch, freqDays(notify.trials) || ALERT_EVERY_DAYS) || watch.whereKey !== whereKey;
     if (!due) return;
     const key = `${activeId}|${whereKey}|${today()}`;
     if (alertAttempt.current === key) return;
     // A short wait, so typing a city doesn't start a search for every letter.
     const h = setTimeout(() => { alertAttempt.current = key; checkTrialAlerts(); }, 1500);
     return () => clearTimeout(h);
-  }, [onMainScreen, activeId, whereKey, alertsOff, watch && watch.lastCheck]);
+  }, [onMainScreen, activeId, whereKey, alertsOff, watch && watch.lastCheck, notify.trials]);
   // New trials stay marked "new" while the Learn tab is open, and count as seen once the person leaves it.
   const lastTab = useRef(tab);
   useEffect(() => {
     if (lastTab.current === "news" && tab !== "news" && alertUnread.length) {
       setData((d) => (d.trialAlerts ? { ...d, trialAlerts: { ...d.trialAlerts, unread: [] } } : d));
+    }
+    if (lastTab.current === "news" && tab !== "news" && pubUnread.length) {
+      setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts, unread: [] } } : d));
     }
     lastTab.current = tab;
   }, [tab]);
@@ -10554,6 +10659,18 @@ function FabryTracker() {
 
         <div key={`${tab}-${dropId}`} className={dropping ? "" : "fx-fade"}>
 
+        {nudgeShowing && (tab === "trends" || tab === "add") && (
+          <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="nudge-title" data-nudge
+            style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
+            <h2 id="nudge-title" className="text-lg font-bold mb-1">How are you doing?</h2>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>It's been a while since you logged anything. Add how you're feeling or a new result when you're ready.</p>
+            <div className="flex flex-wrap gap-2">
+              {tab !== "add" && <Button onClick={() => { nudgeDone(); setTab("add"); }}>Log something</Button>}
+              <Button kind="secondary" onClick={nudgeDone}>{tab === "add" ? "Close" : "Not now"}</Button>
+            </div>
+            <p className="text-xs mt-2" style={{ color: C.muted }}>You can change or silence nudges in Settings.</p>
+          </section>
+        )}
         {tab === "trends" && (
           <div ref={trendsRef} className={dropping ? "fx-cascade" : ""}>
             {backupNudge.show && !tourOn && (
@@ -10584,6 +10701,18 @@ function FabryTracker() {
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => setImp({ first: false, stage: "review", batch: portalNew[activeId], files: {} })}>Check them</Button>
                   <Button kind="secondary" onClick={() => setPortalNew((pn) => { const x = { ...pn }; delete x[activeId]; return x; })}>Not now</Button>
+                </div>
+              </section>
+            )}
+            {pubUnread.length > 0 && !tourOn && (
+              <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="new-pubs" data-new-pubs
+                style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
+                <h2 id="new-pubs" className="text-base font-bold mb-1">
+                  {pubUnread.length === 1 ? `A new article about ${cond.short} was published` : `New articles about ${cond.short} were published: ${pubUnread.length}`}
+                </h2>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <Button onClick={() => goTo("news", "recent-research")}>See the research</Button>
+                  <Button kind="secondary" onClick={() => setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts, unread: [] } } : d))}>Not now</Button>
                 </div>
               </section>
             )}
@@ -11351,7 +11480,7 @@ function FabryTracker() {
               );
             })()}
 
-            <div data-tour="learn-research" className="mt-6">
+            <div data-tour="learn-research" id="recent-research" className="mt-6" style={{ scrollMarginTop: 72 }}>
               <h2 className="text-lg font-bold mb-2">Recent research</h2>
               <p className="text-base mb-1">The newest {cond.name} articles published in the last six months, from PubMed.</p>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
@@ -11761,10 +11890,10 @@ function FabryTracker() {
         <div className="max-w-2xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([id, label]) => {
             const on = tab === id || (id === "profile" && tab === "journal");
-            const dot = id === "news" && alertUnread.length > 0 && !on;
+            const dot = id === "news" && (alertUnread.length > 0 || pubUnread.length > 0) && !on;
             return (
               <button key={id} data-tour={`tab-${id}`} onClick={() => setTab(id)} aria-current={on ? "page" : undefined}
-                aria-label={dot ? `${label}, new clinical trials` : undefined}
+                aria-label={dot ? (alertUnread.length > 0 ? `${label}, new clinical trials` : `${label}, new research`) : undefined}
                 className="fx-press flex flex-col items-center justify-center gap-0.5 text-xs font-bold focus:outline-none focus:ring-2"
                 style={{ height: 60, color: on ? C.accent : C.muted, minWidth: 0 }}>
                 <span className="relative flex items-center justify-center rounded-full"
@@ -11780,7 +11909,7 @@ function FabryTracker() {
       </nav>
 
       {showSettings && <SettingsDialog viewing={family ? activePerson : null} onSwitchPerson={() => { setShowSettings(false); setShowPeople(true); }}
-        alertsOff={alertsOff} onToggleAlerts={toggleAlerts} theme={theme} onTheme={chooseTheme} region={region} onRegion={chooseRegion}
+        alertsOff={alertsOff} onToggleAlerts={toggleAlerts} notify={notify} onNotify={saveNotify} theme={theme} onTheme={chooseTheme} region={region} onRegion={chooseRegion}
         onTour={() => { setShowSettings(false); setTab("trends"); setTourOn(true); }}
         onTerms={() => { setShowSettings(false); setShowTerms(true); }}
         onContact={() => { setShowSettings(false); setShowContact(true); }}
