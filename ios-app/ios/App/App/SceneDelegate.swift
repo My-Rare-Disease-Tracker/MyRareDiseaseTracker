@@ -5,6 +5,7 @@ import HealthKit
 import Security
 import WatchConnectivity
 import AuthenticationServices
+import UserNotifications
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -35,6 +36,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PortalSignInPlugin())
         bridge?.registerPluginInstance(NativeHttpPlugin())
         bridge?.registerPluginInstance(PortalKeyPlugin())
+        bridge?.registerPluginInstance(NudgePlugin())
         WatchLink.shared.start()
     }
 }
@@ -653,5 +655,62 @@ public class PortalKeyPlugin: CAPPlugin, CAPBridgedPlugin {
         let query: [String: Any] = [kSecClass as String: kSecClassKey, kSecAttrApplicationTag as String: tagData(name)]
         SecItemDelete(query as CFDictionary)
         call.resolve()
+    }
+}
+
+
+// The "How are you doing?" nudge, used by src/App.jsx through src/native.js.
+// These are local notifications: the iPhone shows them itself at the times the app asked for. Nothing is sent to or
+// from a server, and the notification holds no health information. Tapping one opens the app.
+@objc(NudgePlugin)
+public class NudgePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NudgePlugin"
+    public let jsName = "Nudge"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
+    ]
+    private let prefix = "mrdt-nudge-"
+
+    @objc func status(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let granted = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+            call.resolve(["granted": granted, "asked": settings.authorizationStatus != .notDetermined])
+        }
+    }
+
+    @objc func request(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            call.resolve(["granted": granted, "asked": true])
+        }
+    }
+
+    // Replaces the nudges that are waiting with new ones at the given times (milliseconds since 1970, as a JSON list).
+    @objc func schedule(_ call: CAPPluginCall) {
+        let title = call.getString("title") ?? ""
+        let body = call.getString("body") ?? ""
+        var times: [Double] = []
+        if let json = call.getString("times"), let data = json.data(using: .utf8),
+           let list = try? JSONSerialization.jsonObject(with: data) as? [NSNumber] {
+            times = list.map { $0.doubleValue }
+        }
+        let center = UNUserNotificationCenter.current()
+        let prefix = self.prefix
+        center.getPendingNotificationRequests { waiting in
+            center.removePendingNotificationRequests(withIdentifiers: waiting.map { $0.identifier }.filter { $0.hasPrefix(prefix) })
+            let now = Date().timeIntervalSince1970
+            for (i, ms) in times.prefix(8).enumerated() {
+                let wait = ms / 1000 - now
+                if wait < 60 || title.isEmpty { continue }
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                content.sound = .default
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
+                center.add(UNNotificationRequest(identifier: "\(prefix)\(i)", content: content, trigger: trigger))
+            }
+            call.resolve()
+        }
     }
 }

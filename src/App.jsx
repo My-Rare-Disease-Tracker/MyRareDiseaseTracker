@@ -8,13 +8,14 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove } from "./native.js";
+import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { LAB_MAP } from "./labRules.js";
 import { findLabs } from "./labText.js";
 import { planImport, groupForSaving } from "./importPlan.js";
 import { checkValue, valuesOf, eventLogStart } from "./valueChecks.js";
+import { NOTIFY_KEY, NUDGE_STATE_KEY, FREQS, cleanNotify, freqDays, nudgeDue, nudgeTimes } from "./notify.js";
 import { readPdf, fileFingerprint } from "./pdfText.js";
 import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
@@ -1864,6 +1865,18 @@ function articleType(pubtypes) {
   return "Study";
 }
 
+// For new publication alerts: the PubMed ids of the newest articles on the condition. Only the condition is sent.
+async function fetchPubIds(cond) {
+  const search = await (await getWithTimeout(
+    `${EUTILS}/esearch.fcgi?db=pubmed&tool=fabry-tracker&retmode=json&retmax=40&sort=pub_date&datetype=pdat&reldate=183&term=${encodeURIComponent(cond.pubmed)}`
+  )).json();
+  return ((search.esearchresult || {}).idlist || []).filter((id) => /^\d+$/.test(id));
+}
+const readNotify = () => { try { return cleanNotify(JSON.parse(window.localStorage.getItem(NOTIFY_KEY) || "null")); } catch (e) { return cleanNotify(null); } };
+const readNudgeState = () => {
+  try { const v = JSON.parse(window.localStorage.getItem(NUDGE_STATE_KEY) || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
+};
+
 // Newest articles on the condition from PubMed (NCBI E-utilities). Free, no key, no personal data sent.
 async function searchResearch(cond, topicId) {
   const topics = newsTopics(cond);
@@ -2046,6 +2059,19 @@ function TrialCard({ t }) {
 
 const UMOL_PER_MGDL = 88.4;
 const ageAt = (birth, date) => (toT(date) - toT(birth)) / (365.25 * 864e5);
+
+// ----- Age limits (from legal review) -----
+// The account holder must be 16 or older, and 18 or older to add a family member. The app is not intended for
+// patients under 13, so a new record can't be made for one. Records already on the phone are never removed.
+const MIN_USER_AGE = 16;
+const MIN_FAMILY_ADULT_AGE = 18;
+const MIN_PATIENT_AGE = 13;
+// Whole years of age today, by the calendar (exact on birthdays). null when the birth date is missing or not a date.
+const yearsOld = (birth, on = today()) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || "") || birth > on) return null;
+  return Number(on.slice(0, 4)) - Number(birth.slice(0, 4)) - (on.slice(5) < birth.slice(5) ? 1 : 0);
+};
+const isUnder = (birth, limit) => { const y = yearsOld(birth); return y !== null && y < limit; };
 
 // CKD-EPI 2021 (race-free) for 18 and older; bedside Schwartz (2009) for under 18.
 function calcEGFR(entry, profile) {
@@ -2973,6 +2999,7 @@ const TAB_ICONS = {
   news: <><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z" /><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z" /></>,
   journal: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  data: <><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" /><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></>,
 };
 
 function TabIcon({ id }) {
@@ -3132,6 +3159,7 @@ function TermsSummary() {
 // Shown before anything else until the current version of the terms is accepted.
 function TermsGate({ updated, onAccept }) {
   const [agreed, setAgreed] = useState(false);
+  const [oldEnough, setOldEnough] = useState(false);
   return (
     <div style={{ background: C.bg, color: C.ink, minHeight: "100vh", fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
       paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}>
@@ -3160,7 +3188,12 @@ function TermsGate({ updated, onAccept }) {
             className="mt-1" style={{ width: 22, height: 22, flexShrink: 0, accentColor: "var(--accent)" }} />
           <span>I have read and agree to the terms of use. I understand that {APP_INFO.name} does not give medical advice.</span>
         </label>
-        <button onClick={onAccept} disabled={!agreed}
+        <label className="flex items-start gap-3 mb-4 text-base cursor-pointer" data-age-confirm>
+          <input type="checkbox" checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)}
+            className="mt-1" style={{ width: 22, height: 22, flexShrink: 0, accentColor: "var(--accent)" }} />
+          <span>{`I am ${MIN_USER_AGE} or older.`}</span>
+        </label>
+        <button onClick={onAccept} disabled={!agreed || !oldEnough}
           className="fx-press w-full py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
           style={{ background: C.accent, color: C.onAccent }}>
           Agree and continue
@@ -4356,7 +4389,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
                   {count("health") > 0 && <li>{`From Apple Health: ${count("health")}`}</li>}
                 </ul>
               ) : (
-                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Profile, Import records.</p>
+                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Data, Import records.</p>
               )}
               <p className="text-sm mb-5" style={{ color: C.muted }}>
                 You check every result before it is saved. Medicines are not imported: you add them yourself next, so the list is right.
@@ -4977,15 +5010,16 @@ const ALL_TOUR_STEPS = [
     body: "See the latest published articles about your condition, from PubMed. Choose a topic, like treatments, to narrow the list. Only the topic is searched; your health information stays on this phone.",
   },
   {
-    target: "tab-journal",
+    tab: "profile",
+    target: "you-journal",
     title: "Thoughts, Journal, Imagination",
-    body: "Tap Journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Thoughts, Journal, Imagination button on your Trends page. You are more than your disease.",
+    body: "On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Thoughts, Journal, Imagination button on your Trends page. You are more than your disease.",
   },
   {
     tab: "profile",
     target: "profile-details",
     title: "Your profile",
-    body: "Tap Profile at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
+    body: "Tap You at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
   },
   {
     tab: "profile",
@@ -5000,13 +5034,13 @@ const ALL_TOUR_STEPS = [
     body: "Send a password-locked copy of a record to someone you trust, so they can see it in the app on their own phone.",
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-backup",
     title: "Back up and export",
     body: "Your record is kept only on this phone, so save a locked backup now and then. You can also export a spreadsheet for your care team, or connect your MyChart to bring in lab results.",
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-export",
     fallback: "profile-backup",
     top: true,
@@ -5014,14 +5048,14 @@ const ALL_TOUR_STEPS = [
     body: "Tap Export charts (PDF) for a copy of your charts to print or bring to appointments. Tap Export spreadsheet (CSV) for a file of all your results, which is easiest to share with your care team. Neither file can be locked, so only send them to people you trust.",
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-ai",
     fallback: "profile-backup",
     title: "Using artificial intelligence (AI) with your results",
     body: `To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet for AI (CSV) and paste it in. It is made without a name, birth date or exact dates. Putting your results into an AI tool is your choice and your responsibility. ${APP_INFO.name} is not responsible for that decision, for what the tool does with your information or for any AI's answers. AI doesn't replace your doctor.`,
   },
   {
-    tab: "profile",
+    tab: "data",
     target: "profile-restore",
     fallback: "profile-backup",
     title: "Restore from a backup",
@@ -5602,7 +5636,7 @@ function MoodSlider({ hint }) {
   );
 }
 
-function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
+function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
   const closeRef = useRef(null);
   const [bio, setBio] = useState({ can: false, on: bioEnabled(), busy: false, msg: "", err: false, why: "" });
   useEffect(() => {
@@ -5657,6 +5691,18 @@ function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onC
             <Button kind="secondary" onClick={onPassword}>Change password</Button>
             <Button kind="secondary" onClick={onNewCode}>New recovery code</Button>
           </div>
+          {viewing && (
+            <div className="mt-3 pt-3" data-viewing-now style={{ borderTop: `1px solid ${C.line}` }}>
+              <p className="text-sm font-bold mb-2">Viewing now</p>
+              <button onClick={onSwitchPerson} aria-label={`Viewing ${whoseRecord(viewing)} record. Switch person`}
+                className="fx-press flex items-center gap-2 pl-1 pr-3 rounded-full focus:outline-none focus:ring-2"
+                style={{ height: 44, background: C.chip, color: C.ink, maxWidth: "100%" }}>
+                <Avatar person={viewing} size={32} />
+                <span className="text-base font-bold truncate">{personLabel(viewing)}</span>
+                <span aria-hidden="true" style={{ color: C.muted }}>▾</span>
+              </button>
+            </div>
+          )}
           {!bio.can && !bio.on && bioWhy && (
             <div className="mt-3 pt-3" data-bio style={{ borderTop: `1px solid ${C.line}` }}>
               <p className="text-sm" style={{ color: C.muted }}>
@@ -5682,6 +5728,31 @@ function SettingsDialog({ theme, onTheme, region, onRegion, onTour, onTerms, onC
             </div>
           )}
         </section>
+        <fieldset className="mb-5" data-settings-notifications>
+          <legend className="text-base font-bold mb-1">Notifications</legend>
+          <p className="text-sm mb-3" style={{ color: C.muted }}>
+            Choose how often each kind may appear, or silence it. The nudge asks "How are you doing?" when nothing has been logged for 30 days.
+          </p>
+          {[["nudge", "Nudge: How are you doing?"], ["trials", "Clinical Trial Proximity Alerts"], ["pubs", "New publication alerts"]].map(([id, label]) => (
+            <Field key={id} label={label}>
+              <select className={inputCls} style={inputStyle} data-notify={id}
+                value={id === "trials" && alertsOff ? "off" : notify[id]}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (id === "trials" && (v === "off") !== Boolean(alertsOff)) onToggleAlerts();
+                  if (v !== "off" || id !== "trials") onNotify({ [id]: v });
+                }}>
+                <option value="off">Silenced</option>
+                {FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </select>
+            </Field>
+          ))}
+          <p className="text-sm" style={{ color: C.muted }}>
+            {NUDGE_NATIVE
+              ? "The nudge can appear as a notification on this iPhone. Trial and publication alerts appear when you open the app. Set your country and city for trial alerts on the Learn tab."
+              : "These appear when you open the app. Set your country and city for trial alerts on the Learn tab."}
+          </p>
+        </fieldset>
         <LanguagePicker />
         <fieldset>
           <legend className="text-base font-bold mb-1">Appearance</legend>
@@ -6205,6 +6276,7 @@ function recordFile(data, person, { shared = false } = {}) {
   if (shared) {
     delete rest.journal;
     delete rest.trialAlerts;
+    delete rest.pubAlerts;
     // Private ratings (like anxiety) stay on this phone.
     rest.entries = (rest.entries || []).map((e) => {
       const { anxiety: _ax, ...keep } = e;
@@ -6287,7 +6359,7 @@ function Avatar({ person, size = 36 }) {
 }
 
 // ----- People on this phone -----
-function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutation, currentCondition, condNameOf }) {
+function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutation, currentCondition, condNameOf, ownerBirthDate }) {
   const [mode, setMode] = useState(null); // null, "new" or "shared"
   const blankForm = { myName: "", name: "", relation: "child", birthDate: "", sex: "", mutation: "", mutationTouched: false };
   const [form, setForm] = useState(blankForm);
@@ -6303,6 +6375,15 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
   const related = ["child", "parent", "sibling"].includes(form.relation) && formCond.id === currentCondition;
   const variant = form.mutationTouched ? form.mutation : (related ? currentMutation || "" : "");
   const futureBirth = form.birthDate && form.birthDate > today();
+  // Age limits: only an account holder of 18 or older can add someone, and not a person under 13.
+  const ownerAge = yearsOld(ownerBirthDate);
+  const mayAdd = ownerAge !== null && ownerAge >= MIN_FAMILY_ADULT_AGE;
+  const whyNot = ownerAge === null
+    ? `To add a family member, first add your own birth date in your profile. You must be ${MIN_FAMILY_ADULT_AGE} or older to add a family member.`
+    : `You must be ${MIN_FAMILY_ADULT_AGE} or older to add a family member.`;
+  const tooYoung = isUnder(form.birthDate, MIN_PATIENT_AGE);
+  const incomingTooYoung = Boolean(incoming && isUnder((incoming.profile || {}).birthDate, MIN_PATIENT_AGE));
+  const youngNote = `${APP_INFO.name} is not intended for patients under ${MIN_PATIENT_AGE}, so a record can't be added for this person.`;
   return (
     <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
       <h3 className="text-base font-bold mb-1">People on this phone</h3>
@@ -6350,12 +6431,13 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
 
       {mode === null && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setMode("new")}>Add a family member</Button>
+          <Button onClick={() => setMode("new")} disabled={!mayAdd}>Add a family member</Button>
           <Button kind="secondary" onClick={() => setMode("shared")}>Open a shared record</Button>
         </div>
       )}
+      {mode === null && !mayAdd && <p className="text-sm mt-2" data-age-limit style={{ color: C.muted }}>{whyNot}</p>}
 
-      {mode === "new" && (
+      {mode === "new" && mayAdd && (
         <div className="fx-fade p-3 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
           {needMyName && (
             <Field label="Your first name, so you can tell the records apart">
@@ -6386,6 +6468,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
           <BirthDateField label="Their date of birth" style={inputStyle} value={form.birthDate}
             onChange={(v) => setForm((f) => ({ ...f, birthDate: v }))} />
           {futureBirth && <p className="text-sm -mt-2 mb-3" style={{ color: C.error }}>Birth date can't be in the future.</p>}
+          {tooYoung && <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{youngNote}</p>}
           <div className="mb-3">
             <span className="block text-sm mb-1" style={{ color: C.muted }}>Their sex (used to calculate kidney function)</span>
             <div className="grid grid-cols-2 gap-2">
@@ -6412,7 +6495,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
             if you're their parent or guardian.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={!form.name.trim() || futureBirth} onClick={() => {
+            <Button disabled={!form.name.trim() || futureBirth || tooYoung} onClick={() => {
               onAdd({ myName: form.myName.trim(), name: form.name.trim(), relation: form.relation,
                 birthDate: form.birthDate, sex: form.sex, mutation: variant.trim(), condition: formCond.id,
                 infusions: formCond.infusionLog ? form.infusions || "" : "" });
@@ -6454,6 +6537,11 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
                     </Button>
                     <Button kind="secondary" onClick={close}>Cancel</Button>
                   </div>
+                </>
+              ) : !mayAdd || incomingTooYoung ? (
+                <>
+                  <p className="text-sm mb-3" role="alert" data-age-limit style={{ color: C.error }}>{!mayAdd ? whyNot : youngNote}</p>
+                  <Button kind="secondary" onClick={close}>Cancel</Button>
                 </>
               ) : (
                 <>
@@ -6643,7 +6731,7 @@ function ShareCard({ data, person }) {
   const share = async () => {
     try {
       await navigator.share({ files: [file], title: `${APP_INFO.name} record` });
-      setNote("Sent. They can open it from Profile, then Open a shared record.");
+      setNote("Sent. They can open it from You, then Open a shared record.");
     } catch (e) {
       if (e && e.name !== "AbortError") setNote("Sharing didn't work here. Use Download file and send it yourself.");
     }
@@ -7987,7 +8075,7 @@ function ForgotPassword({ account, onDone, onBack }) {
         <p className="text-sm mb-2" style={{ color: C.muted }}>
           {hasCode ? "Lost your recovery code too? " : ""}Without your password or recovery code, nobody can open this record,
           including the app's developers. You can erase everything on this phone and start again. If you exported a backup
-          file, you can restore it afterwards from Profile.
+          file, you can restore it afterwards from Data.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button kind="secondary" onClick={onBack}>Back to log in</Button>
@@ -8159,7 +8247,7 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
         <h3 className="text-base font-bold mb-1">Trial alerts</h3>
         <p className="text-sm mb-3" style={{ color: C.muted }}>
-          {`Add your country in Profile and every two weeks the app will let you know about new ${cond.short} trials that are enrolling near you. Your country stays on this phone.`}
+          {`Add your country below and the app will regularly let you know about new ${cond.short} trials that are enrolling near you. Your country stays on this phone.`}
         </p>
         <Button onClick={onSetUp}>Set up trial alerts</Button>
       </section>
@@ -8175,11 +8263,11 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       style={{ background: C.surface, border: `2px solid ${C.accent}` }}>
       <h3 id="trial-alerts" className="text-base font-bold mb-1">Trials enrolling near you</h3>
       {w.off ? (
-        <p className="text-sm mb-3" style={{ color: C.muted }}>Trial alerts are silenced. Turn them back on in Profile.</p>
+        <p className="text-sm mb-3" style={{ color: C.muted }}>Trial alerts are silenced. Turn them back on below, or in Settings.</p>
       ) : (
         <p className="text-sm mb-2" style={{ color: C.muted }}>
           {cond.name} trials that are enrolling now, with the site closest to {placeName}.
-          {w.lastCheck ? ` Checked ${fmtDate(Date.parse(w.lastCheck))}; the app checks again every two weeks.` : ""}
+          {w.lastCheck ? ` Checked ${fmtDate(Date.parse(w.lastCheck))}.` : ""}
         </p>
       )}
       {checking && <p className="text-sm mb-2" style={{ color: C.muted }}>Checking ClinicalTrials.gov…</p>}
@@ -8226,8 +8314,8 @@ function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
       <h2 className="text-base font-bold mb-1">Clinical Trial Proximity Alerts</h2>
       <p className="text-sm mb-2" style={{ color: C.muted }}>
         {isSelf
-          ? "Every two weeks the app looks for new trials of your condition that are enrolling, and tells you about the ones with a site in your country, with the closest site and how to contact it."
-          : "Every two weeks the app looks for new trials of this person's condition that are enrolling, and tells you about the ones with a site in their country, with the closest site and how to contact it."}
+          ? "The app regularly looks for new trials of your condition that are enrolling, and tells you about the ones with a site in your country, with the closest site and how to contact it."
+          : "The app regularly looks for new trials of this person's condition that are enrolling, and tells you about the ones with a site in their country, with the closest site and how to contact it."}
       </p>
       <div className="p-3 mb-3 rounded-md text-sm" style={{ background: C.accentSoft }}>
         <p className="font-bold mb-1">Why we ask, and where it goes</p>
@@ -9826,7 +9914,79 @@ function FabryTracker() {
     }
   }, [onMainScreen, tourSeen, Boolean(imp), tourHold]);
 
-  // Clinical trial alerts: checked every two weeks for the open record, while the app is open.
+  // ----- Notification settings (kept on this phone; no health information) -----
+  const [notify, setNotify] = useState(readNotify);
+  const saveNotify = (patch) => setNotify((n) => {
+    const next = cleanNotify({ ...n, ...patch });
+    try { window.localStorage.setItem(NOTIFY_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
+    return next;
+  });
+  // The "How are you doing?" nudge: when something was last logged, and when the nudge was last shown.
+  const [nudge, setNudge] = useState(readNudgeState);
+  const saveNudge = (patch) => setNudge((n) => {
+    const next = { ...n, ...patch };
+    try { window.localStorage.setItem(NUDGE_STATE_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
+    return next;
+  });
+  // Anything added or changed in results, symptoms, treatments or the journal counts as logging.
+  const logSeen = useRef(null);
+  useEffect(() => {
+    if (!onMainScreen) return;
+    const now = { id: activeId, a: data.entries, b: data.events, c: data.meds, d: data.journal };
+    const was = logSeen.current;
+    logSeen.current = now;
+    if (was && was.id === now.id && (was.a !== now.a || was.b !== now.b || was.c !== now.c || was.d !== now.d)) { saveNudge({ lastLog: Date.now() }); return; }
+    if (!nudge.lastLog) {
+      // First time: start from the newest thing already in the record, or from today.
+      const times = [...data.entries, ...(data.events || []), ...data.meds].map((x) => madeAt(x.id)).filter(Boolean);
+      (data.journal || []).forEach((j) => { const t = Date.parse(j.at); if (isFinite(t)) times.push(t); });
+      saveNudge({ lastLog: times.length ? Math.max(...times) : Date.now() });
+    }
+  }, [onMainScreen, activeId, data.entries, data.events, data.meds, data.journal]);
+  const nudgeShowing = onMainScreen && !tourOn && nudgeDue(notify.nudge, nudge);
+  const nudgeDone = () => saveNudge({ lastShown: Date.now() });
+  // iPhone: the phone shows the nudge itself at the right time, even when the app is closed. Opening the app
+  // from it lands on the Add tab.
+  const nudgeOpened = useRef(false);
+  useEffect(() => {
+    if (!NUDGE_NATIVE || !onMainScreen || tourOn || !nudge.lastLog) return;
+    if (nudgeShowing && !nudgeOpened.current) { nudgeOpened.current = true; setTab("add"); }
+    let gone = false;
+    (async () => {
+      let st = await nudgeStatus();
+      if (!st.granted && !st.asked && notify.nudge !== "off") st = await nudgeRequest();
+      if (gone || !st.granted) return;
+      nudgeSchedule(tr("How are you doing?"), tr("It's been a while since you logged anything. Tap to add how you're feeling or a new result."),
+        nudgeTimes(notify.nudge, nudge));
+    })();
+    return () => { gone = true; };
+  }, [onMainScreen, tourOn, notify.nudge, nudge.lastLog, nudge.lastShown, currentLang()]);
+
+  // New publication alerts: now and then the app looks at the newest PubMed articles on the condition and says
+  // when there are ones it hasn't seen. The first look only notes what is already there.
+  const pubs = data.pubAlerts && data.pubAlerts.cond === cond.id ? data.pubAlerts : null;
+  const pubUnread = notify.pubs !== "off" && pubs ? pubs.unread || [] : [];
+  const pubAttempt = useRef("");
+  useEffect(() => {
+    if (!onMainScreen || notify.pubs === "off" || !cond.pubmed) return;
+    if (pubs && pubs.lastCheck && !alertDue(pubs, freqDays(notify.pubs))) return;
+    const key = `${activeId}|${cond.id}|${today()}`;
+    if (pubAttempt.current === key) return;
+    pubAttempt.current = key;
+    const id = activeId, c = cond;
+    fetchPubIds(c).then((ids) => setRecords((rs) => {
+      const d = rs[id];
+      if (!d || condOf(d).id !== c.id) return rs;
+      const prev = d.pubAlerts && d.pubAlerts.cond === c.id ? d.pubAlerts : null;
+      const seen = new Set(prev ? prev.seen : ids);
+      const fresh = ids.filter((x) => !seen.has(x));
+      return { ...rs, [id]: { ...d, pubAlerts: { cond: c.id, lastCheck: new Date().toISOString(),
+        seen: [...new Set([...(prev ? prev.seen : []), ...ids])].slice(-500),
+        unread: [...new Set([...((prev && prev.unread) || []), ...fresh])].slice(-40) } } };
+    })).catch(() => { /* PubMed couldn't be reached: the app tries again the next day it is opened */ });
+  }, [onMainScreen, activeId, cond.id, notify.pubs, pubs && pubs.lastCheck]);
+
+  // Clinical trial alerts: checked as often as Settings says for the open record, while the app is open.
   const where = {
     country: data.profile.country || "", city: (data.profile.city || "").trim(), area: (data.profile.area || "").trim(),
     near: data.profile.near || null,
@@ -9871,19 +10031,22 @@ function FabryTracker() {
   };
   useEffect(() => {
     if (!onMainScreen || !where.country || alertsOff || alertChecking) return;
-    const due = !watch || alertDue(watch) || watch.whereKey !== whereKey;
+    const due = !watch || alertDue(watch, freqDays(notify.trials) || ALERT_EVERY_DAYS) || watch.whereKey !== whereKey;
     if (!due) return;
     const key = `${activeId}|${whereKey}|${today()}`;
     if (alertAttempt.current === key) return;
     // A short wait, so typing a city doesn't start a search for every letter.
     const h = setTimeout(() => { alertAttempt.current = key; checkTrialAlerts(); }, 1500);
     return () => clearTimeout(h);
-  }, [onMainScreen, activeId, whereKey, alertsOff, watch && watch.lastCheck]);
+  }, [onMainScreen, activeId, whereKey, alertsOff, watch && watch.lastCheck, notify.trials]);
   // New trials stay marked "new" while the Learn tab is open, and count as seen once the person leaves it.
   const lastTab = useRef(tab);
   useEffect(() => {
     if (lastTab.current === "news" && tab !== "news" && alertUnread.length) {
       setData((d) => (d.trialAlerts ? { ...d, trialAlerts: { ...d.trialAlerts, unread: [] } } : d));
+    }
+    if (lastTab.current === "news" && tab !== "news" && pubUnread.length) {
+      setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts, unread: [] } } : d));
     }
     lastTab.current = tab;
   }, [tab]);
@@ -9921,8 +10084,8 @@ function FabryTracker() {
     ["add", "Add"],
     ["meds", "Treatments"],
     ["news", "Learn"],
-    ["journal", "Journal"],
-    ["profile", "Profile"],
+    ["data", "Data"],
+    ["profile", "You"],
   ];
 
   // The rows for the table behind each chart.
@@ -10257,8 +10420,10 @@ function FabryTracker() {
     // Fabry, Gaucher and Pompe disease also ask whether the person is on infusions.
     const asksInfusions = Boolean(chosen && chosen.infusionLog);
     const infusions = asksInfusions ? setup.infusions : "";
-    const ready = chosen && setup.birthDate && setup.sex && !future && (!asksInfusions || infusions);
     const other = activePerson.id !== SELF;
+    // Age limits: the account holder must be 16 or older.
+    const underAge = !other && isUnder(setup.birthDate, MIN_USER_AGE);
+    const ready = chosen && setup.birthDate && setup.sex && !future && !underAge && (!asksInfusions || infusions);
     const them = personLabel(activePerson);
     const finish = (save) => {
       if (!other) chooseRegion(region);
@@ -10311,6 +10476,7 @@ function FabryTracker() {
             <BirthDateField label="Date of birth" style={darkInput} value={setup.birthDate}
               onChange={(v) => setSetup((s) => ({ ...s, birthDate: v }))} />
             {future && <p className="text-sm -mt-2 mb-3" style={{ color: C.error }}>Birth date can't be in the future.</p>}
+            {underAge && <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{`You must be ${MIN_USER_AGE} or older to use ${APP_INFO.name}.`}</p>}
             <div className="mb-3">
               <span className="block text-sm mb-1" style={{ color: C.muted }}>Sex (used to calculate kidney function)</span>
               <div className="grid grid-cols-2 gap-2">
@@ -10382,7 +10548,7 @@ function FabryTracker() {
             </button>
           </div>
           <div className="flex flex-wrap gap-x-6">
-            <button onClick={() => finish(false)} disabled={!chosen}
+            <button onClick={() => finish(false)} disabled={!chosen || underAge}
               className="mt-4 text-base underline focus:outline-none focus:ring-2 disabled:opacity-50 disabled:no-underline"
               style={{ color: C.heroText }} title={chosen ? "" : "Choose a condition first"}>
               Skip for now
@@ -10493,6 +10659,18 @@ function FabryTracker() {
 
         <div key={`${tab}-${dropId}`} className={dropping ? "" : "fx-fade"}>
 
+        {nudgeShowing && (tab === "trends" || tab === "add") && (
+          <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="nudge-title" data-nudge
+            style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
+            <h2 id="nudge-title" className="text-lg font-bold mb-1">How are you doing?</h2>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>It's been a while since you logged anything. Add how you're feeling or a new result when you're ready.</p>
+            <div className="flex flex-wrap gap-2">
+              {tab !== "add" && <Button onClick={() => { nudgeDone(); setTab("add"); }}>Log something</Button>}
+              <Button kind="secondary" onClick={nudgeDone}>{tab === "add" ? "Close" : "Not now"}</Button>
+            </div>
+            <p className="text-xs mt-2" style={{ color: C.muted }}>You can change or silence nudges in Settings.</p>
+          </section>
+        )}
         {tab === "trends" && (
           <div ref={trendsRef} className={dropping ? "fx-cascade" : ""}>
             {backupNudge.show && !tourOn && (
@@ -10506,7 +10684,7 @@ function FabryTracker() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => {
-                    setTab("profile"); setExported(null); setExportAsk("backup");
+                    setTab("data"); setExported(null); setExportAsk("backup");
                     setTimeout(() => { const el = document.getElementById("export"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
                   }}>Back up now</Button>
                   <Button kind="secondary" onClick={backupNudge.later}>Not now</Button>
@@ -10523,6 +10701,18 @@ function FabryTracker() {
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => setImp({ first: false, stage: "review", batch: portalNew[activeId], files: {} })}>Check them</Button>
                   <Button kind="secondary" onClick={() => setPortalNew((pn) => { const x = { ...pn }; delete x[activeId]; return x; })}>Not now</Button>
+                </div>
+              </section>
+            )}
+            {pubUnread.length > 0 && !tourOn && (
+              <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="new-pubs" data-new-pubs
+                style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
+                <h2 id="new-pubs" className="text-base font-bold mb-1">
+                  {pubUnread.length === 1 ? `A new article about ${cond.short} was published` : `New articles about ${cond.short} were published: ${pubUnread.length}`}
+                </h2>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <Button onClick={() => goTo("news", "recent-research")}>See the research</Button>
+                  <Button kind="secondary" onClick={() => setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts, unread: [] } } : d))}>Not now</Button>
                 </div>
               </section>
             )}
@@ -11233,7 +11423,9 @@ function FabryTracker() {
             <div id="trial-alerts-box" style={{ scrollMarginTop: 72 }}>
               <TrialAlertsCard cond={cond} where={where} watch={watch ? { ...watch, off: alertsOff } : (alertsOff ? { off: true } : null)}
                 region={region} checking={alertChecking} error={alertError} onCheck={checkTrialAlerts}
-                onSetUp={() => goTo("profile", "trial-location")} onSilence={toggleAlerts} />
+                onSetUp={() => goTo("news", "trial-location")} onSilence={toggleAlerts} />
+              <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
+                onChange={setWhere} onSilence={toggleAlerts} />
             </div>
             <div className="flex flex-wrap gap-2 mb-3">
               {TRIAL_FILTERS.map((f) => (
@@ -11288,7 +11480,7 @@ function FabryTracker() {
               );
             })()}
 
-            <div data-tour="learn-research" className="mt-6">
+            <div data-tour="learn-research" id="recent-research" className="mt-6" style={{ scrollMarginTop: 72 }}>
               <h2 className="text-lg font-bold mb-2">Recent research</h2>
               <p className="text-base mb-1">The newest {cond.name} articles published in the last six months, from PubMed.</p>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
@@ -11372,12 +11564,16 @@ function FabryTracker() {
         )}
 
         {tab === "journal" && (
+          <button onClick={() => setTab("profile")} className="text-sm underline font-bold mb-3 block" style={{ color: C.accent }}>Back to You</button>
+        )}
+        {tab === "journal" && (
           <JournalTab key={activeId} journal={journal} recordChars={recordChars} whose={activePerson.id === SELF ? "your" : "their"}
             onAdd={addJournal} onUpdate={updateJournal} onDelete={deleteJournal} />
         )}
 
         {tab === "profile" && (
           <div>
+            <h2 className="text-lg font-bold mb-2">Profile</h2>
             <div data-tour="profile-details" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label={activePerson.id === SELF ? "Your first name (optional)" : "First name"}>
                 <input className={inputCls} style={inputStyle} value={activePerson.name} maxLength={40}
@@ -11424,6 +11620,12 @@ function FabryTracker() {
               )}
               <BirthDateField label="Birth date" style={inputStyle} value={data.profile.birthDate || ""}
                 onChange={(v) => setData((d) => ({ ...d, profile: { ...d.profile, birthDate: v } }))} />
+              {activePerson.id === SELF && isUnder(data.profile.birthDate, MIN_USER_AGE) && (
+                <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{`You must be ${MIN_USER_AGE} or older to use ${APP_INFO.name}.`}</p>
+              )}
+              {activePerson.id !== SELF && isUnder(data.profile.birthDate, MIN_PATIENT_AGE) && (
+                <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{`${APP_INFO.name} is not intended for patients under ${MIN_PATIENT_AGE}.`}</p>
+              )}
               <Field label="Sex (used in the eGFR calculation)">
                 <select className={inputCls} style={inputStyle} value={data.profile.sex || ""}
                   onChange={(e) => setData((d) => ({ ...d, profile: { ...d.profile, sex: e.target.value } }))}>
@@ -11435,22 +11637,34 @@ function FabryTracker() {
               <ProfileHeight entries={data.entries} profile={data.profile} units={units} onSave={saveHeight} />
             </div>
 
-            <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
-              onChange={setWhere} onSilence={toggleAlerts} />
-
             <h2 id="family" className="text-lg font-bold mb-1 mt-2" style={{ scrollMarginTop: 72 }}>Family</h2>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Everything here stays on this phone unless you choose to share a copy.
             </p>
             <div data-tour="profile-family">
               <PeopleCard people={people} onSwitch={openPerson} onAdd={addPerson} onRemove={removePerson}
-                onImport={importShared} currentMutation={data.profile.mutation} currentCondition={cond.id} condNameOf={condNameOf} />
+                onImport={importShared} currentMutation={data.profile.mutation} currentCondition={cond.id} condNameOf={condNameOf}
+                ownerBirthDate={((records[SELF] || EMPTY).profile || {}).birthDate || ""} />
             </div>
             <div data-tour="profile-share">
               <ShareCard key={people.active} data={data} person={activePerson} />
             </div>
 
+            <section className="p-4 mb-5 rounded-lg" data-tour="you-journal" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">{JOURNAL_TITLE}</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Write how you're feeling, or save pictures, poems and song lyrics. It stays on this phone.
+              </p>
+              <Button onClick={() => setTab("journal")}>Open the journal</Button>
+            </section>
+
             {IOS_APP && <AppleWatchCard />}
+          </div>
+        )}
+
+        {/* Data: bringing records in, Analyze with AI, exports, restoring a backup and the stored data. */}
+        {tab === "data" && (
+          <div>
             <section className="p-4 mb-5 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h2 className="text-base font-bold mb-1">Import records</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
@@ -11477,61 +11691,7 @@ function FabryTracker() {
               </section>
             )}
 
-            <div data-tour="profile-backup">
-            <h2 id="export" className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h2>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>
-              A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
-              spreadsheet file is easiest to share with your care team.
-            </p>
-            <div className="flex flex-wrap gap-2 mb-2" data-tour="profile-export">
-              <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Export backup (JSON)</Button>
-              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
-              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("pdf"); }} disabled={pdfBusy || !data.entries.length}>
-                Export charts (PDF)
-              </Button>
-            </div>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>A PDF of your charts is easiest to print or bring to appointments.</p>
-            <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
-              {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
-            </p>
-            </div>
-            {exportAsk === "backup" && (
-              <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
-            )}
-            {exportAsk === "pdf" && (
-              <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="PDF warning"
-                style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
-                <p className="text-sm font-bold mb-1" style={{ color: C.error }}>PDF files can't be locked</p>
-                <p className="text-sm mb-3">
-                  Anyone who gets this file can read the health information in it. Only send it to people you trust, like
-                  your care team, and delete it from your phone or computer when you're done.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={saveTrendsPdf}>Save PDF</Button>
-                  <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
-                </div>
-              </div>
-            )}
-            {exportAsk === "csv" && csvWarning}
-            {exported && exported.kind !== "csvai" && (
-              <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
-                <p className="text-sm mb-2">
-                  Downloading <span className="font-bold">{exported.filename}</span>
-                  {exported.kind === "json" ? (exported.locked ? ", locked with your password" : ", not locked") : ""}. Keep it
-                  somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
-                  it into an email or note.
-                </p>
-                <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
-                  className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
-                <div className="flex gap-2 items-center">
-                  <Button kind="secondary" onClick={copyExport}>Copy text</Button>
-                  <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
-                  {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
-                </div>
-              </div>
-            )}
-
-            <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+            <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>
               <p className="text-sm mb-2">
                 Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export a spreadsheet made for
@@ -11608,6 +11768,60 @@ function FabryTracker() {
               )}
             </section>
 
+            <div data-tour="profile-backup">
+            <h2 id="export" className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h2>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
+              spreadsheet file is easiest to share with your care team.
+            </p>
+            <div className="flex flex-wrap gap-2 mb-2" data-tour="profile-export">
+              <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Export backup (JSON)</Button>
+              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
+              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("pdf"); }} disabled={pdfBusy || !data.entries.length}>
+                Export charts (PDF)
+              </Button>
+            </div>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>A PDF of your charts is easiest to print or bring to appointments.</p>
+            <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
+              {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
+            </p>
+            </div>
+            {exportAsk === "backup" && (
+              <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
+            )}
+            {exportAsk === "pdf" && (
+              <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="PDF warning"
+                style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
+                <p className="text-sm font-bold mb-1" style={{ color: C.error }}>PDF files can't be locked</p>
+                <p className="text-sm mb-3">
+                  Anyone who gets this file can read the health information in it. Only send it to people you trust, like
+                  your care team, and delete it from your phone or computer when you're done.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={saveTrendsPdf}>Save PDF</Button>
+                  <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
+                </div>
+              </div>
+            )}
+            {exportAsk === "csv" && csvWarning}
+            {exported && exported.kind !== "csvai" && (
+              <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                <p className="text-sm mb-2">
+                  Downloading <span className="font-bold">{exported.filename}</span>
+                  {exported.kind === "json" ? (exported.locked ? ", locked with your password" : ", not locked") : ""}. Keep it
+                  somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
+                  it into an email or note.
+                </p>
+                <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
+                  className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
+                <div className="flex gap-2 items-center">
+                  <Button kind="secondary" onClick={copyExport}>Copy text</Button>
+                  <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
+                  {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
+                </div>
+              </div>
+            )}
+
             <div data-tour="profile-restore">
               <h2 className="text-base font-bold mb-2 mt-5">Restore from a backup</h2>
               <OpenRecordFile label="Choose a backup file"
@@ -11675,11 +11889,11 @@ function FabryTracker() {
         style={{ background: C.surface, borderTop: `1px solid ${C.line}`, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="max-w-2xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(([id, label]) => {
-            const on = tab === id;
-            const dot = id === "news" && alertUnread.length > 0 && !on;
+            const on = tab === id || (id === "profile" && tab === "journal");
+            const dot = id === "news" && (alertUnread.length > 0 || pubUnread.length > 0) && !on;
             return (
               <button key={id} data-tour={`tab-${id}`} onClick={() => setTab(id)} aria-current={on ? "page" : undefined}
-                aria-label={dot ? `${label}, new clinical trials` : undefined}
+                aria-label={dot ? (alertUnread.length > 0 ? `${label}, new clinical trials` : `${label}, new research`) : undefined}
                 className="fx-press flex flex-col items-center justify-center gap-0.5 text-xs font-bold focus:outline-none focus:ring-2"
                 style={{ height: 60, color: on ? C.accent : C.muted, minWidth: 0 }}>
                 <span className="relative flex items-center justify-center rounded-full"
@@ -11694,7 +11908,8 @@ function FabryTracker() {
         </div>
       </nav>
 
-      {showSettings && <SettingsDialog theme={theme} onTheme={chooseTheme} region={region} onRegion={chooseRegion}
+      {showSettings && <SettingsDialog viewing={family ? activePerson : null} onSwitchPerson={() => { setShowSettings(false); setShowPeople(true); }}
+        alertsOff={alertsOff} onToggleAlerts={toggleAlerts} notify={notify} onNotify={saveNotify} theme={theme} onTheme={chooseTheme} region={region} onRegion={chooseRegion}
         onTour={() => { setShowSettings(false); setTab("trends"); setTourOn(true); }}
         onTerms={() => { setShowSettings(false); setShowTerms(true); }}
         onContact={() => { setShowSettings(false); setShowContact(true); }}

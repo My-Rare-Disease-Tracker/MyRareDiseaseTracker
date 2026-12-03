@@ -187,7 +187,7 @@ export function matchTrials(studies, where) {
 }
 
 export const daysSince = (isoDate) => (isoDate ? Math.floor((Date.now() - new Date(isoDate).getTime()) / 864e5) : Infinity);
-export const alertDue = (watch) => !watch || !watch.lastCheck || daysSince(watch.lastCheck) >= ALERT_EVERY_DAYS;
+export const alertDue = (watch, everyDays = ALERT_EVERY_DAYS) => !watch || !watch.lastCheck || daysSince(watch.lastCheck) >= everyDays;
 
 // Keeps a saved alert list well formed (for backups restored from a file).
 export function cleanWatch(w) {
