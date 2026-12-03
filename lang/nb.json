@@ -3455,5 +3455,11 @@
   "Uten passordet eller gjenopprettingskoden kan ingen åpne denne journalen, heller ikke utviklerne av appen. Du kan slette alt på denne telefonen og begynne på nytt. Hvis du har eksportert en sikkerhetskopi, kan du gjenopprette den etterpå fra Data.",
   "Sendt. De kan åpne den fra Du og deretter Åpne en delt journal.",
   "Trykk på Du nederst på skjermen for å oppdatere navn, fødselsdato, genvariant eller sykdommen denne journalen følger.",
-  "Ingenting ble lagt til denne gangen. Du kan skrive inn resultater under Legg til, eller hente inn når som helst fra Data, Importer resultater."
+  "Ingenting ble lagt til denne gangen. Du kan skrive inn resultater under Legg til, eller hente inn når som helst fra Data, Importer resultater.",
+  "Jeg er {0} år eller eldre.",
+  "Du må være {0} år eller eldre for å legge til et familiemedlem.",
+  "Du må være {0} år eller eldre for å bruke My Rare Disease Tracker.",
+  "My Rare Disease Tracker er ikke beregnet for pasienter under {0} år.",
+  "My Rare Disease Tracker er ikke beregnet for pasienter under {0} år, så det kan ikke legges til en journal for denne personen.",
+  "For å legge til et familiemedlem må du først legge inn din egen fødselsdato i profilen din. Du må være {0} år eller eldre for å legge til et familiemedlem."
 ]

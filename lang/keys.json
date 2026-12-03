@@ -3455,5 +3455,11 @@
   "Without your password or recovery code, nobody can open this record, including the app's developers. You can erase everything on this phone and start again. If you exported a backup file, you can restore it afterwards from Data.",
   "Sent. They can open it from You, then Open a shared record.",
   "Tap You at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
-  "No records were added this time. You can type results under Add, or bring in records any time from Data, Import records."
+  "No records were added this time. You can type results under Add, or bring in records any time from Data, Import records.",
+  "I am {0} or older.",
+  "You must be {0} or older to add a family member.",
+  "You must be {0} or older to use My Rare Disease Tracker.",
+  "My Rare Disease Tracker is not intended for patients under {0}.",
+  "My Rare Disease Tracker is not intended for patients under {0}, so a record can't be added for this person.",
+  "To add a family member, first add your own birth date in your profile. You must be {0} or older to add a family member."
 ]

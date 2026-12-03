@@ -3455,5 +3455,11 @@
   "Sin su contraseña o su código de recuperación, nadie puede abrir este registro, ni siquiera los desarrolladores de la aplicación. Puede borrar todo lo que hay en este teléfono y empezar de nuevo. Si exportó un archivo de copia de seguridad, puede restaurarlo después desde Datos.",
   "Enviado. Pueden abrirlo desde Usted y luego Abrir un registro compartido.",
   "Toque Usted en la parte inferior de la pantalla para actualizar su nombre, fecha de nacimiento, variante genética o la enfermedad que sigue este registro.",
-  "Esta vez no se agregaron registros. Puede escribir resultados en Agregar o traer registros cuando quiera desde Datos, Importar resultados."
+  "Esta vez no se agregaron registros. Puede escribir resultados en Agregar o traer registros cuando quiera desde Datos, Importar resultados.",
+  "Tengo {0} años o más.",
+  "Debe tener {0} años o más para agregar a un familiar.",
+  "Debe tener {0} años o más para usar My Rare Disease Tracker.",
+  "My Rare Disease Tracker no está pensada para pacientes menores de {0} años.",
+  "My Rare Disease Tracker no está pensada para pacientes menores de {0} años, por lo que no se puede agregar un registro para esta persona.",
+  "Para agregar a un familiar, primero agregue su propia fecha de nacimiento en su perfil. Debe tener {0} años o más para agregar a un familiar."
 ]

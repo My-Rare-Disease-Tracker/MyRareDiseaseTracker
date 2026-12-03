@@ -3455,5 +3455,11 @@
   "Bez hesla nebo kódu pro obnovení nemůže tento záznam otevřít nikdo, ani vývojáři aplikace. Můžete vymazat vše na tomto telefonu a začít znovu. Pokud jste exportovali soubor zálohy, můžete ho poté obnovit na kartě Data.",
   "Odesláno. Otevřou ho na kartě Vy přes Otevřít sdílený záznam.",
   "Klepnutím na Vy dole na obrazovce aktualizujete své jméno, datum narození, variantu genu nebo onemocnění, které tento záznam sleduje.",
-  "Tentokrát nebylo nic přidáno. Výsledky můžete zapsat v části Přidat, nebo je kdykoli importovat v části Data, Importovat výsledky."
+  "Tentokrát nebylo nic přidáno. Výsledky můžete zapsat v části Přidat, nebo je kdykoli importovat v části Data, Importovat výsledky.",
+  "Je mi {0} let nebo více.",
+  "Pro přidání člena rodiny vám musí být {0} let nebo více.",
+  "Aplikaci My Rare Disease Tracker můžete používat od {0} let.",
+  "Aplikace My Rare Disease Tracker není určena pro pacienty mladší {0} let.",
+  "Aplikace My Rare Disease Tracker není určena pro pacienty mladší {0} let, proto pro tuto osobu nelze přidat záznam.",
+  "Chcete-li přidat člena rodiny, nejprve ve svém profilu doplňte své datum narození. Pro přidání člena rodiny vám musí být {0} let nebo více."
 ]

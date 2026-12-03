@@ -2047,6 +2047,19 @@ function TrialCard({ t }) {
 const UMOL_PER_MGDL = 88.4;
 const ageAt = (birth, date) => (toT(date) - toT(birth)) / (365.25 * 864e5);
 
+// ----- Age limits (from legal review) -----
+// The account holder must be 16 or older, and 18 or older to add a family member. The app is not intended for
+// patients under 13, so a new record can't be made for one. Records already on the phone are never removed.
+const MIN_USER_AGE = 16;
+const MIN_FAMILY_ADULT_AGE = 18;
+const MIN_PATIENT_AGE = 13;
+// Whole years of age today, by the calendar (exact on birthdays). null when the birth date is missing or not a date.
+const yearsOld = (birth, on = today()) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || "") || birth > on) return null;
+  return Number(on.slice(0, 4)) - Number(birth.slice(0, 4)) - (on.slice(5) < birth.slice(5) ? 1 : 0);
+};
+const isUnder = (birth, limit) => { const y = yearsOld(birth); return y !== null && y < limit; };
+
 // CKD-EPI 2021 (race-free) for 18 and older; bedside Schwartz (2009) for under 18.
 function calcEGFR(entry, profile) {
   if (!hasVal(entry.creatinine)) return null;
@@ -3133,6 +3146,7 @@ function TermsSummary() {
 // Shown before anything else until the current version of the terms is accepted.
 function TermsGate({ updated, onAccept }) {
   const [agreed, setAgreed] = useState(false);
+  const [oldEnough, setOldEnough] = useState(false);
   return (
     <div style={{ background: C.bg, color: C.ink, minHeight: "100vh", fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
       paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}>
@@ -3161,7 +3175,12 @@ function TermsGate({ updated, onAccept }) {
             className="mt-1" style={{ width: 22, height: 22, flexShrink: 0, accentColor: "var(--accent)" }} />
           <span>I have read and agree to the terms of use. I understand that {APP_INFO.name} does not give medical advice.</span>
         </label>
-        <button onClick={onAccept} disabled={!agreed}
+        <label className="flex items-start gap-3 mb-4 text-base cursor-pointer" data-age-confirm>
+          <input type="checkbox" checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)}
+            className="mt-1" style={{ width: 22, height: 22, flexShrink: 0, accentColor: "var(--accent)" }} />
+          <span>{`I am ${MIN_USER_AGE} or older.`}</span>
+        </label>
+        <button onClick={onAccept} disabled={!agreed || !oldEnough}
           className="fx-press w-full py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
           style={{ background: C.accent, color: C.onAccent }}>
           Agree and continue
@@ -6310,7 +6329,7 @@ function Avatar({ person, size = 36 }) {
 }
 
 // ----- People on this phone -----
-function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutation, currentCondition, condNameOf }) {
+function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutation, currentCondition, condNameOf, ownerBirthDate }) {
   const [mode, setMode] = useState(null); // null, "new" or "shared"
   const blankForm = { myName: "", name: "", relation: "child", birthDate: "", sex: "", mutation: "", mutationTouched: false };
   const [form, setForm] = useState(blankForm);
@@ -6326,6 +6345,15 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
   const related = ["child", "parent", "sibling"].includes(form.relation) && formCond.id === currentCondition;
   const variant = form.mutationTouched ? form.mutation : (related ? currentMutation || "" : "");
   const futureBirth = form.birthDate && form.birthDate > today();
+  // Age limits: only an account holder of 18 or older can add someone, and not a person under 13.
+  const ownerAge = yearsOld(ownerBirthDate);
+  const mayAdd = ownerAge !== null && ownerAge >= MIN_FAMILY_ADULT_AGE;
+  const whyNot = ownerAge === null
+    ? `To add a family member, first add your own birth date in your profile. You must be ${MIN_FAMILY_ADULT_AGE} or older to add a family member.`
+    : `You must be ${MIN_FAMILY_ADULT_AGE} or older to add a family member.`;
+  const tooYoung = isUnder(form.birthDate, MIN_PATIENT_AGE);
+  const incomingTooYoung = Boolean(incoming && isUnder((incoming.profile || {}).birthDate, MIN_PATIENT_AGE));
+  const youngNote = `${APP_INFO.name} is not intended for patients under ${MIN_PATIENT_AGE}, so a record can't be added for this person.`;
   return (
     <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
       <h3 className="text-base font-bold mb-1">People on this phone</h3>
@@ -6373,12 +6401,13 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
 
       {mode === null && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setMode("new")}>Add a family member</Button>
+          <Button onClick={() => setMode("new")} disabled={!mayAdd}>Add a family member</Button>
           <Button kind="secondary" onClick={() => setMode("shared")}>Open a shared record</Button>
         </div>
       )}
+      {mode === null && !mayAdd && <p className="text-sm mt-2" data-age-limit style={{ color: C.muted }}>{whyNot}</p>}
 
-      {mode === "new" && (
+      {mode === "new" && mayAdd && (
         <div className="fx-fade p-3 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
           {needMyName && (
             <Field label="Your first name, so you can tell the records apart">
@@ -6409,6 +6438,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
           <BirthDateField label="Their date of birth" style={inputStyle} value={form.birthDate}
             onChange={(v) => setForm((f) => ({ ...f, birthDate: v }))} />
           {futureBirth && <p className="text-sm -mt-2 mb-3" style={{ color: C.error }}>Birth date can't be in the future.</p>}
+          {tooYoung && <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{youngNote}</p>}
           <div className="mb-3">
             <span className="block text-sm mb-1" style={{ color: C.muted }}>Their sex (used to calculate kidney function)</span>
             <div className="grid grid-cols-2 gap-2">
@@ -6435,7 +6465,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
             if you're their parent or guardian.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={!form.name.trim() || futureBirth} onClick={() => {
+            <Button disabled={!form.name.trim() || futureBirth || tooYoung} onClick={() => {
               onAdd({ myName: form.myName.trim(), name: form.name.trim(), relation: form.relation,
                 birthDate: form.birthDate, sex: form.sex, mutation: variant.trim(), condition: formCond.id,
                 infusions: formCond.infusionLog ? form.infusions || "" : "" });
@@ -6477,6 +6507,11 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
                     </Button>
                     <Button kind="secondary" onClick={close}>Cancel</Button>
                   </div>
+                </>
+              ) : !mayAdd || incomingTooYoung ? (
+                <>
+                  <p className="text-sm mb-3" role="alert" data-age-limit style={{ color: C.error }}>{!mayAdd ? whyNot : youngNote}</p>
+                  <Button kind="secondary" onClick={close}>Cancel</Button>
                 </>
               ) : (
                 <>
@@ -10280,8 +10315,10 @@ function FabryTracker() {
     // Fabry, Gaucher and Pompe disease also ask whether the person is on infusions.
     const asksInfusions = Boolean(chosen && chosen.infusionLog);
     const infusions = asksInfusions ? setup.infusions : "";
-    const ready = chosen && setup.birthDate && setup.sex && !future && (!asksInfusions || infusions);
     const other = activePerson.id !== SELF;
+    // Age limits: the account holder must be 16 or older.
+    const underAge = !other && isUnder(setup.birthDate, MIN_USER_AGE);
+    const ready = chosen && setup.birthDate && setup.sex && !future && !underAge && (!asksInfusions || infusions);
     const them = personLabel(activePerson);
     const finish = (save) => {
       if (!other) chooseRegion(region);
@@ -10334,6 +10371,7 @@ function FabryTracker() {
             <BirthDateField label="Date of birth" style={darkInput} value={setup.birthDate}
               onChange={(v) => setSetup((s) => ({ ...s, birthDate: v }))} />
             {future && <p className="text-sm -mt-2 mb-3" style={{ color: C.error }}>Birth date can't be in the future.</p>}
+            {underAge && <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{`You must be ${MIN_USER_AGE} or older to use ${APP_INFO.name}.`}</p>}
             <div className="mb-3">
               <span className="block text-sm mb-1" style={{ color: C.muted }}>Sex (used to calculate kidney function)</span>
               <div className="grid grid-cols-2 gap-2">
@@ -10405,7 +10443,7 @@ function FabryTracker() {
             </button>
           </div>
           <div className="flex flex-wrap gap-x-6">
-            <button onClick={() => finish(false)} disabled={!chosen}
+            <button onClick={() => finish(false)} disabled={!chosen || underAge}
               className="mt-4 text-base underline focus:outline-none focus:ring-2 disabled:opacity-50 disabled:no-underline"
               style={{ color: C.heroText }} title={chosen ? "" : "Choose a condition first"}>
               Skip for now
@@ -11453,6 +11491,12 @@ function FabryTracker() {
               )}
               <BirthDateField label="Birth date" style={inputStyle} value={data.profile.birthDate || ""}
                 onChange={(v) => setData((d) => ({ ...d, profile: { ...d.profile, birthDate: v } }))} />
+              {activePerson.id === SELF && isUnder(data.profile.birthDate, MIN_USER_AGE) && (
+                <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{`You must be ${MIN_USER_AGE} or older to use ${APP_INFO.name}.`}</p>
+              )}
+              {activePerson.id !== SELF && isUnder(data.profile.birthDate, MIN_PATIENT_AGE) && (
+                <p className="text-sm -mt-2 mb-3" role="alert" data-age-limit style={{ color: C.error }}>{`${APP_INFO.name} is not intended for patients under ${MIN_PATIENT_AGE}.`}</p>
+              )}
               <Field label="Sex (used in the eGFR calculation)">
                 <select className={inputCls} style={inputStyle} value={data.profile.sex || ""}
                   onChange={(e) => setData((d) => ({ ...d, profile: { ...d.profile, sex: e.target.value } }))}>
@@ -11470,7 +11514,8 @@ function FabryTracker() {
             </p>
             <div data-tour="profile-family">
               <PeopleCard people={people} onSwitch={openPerson} onAdd={addPerson} onRemove={removePerson}
-                onImport={importShared} currentMutation={data.profile.mutation} currentCondition={cond.id} condNameOf={condNameOf} />
+                onImport={importShared} currentMutation={data.profile.mutation} currentCondition={cond.id} condNameOf={condNameOf}
+                ownerBirthDate={((records[SELF] || EMPTY).profile || {}).birthDate || ""} />
             </div>
             <div data-tour="profile-share">
               <ShareCard key={people.active} data={data} person={activePerson} />

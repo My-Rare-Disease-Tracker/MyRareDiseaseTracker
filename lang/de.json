@@ -3455,5 +3455,11 @@
   "Ohne Ihr Passwort oder Ihren Wiederherstellungscode kann niemand diese Akte öffnen, auch nicht die Entwickler der App. Sie können alles auf diesem Telefon löschen und neu beginnen. Wenn Sie eine Sicherungsdatei exportiert haben, können Sie sie danach unter „Daten“ wiederherstellen.",
   "Gesendet. Die Person kann die Akte unter „Sie“ und dann „Geteilte Akte öffnen“ öffnen.",
   "Tippen Sie unten auf dem Bildschirm auf „Sie“, um Ihren Namen, Ihr Geburtsdatum, Ihre Genvariante oder die in dieser Akte erfasste Erkrankung zu ändern.",
-  "Diesmal wurde nichts hinzugefügt. Sie können Ergebnisse unter Hinzufügen eintippen oder jederzeit unter Daten, Ergebnisse importieren übernehmen."
+  "Diesmal wurde nichts hinzugefügt. Sie können Ergebnisse unter Hinzufügen eintippen oder jederzeit unter Daten, Ergebnisse importieren übernehmen.",
+  "Ich bin {0} Jahre oder älter.",
+  "Sie müssen {0} Jahre oder älter sein, um ein Familienmitglied hinzuzufügen.",
+  "Sie müssen {0} Jahre oder älter sein, um My Rare Disease Tracker zu nutzen.",
+  "My Rare Disease Tracker ist nicht für Patienten unter {0} Jahren gedacht.",
+  "My Rare Disease Tracker ist nicht für Patienten unter {0} Jahren gedacht, daher kann für diese Person keine Akte angelegt werden.",
+  "Um ein Familienmitglied hinzuzufügen, tragen Sie zuerst Ihr eigenes Geburtsdatum in Ihrem Profil ein. Sie müssen {0} Jahre oder älter sein, um ein Familienmitglied hinzuzufügen."
 ]

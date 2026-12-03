@@ -3455,5 +3455,11 @@
   "Senza la Sua password o il codice di recupero, nessuno può aprire questa cartella, nemmeno gli sviluppatori dell'app. Può cancellare tutto su questo telefono e ricominciare. Se ha esportato un file di backup, potrà poi ripristinarlo da Dati.",
   "Inviato. La persona può aprirlo da Lei, poi Apri una cartella condivisa.",
   "Tocchi Lei in fondo allo schermo per aggiornare nome, data di nascita, variante genetica o la malattia monitorata in questa cartella.",
-  "Questa volta non è stato aggiunto nulla. Può digitare i risultati in Aggiungi, o importarli quando vuole da Dati, Importa risultati."
+  "Questa volta non è stato aggiunto nulla. Può digitare i risultati in Aggiungi, o importarli quando vuole da Dati, Importa risultati.",
+  "Ho {0} anni o più.",
+  "Deve avere {0} anni o più per aggiungere un familiare.",
+  "Deve avere {0} anni o più per usare My Rare Disease Tracker.",
+  "My Rare Disease Tracker non è destinata a pazienti sotto i {0} anni.",
+  "My Rare Disease Tracker non è destinata a pazienti sotto i {0} anni, quindi non è possibile aggiungere una cartella per questa persona.",
+  "Per aggiungere un familiare, aggiunga prima la sua data di nascita nel suo profilo. Deve avere {0} anni o più per aggiungere un familiare."
 ]

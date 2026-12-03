@@ -3455,5 +3455,11 @@
   "Ilman salasanaasi tai palautuskoodiasi kukaan ei voi avata näitä tietoja, eivät edes sovelluksen kehittäjät. Voit poistaa kaiken tästä puhelimesta ja aloittaa alusta. Jos veit varmuuskopiotiedoston, voit palauttaa sen jälkeenpäin Tiedot-välilehdeltä.",
   "Lähetetty. Hän voi avata sen kohdasta Sinä ja sitten Avaa jaetut tiedot.",
   "Napauta Sinä näytön alareunassa päivittääksesi nimesi, syntymäaikasi, geenivarianttisi tai sairauden, jota nämä tiedot seuraavat.",
-  "Tällä kertaa mitään ei lisätty. Voit kirjoittaa tuloksia kohdassa Lisää tai tuoda niitä milloin tahansa kohdasta Tiedot, Tuo tuloksia."
+  "Tällä kertaa mitään ei lisätty. Voit kirjoittaa tuloksia kohdassa Lisää tai tuoda niitä milloin tahansa kohdasta Tiedot, Tuo tuloksia.",
+  "Olen vähintään {0}-vuotias.",
+  "Sinun on oltava vähintään {0}-vuotias lisätäksesi perheenjäsenen.",
+  "Sinun on oltava vähintään {0}-vuotias käyttääksesi My Rare Disease Tracker -sovellusta.",
+  "My Rare Disease Tracker ei ole tarkoitettu alle {0}-vuotiaille potilaille.",
+  "My Rare Disease Tracker ei ole tarkoitettu alle {0}-vuotiaille potilaille, joten tälle henkilölle ei voi lisätä tietoja.",
+  "Lisää ensin oma syntymäaikasi profiiliisi, jotta voit lisätä perheenjäsenen. Sinun on oltava vähintään {0}-vuotias lisätäksesi perheenjäsenen."
 ]

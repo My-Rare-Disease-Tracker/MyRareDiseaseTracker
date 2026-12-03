@@ -3455,5 +3455,11 @@
   "Sans votre mot de passe ou votre code de récupération, personne ne peut ouvrir ce dossier, pas même les développeurs de l’application. Vous pouvez tout effacer sur ce téléphone et recommencer. Si vous avez exporté un fichier de sauvegarde, vous pourrez ensuite le restaurer depuis Données.",
   "Envoyé. La personne peut l’ouvrir depuis Vous, puis Ouvrir un dossier partagé.",
   "Touchez Vous en bas de l’écran pour modifier votre nom, votre date de naissance, votre variant génétique ou la maladie suivie dans ce dossier.",
-  "Aucun dossier n’a été ajouté cette fois. Vous pouvez saisir des résultats dans Ajouter, ou importer des dossiers à tout moment depuis Données, Importer des résultats."
+  "Aucun dossier n’a été ajouté cette fois. Vous pouvez saisir des résultats dans Ajouter, ou importer des dossiers à tout moment depuis Données, Importer des résultats.",
+  "J’ai {0} ans ou plus.",
+  "Vous devez avoir {0} ans ou plus pour ajouter un membre de la famille.",
+  "Vous devez avoir {0} ans ou plus pour utiliser My Rare Disease Tracker.",
+  "My Rare Disease Tracker n’est pas destinée aux patients de moins de {0} ans.",
+  "My Rare Disease Tracker n’est pas destinée aux patients de moins de {0} ans, il n’est donc pas possible d’ajouter un dossier pour cette personne.",
+  "Pour ajouter un membre de la famille, ajoutez d’abord votre date de naissance dans votre profil. Vous devez avoir {0} ans ou plus pour ajouter un membre de la famille."
 ]
