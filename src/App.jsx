@@ -5012,8 +5012,8 @@ const ALL_TOUR_STEPS = [
   {
     tab: "profile",
     target: "you-journal",
-    title: "Thoughts, Journal, Imagination",
-    body: "On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Thoughts, Journal, Imagination button on your Trends page. You are more than your disease.",
+    title: "Reflections and Expressions",
+    body: "On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Reflections and Expressions button on your Trends page. You are more than your disease.",
   },
   {
     tab: "profile",
@@ -8357,11 +8357,11 @@ function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
   );
 }
 
-// ---------- Journal: Thoughts, Journal, Imagination ----------
+// ---------- Journal: Reflections and Expressions ----------
 // Free writing and pictures, kept in the person's record on this phone and locked like the rest of it. Backups include
 // it; copies shared with family don't.
 const JOURNAL_INTRO_KEY = "fabry-tracker-journal-intro";
-const JOURNAL_TITLE = "Thoughts, Journal, Imagination";
+const JOURNAL_TITLE = "Reflections and Expressions";
 const MAX_JOURNAL_PICS = 6;
 const MAX_PIC_CHARS = 900000;
 const MAX_RECORD_CHARS = 3200000; // phones keep about 5 MB per site; leave room for the record and other people
