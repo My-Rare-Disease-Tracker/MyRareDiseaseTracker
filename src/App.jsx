@@ -5795,23 +5795,6 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
             })}
           </div>
         </fieldset>
-        <section className="mb-5">
-          <h3 className="text-base font-bold mb-1">Health record</h3>
-          {region === "eu" ? (
-            <p className="text-sm" style={{ color: C.muted }}>Connecting a patient portal is available in the United States only.</p>
-          ) : (
-            <>
-              <p className="text-sm mb-2" style={{ color: C.muted }}>
-                Copy your lab results from Epic MyChart. We'll walk you through each step.
-                {lastImport ? ` Last added ${fmtDate(toT(lastImport.date))} from ${lastImport.source}.` : ""}
-              </p>
-              <PortalLinkList links={portalLinks} onStop={onStopLink} />
-              <Button onClick={onConnect}>Connect to your Health Record (Epic)</Button>
-            </>
-          )}
-          {IOS_APP && <AppleHealthCard onOpen={onAppleHealth} lastHealth={lastHealth} />}
-          {IOS_APP && <HealthRecordsCard onOpen={onHealthRecords} />}
-        </section>
         {!NATIVE_APP && <InstallSection />}
         <section className="mb-5">
           <h3 className="text-base font-bold mb-1">App tour</h3>
