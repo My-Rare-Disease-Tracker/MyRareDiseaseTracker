@@ -201,6 +201,8 @@ export function cleanWatch(w) {
     lastCheck: str(w.lastCheck, 40),
     seen: (Array.isArray(w.seen) ? w.seen : []).filter((x) => /^NCT\d{8}$/.test(x)).slice(0, 5000),
     unread: (Array.isArray(w.unread) ? w.unread : []).filter((x) => /^NCT\d{8}$/.test(x)).slice(0, 500),
+    // Trials the person marked "Reviewed": off the list, and no alert about them again.
+    reviewed: (Array.isArray(w.reviewed) ? w.reviewed : []).filter((x) => /^NCT\d{8}$/.test(x)).slice(0, 2000),
     list: (Array.isArray(w.list) ? w.list : []).filter((t) => t && /^NCT\d{8}$/.test(t.nct)).slice(0, 500).map((t) => ({
       nct: t.nct, title: str(t.title, 400), siteCount: Number(t.siteCount) || 0, found: str(t.found, 20),
       site: t.site && typeof t.site === "object" ? {
