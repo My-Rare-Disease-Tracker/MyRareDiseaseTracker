@@ -982,6 +982,8 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
       ["", "Profile", "Age on day 0", age(first), "years", ""],
       ["", "Profile", `Age on day ${exportDay}`, age(today()), "years", "Age when this file was made"],
       ["", "Profile", "Height, latest", height ? units.show("heightCm", height.cm) : "", height ? units.unit(hm) : "", height ? `measured on day ${day(height.date)}` : ""],
+      ...(cond.cardiacDevice && data.profile.device ? [["", "Profile", "Pacemaker or ICD", data.profile.device === "yes" ? "Yes" : "No", "",
+        data.profile.device === "yes" && data.profile.deviceDate ? `placed on day ${day(data.profile.deviceDate)}` : ""]] : []),
       ...(period ? [["", "Export", "Part of the record only", "Yes", "", "A period chosen by the person. Treatments being taken in that period are included."]] : []),
       ["Day", "Type", "Item", "Value", "Unit", "Notes"],
       ...rows.map((r) => [day(r[0]), ...r.slice(1)]),
@@ -997,6 +999,8 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
     ["", "Profile", "Birth date", data.profile.birthDate || "", "", ""],
     ["", "Profile", "Sex", data.profile.sex || "", "", ""],
     ["", "Profile", "Height, latest", height ? units.show("heightCm", height.cm) : "", height ? units.unit(hm) : "", height ? `measured ${height.date}` : ""],
+    ...(cond.cardiacDevice && data.profile.device ? [["", "Profile", "Pacemaker or ICD", data.profile.device === "yes" ? "Yes" : "No", "",
+      data.profile.device === "yes" && data.profile.deviceDate ? `placed ${data.profile.deviceDate}` : ""]] : []),
     ...(period ? [["", "Export", "Part of the record only", period.since ? `Added since ${period.from}` : `${period.from} to ${period.to}`, "",
       "Treatments being taken in that period are included."]] : []),
     ["Date", "Type", "Item", "Value", "Unit", "Notes"],
@@ -1675,6 +1679,9 @@ function medMarks(meds) {
     const d = medInfo(m);
     const withDose = (dose) => nameWithDose(d.short, dose);
     const out = [{ id: `${m.id}s`, date: m.start, text: withDose(m.startDose), color: d.color, width: 1.5, dash: null, row: i }];
+    // "Start dates only" (the chart's treatment filter) leaves out dose changes and stops.
+    if (raw.startsOnly) return out.filter((mk) => typeof mk.date === "string" && mk.date.length >= 7)
+      .map((mk) => ({ ...mk, t: toT(mk.date), monthKey: mk.date.slice(0, 7) }));
     (m.doses || []).forEach((dc) => out.push({
       id: dc.id, date: dc.date, text: withDose(dc.dose), color: d.color, width: 1, dash: "1 3", row: i,
     }));
@@ -1683,6 +1690,72 @@ function medMarks(meds) {
       .filter((mk) => typeof mk.date === "string" && mk.date.length >= 7)
       .map((mk) => ({ ...mk, t: toT(mk.date), monthKey: mk.date.slice(0, 7) }));
   });
+}
+
+// Which treatments a chart shows, for charts with more than one. Kept in the record as
+// chartMeds: { [chartId]: { hide: [treatment ids], startsOnly: true|false } }. Nothing is hidden to begin with.
+const cleanChartMeds = (v) => {
+  const out = {};
+  if (v && typeof v === "object") {
+    Object.entries(v).slice(0, 200).forEach(([k, c]) => {
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || !c || typeof c !== "object") return;
+      out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), startsOnly: Boolean(c.startsOnly) };
+    });
+  }
+  return out;
+};
+function applyChartMeds(meds, cfg) {
+  if (meds.length < 2 || !cfg) return meds;
+  const hide = new Set(cfg.hide || []);
+  return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.startsOnly ? { ...m, startsOnly: true } : m));
+}
+// The filter under a chart that has more than one treatment marked on it.
+function ChartMedFilter({ chartId, meds, cfg, onChange }) {
+  const [open, setOpen] = useState(false);
+  const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
+  const startsOnly = Boolean(cfg && cfg.startsOnly);
+  const shown = meds.length - hide.size;
+  const set = (patch) => onChange({ hide: [...hide], startsOnly, ...patch });
+  const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
+  const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
+  return (
+    <div className="-mt-2 mb-3 px-3 py-2 rounded-lg" data-chart-meds={chartId} data-pdf-skip style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open}
+        className="w-full flex items-center justify-between gap-2 text-sm font-bold text-left focus:outline-none focus:ring-2" style={{ color: C.accent, minHeight: 32 }}>
+        <span>{shown === meds.length && !startsOnly ? `Treatments on this chart: all ${meds.length}` : `Treatments on this chart: ${shown} of ${meds.length}${startsOnly ? ", start dates only" : ""}`}</span>
+        <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+      </button>
+      {open && (
+        <div className="fx-fade mt-1">
+          {meds.map((m) => {
+            const d = medInfo(effectiveMed(m));
+            return (
+              <label key={m.id} className={row}>
+                <input type="checkbox" style={box} checked={!hide.has(m.id)}
+                  onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
+                <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
+                <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
+                <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
+              </label>
+            );
+          })}
+          <div className="mt-2 pt-2" style={{ borderTop: `1px solid ${C.line}` }}>
+            <label className={row}>
+              <input type="radio" name={`marks-${chartId}`} style={box} checked={!startsOnly} onChange={() => set({ startsOnly: false })} />
+              <span>Show start, dose change and stop dates</span>
+            </label>
+            <label className={row}>
+              <input type="radio" name={`marks-${chartId}`} style={box} checked={startsOnly} onChange={() => set({ startsOnly: true })} />
+              <span>Show start dates only</span>
+            </label>
+          </div>
+          {(hide.size > 0 || startsOnly) && (
+            <button className="text-sm underline mt-1" style={{ color: C.accent }} onClick={() => onChange({ hide: [], startsOnly: false })}>Show all treatments</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // The dose a medicine was at on a given day: the latest dose change on or before it, else the starting dose.
@@ -1871,6 +1944,17 @@ async function fetchPubIds(cond) {
     `${EUTILS}/esearch.fcgi?db=pubmed&tool=fabry-tracker&retmode=json&retmax=40&sort=pub_date&datetype=pdat&reldate=183&term=${encodeURIComponent(cond.pubmed)}`
   )).json();
   return ((search.esearchresult || {}).idlist || []).filter((id) => /^\d+$/.test(id));
+}
+// Titles for new publication alerts: [{ id, title, source, date }] for the PubMed ids given.
+async function fetchPubSummaries(ids) {
+  if (!ids.length) return [];
+  const summary = await (await getWithTimeout(`${EUTILS}/esummary.fcgi?db=pubmed&tool=fabry-tracker&retmode=json&id=${ids.join(",")}`)).json();
+  const result = summary.result || {};
+  return ids.map((id) => result[id]).filter((r) => r && r.title).map((r) => {
+    const sortDate = (r.sortpubdate || "").slice(0, 10).replace(/\//g, "-");
+    return { id: String(r.uid), title: plainText(r.title).replace(/\.$/, "").slice(0, 400), source: plainText(r.fulljournalname || r.source).slice(0, 200),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(sortDate) ? sortDate : plainText(r.pubdate).slice(0, 20) };
+  });
 }
 const readNotify = () => { try { return cleanNotify(JSON.parse(window.localStorage.getItem(NOTIFY_KEY) || "null")); } catch (e) { return cleanNotify(null); } };
 const readNudgeState = () => {
@@ -2552,6 +2636,62 @@ function InfusionChoice({ question, value, onChange }) {
         ))}
       </div>
       <p className="text-sm mt-2" style={{ color: C.muted }}>Yes adds a place to log infusion reactions. You can change this in Profile.</p>
+    </div>
+  );
+}
+
+// "Do you have a pacemaker or ICD?" at the top of the Heart charts, for conditions that ask it (cond.cardiacDevice).
+// Saved in the profile: device ("yes", "no" or "" until answered) and deviceDate (when it was placed, if known).
+function CardiacDeviceCard({ profile, self, onChange }) {
+  const qid = useId();
+  const answer = ["yes", "no"].includes(profile.device) ? profile.device : "";
+  const [editing, setEditing] = useState(false);
+  const [date, setDate] = useState(profile.deviceDate || "");
+  const future = date && date > today();
+  const question = self ? "Do you have a pacemaker or ICD (implanted defibrillator)?" : "Do they have a pacemaker or ICD (implanted defibrillator)?";
+  const box = { background: C.surface, border: `1px solid ${C.line}` };
+  if (answer && !editing) {
+    return (
+      <div className="p-4 mb-3 rounded-lg flex items-start justify-between gap-3" data-cardiac-device style={box}>
+        <div>
+          <p className="text-base font-bold">Pacemaker or ICD</p>
+          <p className="text-sm" style={{ color: C.muted }}>
+            {answer === "no" ? "No" : profile.deviceDate ? `Yes, placed ${fmtDate(toT(profile.deviceDate))}` : "Yes"}
+          </p>
+        </div>
+        <button className="text-sm underline" style={{ color: C.accent }} onClick={() => { setDate(profile.deviceDate || ""); setEditing(true); }}>Change</button>
+      </div>
+    );
+  }
+  const pick = (v) => {
+    if (v === "no") { onChange({ device: "no", deviceDate: "" }); setEditing(false); } else { setEditing(true); onChange({ device: "yes" }); }
+  };
+  return (
+    <div className="p-4 mb-3 rounded-lg" data-cardiac-device style={box}>
+      <p id={qid} className="text-base font-bold mb-2">{question}</p>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby={qid}>
+        {[["yes", "Yes"], ["no", "No"]].map(([v, label]) => (
+          <button key={v} onClick={() => pick(v)} aria-pressed={answer === v}
+            className="fx-press py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+            style={answer === v
+              ? { background: C.accent, color: C.onAccent, border: `2px solid ${C.accent}` }
+              : { background: C.surface, color: C.ink, border: `2px solid ${C.line}` }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {answer === "yes" && (
+        <div className="fx-fade mt-3">
+          <Field label="When was it placed? (your best guess is fine)">
+            <input type="date" className={inputCls} style={inputStyle} value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          {future && <p className="text-sm mb-2" style={{ color: C.error }}>The date can't be in the future.</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={Boolean(future)} onClick={() => { onChange({ device: "yes", deviceDate: date }); setEditing(false); }}>{date ? "Save" : "Save without a date"}</Button>
+          </div>
+        </div>
+      )}
+      {editing && answer !== "yes" && <button className="text-sm underline mt-3" style={{ color: C.accent }} onClick={() => setEditing(false)}>Cancel</button>}
     </div>
   );
 }
@@ -6232,6 +6372,9 @@ function sanitizeRecord(p) {
       sex: ["Female", "Male"].includes(prof.sex) ? prof.sex : "",
       // Whether they're on infusions (shows or hides the infusion reaction log); "" until it's answered.
       infusions: ["yes", "no"].includes(prof.infusions) ? prof.infusions : "",
+      // Pacemaker or ICD (asked on the Heart charts): "" until it's answered, and when it was placed.
+      device: ["yes", "no"].includes(prof.device) ? prof.device : "",
+      deviceDate: prof.device === "yes" && isDate(prof.deviceDate) ? prof.deviceDate : "",
       // Where the person is, for trial alerts. Only ever used on this phone.
       country: typeof prof.country === "string" && /^[A-Z]{2}$/.test(prof.country) ? prof.country : "",
       city: str(prof.city, 80),
@@ -6246,6 +6389,7 @@ function sanitizeRecord(p) {
     recordId: /^[a-z0-9]{4,40}$/i.test(str(p.recordId)) ? p.recordId : "",
     journal: cleanJournal(p.journal),
     findings: cleanFindings(p.findings),
+    chartMeds: cleanChartMeds(p.chartMeds),
     trialAlerts: cleanWatch(p.trialAlerts),
     person: { name: p.person && typeof p.person === "object" ? str(p.person.name).slice(0, 40) : "" },
     exported: isDate(p.exported) ? p.exported : "",
@@ -8187,7 +8331,7 @@ const lockNow = () => { logOut(); window.location.reload(); };
 const fmtDistance = (km, region) => (km === null || km === undefined ? ""
   : region === "us" ? (Math.round(km * 0.621371) <= 1 ? "1 mile away" : `${Math.round(km * 0.621371).toLocaleString(dateLocale())} miles away`) : `${Math.max(1, km).toLocaleString(dateLocale())} km away`);
 
-function TrialAlertItem({ t, isNew, region }) {
+function TrialAlertItem({ t, isNew, region, onReviewed, onPutBack }) {
   const s = t.site || {};
   const contact = (s.contact && (s.contact.phone || s.contact.email)) ? s.contact : t.central;
   const place = [s.city, s.state].filter(Boolean).join(", ");
@@ -8218,13 +8362,20 @@ function TrialAlertItem({ t, isNew, region }) {
       ) : (
         <p className="text-sm" style={{ color: C.muted }}>No contact listed. The ClinicalTrials.gov page has the study team's details.</p>
       )}
+      {onReviewed && (
+        <div className="mt-2"><Button kind="secondary" onClick={onReviewed}>Reviewed</Button></div>
+      )}
+      {onPutBack && (
+        <button className="text-sm underline mt-2" style={{ color: C.accent }} onClick={onPutBack}>Put back on my list</button>
+      )}
     </article>
   );
 }
 
 // On the Learn tab: the trials enrolling near the person, or how to turn alerts on.
-function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck, onSetUp, onSilence }) {
+function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck, onSetUp, onSilence, onReviewed, onPutBack }) {
   const [shown, setShown] = useState(5);
+  const [showReviewed, setShowReviewed] = useState(false);
   if (!where.country) {
     return (
       <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
@@ -8237,7 +8388,11 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
     );
   }
   const w = watch || {};
-  const list = w.list || [];
+  // Trials marked "Reviewed" leave the list, and the person isn't alerted about them again.
+  const reviewedIds = new Set(w.reviewed || []);
+  const all = w.list || [];
+  const list = all.filter((t) => !reviewedIds.has(t.nct));
+  const reviewed = all.filter((t) => reviewedIds.has(t.nct));
   const unread = new Set(w.unread || []);
   const sorted = [...list.filter((t) => unread.has(t.nct)), ...list.filter((t) => !unread.has(t.nct))];
   const placeName = where.near ? "your location" : where.city ? dyn([where.city, where.area].filter(Boolean).join(", ")) : dyn(countryName(where.country, dateLocale()));
@@ -8255,12 +8410,27 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
       )}
       {checking && <p className="text-sm mb-2" style={{ color: C.muted }}>Checking ClinicalTrials.gov…</p>}
       {error && <p className="text-sm mb-2" style={{ color: C.error }}>{error}</p>}
-      {!w.off && w.lastCheck && !list.length && !checking && (
+      {!w.off && w.lastCheck && !all.length && !checking && (
         <p className="text-sm mb-2">No {cond.short} trials are enrolling in your country right now. The app will keep checking.</p>
       )}
-      {!w.off && sorted.slice(0, shown).map((t) => <TrialAlertItem key={t.nct} t={t} isNew={unread.has(t.nct)} region={region} />)}
+      {!w.off && all.length > 0 && !list.length && !checking && (
+        <p className="text-sm mb-2">You've reviewed every trial on your list. The app will tell you when a new one starts enrolling.</p>
+      )}
+      {!w.off && sorted.slice(0, shown).map((t) => (
+        <TrialAlertItem key={t.nct} t={t} isNew={unread.has(t.nct)} region={region} onReviewed={onReviewed ? () => onReviewed(t.nct) : null} />
+      ))}
       {!w.off && sorted.length > shown && (
         <div className="pt-1 mb-2"><Button kind="secondary" onClick={() => setShown((n) => n + 10)}>{`Show more (${sorted.length - shown} left)`}</Button></div>
+      )}
+      {!w.off && reviewed.length > 0 && (
+        <div className="mt-2" data-reviewed-trials>
+          <button className="text-sm underline" style={{ color: C.accent }} aria-expanded={showReviewed} onClick={() => setShowReviewed(!showReviewed)}>
+            {showReviewed ? "Hide reviewed trials" : `Show reviewed trials: ${reviewed.length}`}
+          </button>
+          {showReviewed && reviewed.map((t) => (
+            <TrialAlertItem key={t.nct} t={t} isNew={false} region={region} onPutBack={onPutBack ? () => onPutBack(t.nct) : null} />
+          ))}
+        </div>
       )}
       <div className="flex flex-wrap gap-2 mt-3">
         {!w.off && <Button kind="secondary" onClick={onCheck} disabled={checking}>Check now</Button>}
@@ -9872,6 +10042,16 @@ function FabryTracker() {
     setOpenDose("");
   };
 
+  // Stops a medication on a date, or with "" marks it as still being taken.
+  const stopMed = (med, date) => {
+    const was = med.stop || "";
+    const set = (v) => setData((d) => ({ ...d, meds: d.meds.map((m) => (m.id === med.id ? { ...m, stop: v } : m)) }));
+    set(date);
+    setDoseForms((x) => ({ ...x, [med.id]: { date: today(), dose: "" } }));
+    setOpenDose("");
+    setToast({ text: date ? "Medication stopped" : "Stop date removed", undo: () => set(was) });
+  };
+
   const deleteDose = (medId, dose) => {
     setData((d) => ({
       ...d,
@@ -9948,7 +10128,12 @@ function FabryTracker() {
   // New publication alerts: now and then the app looks at the newest PubMed articles on the condition and says
   // when there are ones it hasn't seen. The first look only notes what is already there.
   const pubs = data.pubAlerts && data.pubAlerts.cond === cond.id ? data.pubAlerts : null;
-  const pubUnread = notify.pubs !== "off" && pubs ? pubs.unread || [] : [];
+  const pubItems = pubs ? pubs.items || [] : [];
+  const pubUnread = notify.pubs !== "off" && pubs ? (pubs.unread || []).filter((x) => pubItems.some((it) => it.id === x)) : [];
+  // "Reviewed" takes an article off the list for good; with no id, every article on it.
+  const reviewPubs = (pmid) => setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts,
+    items: pmid ? (d.pubAlerts.items || []).filter((x) => x.id !== pmid) : [],
+    unread: pmid ? (d.pubAlerts.unread || []).filter((x) => x !== pmid) : [] } } : d));
   const pubAttempt = useRef("");
   useEffect(() => {
     if (!onMainScreen || notify.pubs === "off" || !cond.pubmed) return;
@@ -9957,16 +10142,29 @@ function FabryTracker() {
     if (pubAttempt.current === key) return;
     pubAttempt.current = key;
     const id = activeId, c = cond;
-    fetchPubIds(c).then((ids) => setRecords((rs) => {
-      const d = rs[id];
-      if (!d || condOf(d).id !== c.id) return rs;
-      const prev = d.pubAlerts && d.pubAlerts.cond === c.id ? d.pubAlerts : null;
-      const seen = new Set(prev ? prev.seen : ids);
-      const fresh = ids.filter((x) => !seen.has(x));
-      return { ...rs, [id]: { ...d, pubAlerts: { cond: c.id, lastCheck: new Date().toISOString(),
-        seen: [...new Set([...(prev ? prev.seen : []), ...ids])].slice(-500),
-        unread: [...new Set([...((prev && prev.unread) || []), ...fresh])].slice(-40) } } };
-    })).catch(() => { /* PubMed couldn't be reached: the app tries again the next day it is opened */ });
+    (async () => {
+      const ids = await fetchPubIds(c);
+      const cur = (recordsRef.current || {})[id];
+      const before = cur && cur.pubAlerts && cur.pubAlerts.cond === c.id ? cur.pubAlerts : null;
+      // The first look only notes what is already published. After that, anything not seen before is new.
+      const known = new Set(before ? before.seen : ids);
+      const fresh = ids.filter((x) => !known.has(x)).slice(0, 20);
+      let found = [];
+      try { found = await fetchPubSummaries(fresh); } catch (e) { return; /* titles couldn't be read: try again next time */ }
+      setRecords((rs) => {
+        const d = rs[id];
+        if (!d || condOf(d).id !== c.id) return rs;
+        const prev = d.pubAlerts && d.pubAlerts.cond === c.id ? d.pubAlerts : null;
+        const seen = new Set(prev ? prev.seen : []);
+        const add = found.filter((x) => !seen.has(x.id));
+        return { ...rs, [id]: { ...d, pubAlerts: { cond: c.id, lastCheck: new Date().toISOString(),
+          seen: [...new Set([...(prev ? prev.seen : []), ...ids])].slice(-500),
+          // unread: new since the Learn tab was last open (the dot and the Trends card).
+          // items: every new article until the person marks it "Reviewed".
+          unread: [...new Set([...((prev && prev.unread) || []), ...add.map((x) => x.id)])].slice(-40),
+          items: [...((prev && prev.items) || []), ...add].slice(-40) } } };
+      });
+    })().catch(() => { /* PubMed couldn't be reached: the app tries again the next day it is opened */ });
   }, [onMainScreen, activeId, cond.id, notify.pubs, pubs && pubs.lastCheck]);
 
   // Clinical trial alerts: checked as often as Settings says for the open record, while the app is open.
@@ -10003,6 +10201,7 @@ function FabryTracker() {
           off: Boolean(d.trialAlerts && d.trialAlerts.off), cond: c.id, whereKey: key, lastCheck: new Date().toISOString(),
           seen: [...new Set([...(prev.seen || []), ...now])].slice(-5000),
           unread: [...new Set([...(prev.unread || []).filter((n) => now.has(n)), ...fresh])],
+          reviewed: (prev.reviewed || []).slice(-2000),
           list: matches.map((t) => ({ ...t, found: found[t.nct] || today() })),
         } } };
       });
@@ -10694,7 +10893,7 @@ function FabryTracker() {
                   {pubUnread.length === 1 ? `A new article about ${cond.short} was published` : `New articles about ${cond.short} were published: ${pubUnread.length}`}
                 </h2>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <Button onClick={() => goTo("news", "recent-research")}>See the research</Button>
+                  <Button onClick={() => goTo("news", "new-publications")}>See the research</Button>
                   <Button kind="secondary" onClick={() => setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts, unread: [] } } : d))}>Not now</Button>
                 </div>
               </section>
@@ -10870,6 +11069,10 @@ function FabryTracker() {
                   </button>
                   {isOpen && (
                     <div className="fx-fade">
+                      {cond.cardiacDevice && c.id === "heart" && (
+                        <CardiacDeviceCard profile={data.profile} self={activePerson.id === SELF}
+                          onChange={(patch) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }))} />
+                      )}
                       {c.charts.map((k, ci) => {
                         const isMarker = ci === 0 && c.id === (cond.categories.find((x) => x.id !== "vitals") || {}).id;
                         // A chart with no results yet is one line until it has some, unless the person opens it.
@@ -10904,27 +11107,31 @@ function FabryTracker() {
                               onClick={() => setOpenEmpty((x) => { const n = { ...x }; delete n[k]; return n; })}>Hide until it has results</button>
                           </div>
                         );
+                        // Treatments marked on this chart, after the chart's own treatment filter.
+                        const chartMeds = medsFor(k, sortedMeds);
+                        const medCfg = (data.chartMeds || {})[k];
+                        const shownMeds = applyChartMeds(chartMeds, medCfg);
                         const chart = (() => {
                         if (k === "egfr") {
-                          return <EGFRChart key={k} entries={data.entries} profile={data.profile} meds={medsFor("egfr", sortedMeds)} domain={domain}
+                          return <EGFRChart key={k} entries={data.entries} profile={data.profile} meds={shownMeds} domain={domain}
                             onOpenProfile={() => setTab("profile")} onTable={() => setTable({ kind: "egfr" })} />;
                         }
                         if (k === "stoneProcs") return <ProcedureCard key={k} entries={data.entries} onTable={() => setTable({ kind: "procs" })} />;
                         if (k === "infRxn") {
-                          return <InfusionChart key={k} entries={data.entries} meds={medsFor(k, sortedMeds)}
+                          return <InfusionChart key={k} entries={data.entries} meds={shownMeds}
                             onTable={() => setTable({ kind: "infusion" })} />;
                         }
                         if (k === "eyeVisits") return <VisionCard key={k} entries={data.entries} onTable={() => setTable({ kind: "eyes" })} />;
                         if (k === "vaccines") return <VaccineCard key={k} entries={data.entries} onTable={() => setTable({ kind: "vaccines" })} />;
                         if (k === "bmi") {
-                          return <BMIChart key={k} entries={data.entries} meds={medsFor(k, sortedMeds)} domain={domain}
+                          return <BMIChart key={k} entries={data.entries} meds={shownMeds} domain={domain}
                             onTable={() => setTable({ kind: "bmi" })} />;
                         }
                         if (HEARING_CHARTS.includes(k)) {
-                          return <HearingChart key={k} kind={k} entries={data.entries} meds={medsFor(k, sortedMeds)} domain={domain}
+                          return <HearingChart key={k} kind={k} entries={data.entries} meds={shownMeds} domain={domain}
                             onTable={() => setTable({ kind: "hearing" })} />;
                         }
-                        if (k === "symptoms") return <SymptomChart key={k} entries={data.entries} meds={medsFor("symptoms", sortedMeds)} domain={domain}
+                        if (k === "symptoms") return <SymptomChart key={k} entries={data.entries} meds={shownMeds} domain={domain}
                           onTable={() => setTable({ kind: "symptoms" })} />;
                         const grp = eventGroup(cond, k);
                         if (grp) {
@@ -10935,12 +11142,12 @@ function FabryTracker() {
                               confirmDelete("Are you sure you would like to delete this entry?",
                                 ev ? `${eventName(eventType(ev.type))} on ${fmtDate(toT(ev.date))}` : "", () => deleteEvent(id));
                             }}
-                            meds={medsFor(k, sortedMeds)} types={types} title={grp.chartTitle} daily={grp.daily}
+                            meds={shownMeds} types={types} title={grp.chartTitle} daily={grp.daily}
                             onTable={() => setTable({ kind: "events", id: k })} />;
                         }
                         const m = metricById(k);
                         return m ? <MetricChart key={k} metric={{ ...m, label: metricLabel(cond, m) }} entries={data.entries}
-                          meds={medsFor(k, sortedMeds)} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
+                          meds={shownMeds} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
                         })();
                         if (!chart) return null;
                         // Charts with results get a "Wide view" link (lists, like vaccinations, have nothing to widen).
@@ -10950,6 +11157,10 @@ function FabryTracker() {
                             <ChartWideOpen.Provider value={wide ? () => setWideChart(k) : null}>
                               {isMarker ? <div data-tour="marker">{chart}</div> : chart}
                             </ChartWideOpen.Provider>
+                            {hasData && chartMeds.length > 1 && (
+                              <ChartMedFilter chartId={k} meds={chartMeds} cfg={medCfg}
+                                onChange={(c) => setData((d) => ({ ...d, chartMeds: { ...(d.chartMeds || {}), [k]: c } }))} />
+                            )}
                             {hideAgain}
                             {wide && wideChart === k && <WideChart title={mK ? metricLabel(cond, mK) : chartName(k)} onClose={() => setWideChart("")}>{chart}</WideChart>}
                           </Fragment>
@@ -11317,25 +11528,61 @@ function FabryTracker() {
                     </ul>
                   )}
 
-                  {openDose === m.id ? (
-                    <div className="fx-fade mt-3 ml-3 p-3 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
-                      <Field label="Date of dose change">
-                        <input type="date" className={inputCls} style={inputStyle} value={f.date}
-                          onChange={(e) => setDoseForms((s) => ({ ...s, [m.id]: { ...f, date: e.target.value } }))} />
-                      </Field>
-                      <Field label="New dose">
-                        <input className={inputCls} style={inputStyle} placeholder="e.g. 10 mg daily" value={f.dose}
-                          onChange={(e) => setDoseForms((s) => ({ ...s, [m.id]: { ...f, dose: e.target.value } }))} />
-                      </Field>
-                      <div className="flex gap-2">
-                        <Button onClick={() => addDose(m.id)} disabled={!f.date || !f.dose}>Save dose change</Button>
-                        <Button kind="secondary" onClick={() => setOpenDose("")}>Cancel</Button>
+                  {openDose === m.id ? (() => {
+                    // "Medication change": log a new dose, or stop the medication (or correct when it was stopped).
+                    const action = f.action || "dose";
+                    const stopDate = f.stop ?? (m.stop || today());
+                    const badStop = !stopDate || stopDate < m.start || stopDate > today();
+                    const setF = (patch) => setDoseForms((x) => ({ ...x, [m.id]: { ...f, ...patch } }));
+                    return (
+                    <div className="fx-fade mt-3 ml-3 p-3 rounded-md" data-med-change style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                      <p className="text-sm font-bold mb-2">Medication change</p>
+                      <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Medication change">
+                        {[["dose", "Change the dose"], ["stop", m.stop ? "Change the stop date" : "Stop this medication"]].map(([id, label]) => (
+                          <button key={id} onClick={() => setF({ action: id })} aria-pressed={action === id}
+                            className="fx-press px-3 py-2 rounded-md text-sm font-bold focus:outline-none focus:ring-2"
+                            style={action === id ? { background: C.invert, color: C.onInvert } : { background: C.surface, color: C.ink, border: `1px solid ${C.line}` }}>
+                            {label}
+                          </button>
+                        ))}
                       </div>
+                      {action === "dose" ? (
+                        <>
+                          <Field label="Date of dose change">
+                            <input type="date" className={inputCls} style={inputStyle} value={f.date}
+                              onChange={(e) => setF({ date: e.target.value })} />
+                          </Field>
+                          <Field label="New dose">
+                            <input className={inputCls} style={inputStyle} placeholder="e.g. 10 mg daily" value={f.dose}
+                              onChange={(e) => setF({ dose: e.target.value })} />
+                          </Field>
+                          <div className="flex gap-2">
+                            <Button onClick={() => addDose(m.id)} disabled={!f.date || !f.dose}>Save dose change</Button>
+                            <Button kind="secondary" onClick={() => setOpenDose("")}>Cancel</Button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <Field label="Date it was stopped">
+                            <input type="date" className={inputCls} style={inputStyle} value={stopDate} min={m.start} max={today()}
+                              onChange={(e) => setF({ stop: e.target.value })} />
+                          </Field>
+                          {stopDate && stopDate < m.start && <p className="text-sm mb-2" style={{ color: C.error }}>The stop date is before the start date.</p>}
+                          {stopDate > today() && <p className="text-sm mb-2" style={{ color: C.error }}>The stop date can't be in the future.</p>}
+                          <div className="flex flex-wrap gap-2">
+                            <Button onClick={() => stopMed(m, stopDate)} disabled={badStop}>{m.stop ? "Save stop date" : "Stop medication"}</Button>
+                            {m.stop && <Button kind="secondary" onClick={() => stopMed(m, "")}>Still taking it</Button>}
+                            <Button kind="secondary" onClick={() => setOpenDose("")}>Cancel</Button>
+                          </div>
+                          <p className="text-xs mt-2" style={{ color: C.muted }}>The stop date shows as a dashed line on your charts. The medication and its history stay in your record.</p>
+                        </>
+                      )}
                     </div>
-                  ) : (
-                    <button className="mt-2 ml-3 text-sm font-bold underline" style={{ color: C.accent }}
+                    );
+                  })() : (
+                    <button className="mt-2 ml-3 text-sm font-bold underline" style={{ color: C.accent }} data-med-change-open
                       onClick={() => setOpenDose(m.id)}>
-                      Log a dose change
+                      Medication change
                     </button>
                   )}
                 </div>
@@ -11406,7 +11653,11 @@ function FabryTracker() {
             <div id="trial-alerts-box" style={{ scrollMarginTop: 72 }}>
               <TrialAlertsCard cond={cond} where={where} watch={watch ? { ...watch, off: alertsOff } : (alertsOff ? { off: true } : null)}
                 region={region} checking={alertChecking} error={alertError} onCheck={checkTrialAlerts}
-                onSetUp={() => goTo("news", "trial-location")} onSilence={toggleAlerts} />
+                onSetUp={() => goTo("news", "trial-location")} onSilence={toggleAlerts}
+                onReviewed={(nct) => setData((d) => (d.trialAlerts ? { ...d, trialAlerts: { ...d.trialAlerts,
+                  reviewed: [...new Set([...(d.trialAlerts.reviewed || []), nct])], unread: (d.trialAlerts.unread || []).filter((x) => x !== nct) } } : d))}
+                onPutBack={(nct) => setData((d) => (d.trialAlerts ? { ...d, trialAlerts: { ...d.trialAlerts,
+                  reviewed: (d.trialAlerts.reviewed || []).filter((x) => x !== nct) } } : d))} />
               <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
                 onChange={setWhere} onSilence={toggleAlerts} />
             </div>
@@ -11463,6 +11714,33 @@ function FabryTracker() {
               );
             })()}
 
+            {pubItems.length > 0 && (
+              <section id="new-publications" className="p-4 mt-6 rounded-lg" aria-labelledby="new-pubs-title" data-new-publications
+                style={{ background: C.surface, border: `2px solid ${C.accent}`, scrollMarginTop: 72 }}>
+                <h3 id="new-pubs-title" className="text-base font-bold mb-1">New publications</h3>
+                <p className="text-sm mb-2" style={{ color: C.muted }}>
+                  {`New ${cond.short} articles on PubMed since the app last checked. Mark one "Reviewed" to take it off this list.`}
+                </p>
+                {[...pubItems].reverse().map((a) => (
+                  <article key={a.id} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
+                    {pubUnread.includes(a.id) && <p className="text-xs font-bold mb-1" style={{ color: C.accent }}>NEW</p>}
+                    <h4 className="text-base font-bold leading-snug mb-1">
+                      <a href={`https://pubmed.ncbi.nlm.nih.gov/${a.id}/`} target="_blank" rel="noopener noreferrer"
+                        className="underline" style={{ color: C.ink }} data-no-translate>{a.title}</a>
+                    </h4>
+                    <p className="text-sm mb-2" style={{ color: C.muted }}>
+                      <span data-no-translate>{a.source}</span>{a.date ? `, ${/^\d{4}-\d{2}-\d{2}$/.test(a.date) ? fmtDate(toT(a.date)) : dyn(a.date)}` : ""}
+                    </p>
+                    <Button kind="secondary" onClick={() => reviewPubs(a.id)}>Reviewed</Button>
+                  </article>
+                ))}
+                {pubItems.length > 1 && (
+                  <div className="pt-2" style={{ borderTop: `1px solid ${C.line}` }}>
+                    <button className="text-sm underline" style={{ color: C.accent }} onClick={() => reviewPubs("")}>Mark all as reviewed</button>
+                  </div>
+                )}
+              </section>
+            )}
             <div data-tour="learn-research" id="recent-research" className="mt-6" style={{ scrollMarginTop: 72 }}>
               <h2 className="text-lg font-bold mb-2">Recent research</h2>
               <p className="text-base mb-1">The newest {cond.name} articles published in the last six months, from PubMed.</p>

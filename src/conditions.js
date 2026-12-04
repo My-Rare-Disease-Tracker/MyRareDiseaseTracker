@@ -363,6 +363,8 @@ export const CONDITIONS = [
     id: "fabry",
     name: "Fabry disease",
     short: "Fabry",
+    // Asks "Do you have a pacemaker or ICD?" at the top of the Heart charts.
+    cardiacDevice: true,
     palette: "teal",
     gene: "GLA",
     typeLabel: "Phenotype",
