@@ -3557,5 +3557,6 @@
   "Settimana del {0}",
   "Il massimo nella settimana del {0}: {1}.",
   "Il massimo nell’anno {0}: {1}.",
-  "{0} dal {1} al {2}."
+  "{0} dal {1} al {2}.",
+  "Il conteggio per settimana mostra gli ultimi {0} mesi."
 ]

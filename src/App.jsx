@@ -1750,7 +1750,8 @@ function countBuckets(cfg, firstDate) {
   const usual = new Date(now.getFullYear(), now.getMonth() - 11, 1);
   const first = firstDate ? dayOf(firstDate) : today;
   let start = usual, end = today, plain = true;
-  const r = COUNT_RANGES.find((x) => x.id && x.id === c.range);
+  // Counting by week always shows the last 12 months: more weeks than that are too many bars to read.
+  const r = by === "week" ? null : COUNT_RANGES.find((x) => x.id && x.id === c.range);
   if (r && r.years) { start = new Date(today.getFullYear() - r.years, today.getMonth(), today.getDate()); plain = false; }
   else if (r && r.id === "all") { start = first < today ? first : today; plain = false; }
   else if (r && r.id === "custom" && (c.from || c.to)) {
@@ -1857,9 +1858,13 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
   const noStops = Boolean(cfg && cfg.noStops);
   const ranges = canRange === "counts" ? COUNT_RANGES : CHART_RANGES;
-  const range = ranges.some((r) => r.id === (cfg && cfg.range)) ? cfg.range : "", from = (cfg && cfg.from) || "", to = (cfg && cfg.to) || "";
   const by = canRange === "counts" && cfg && (cfg.by === "week" || cfg.by === "year") ? cfg.by : "";
-  const set = (patch) => onChange({ hide: [...hide], noStops, range, from, to, by, ...patch });
+  // Counting by week is only for the last 12 months, so the dates can't be changed while it is chosen. The dates chosen
+  // before are kept, and come back when the count goes back to month or year.
+  const weekly = by === "week";
+  const kept = ranges.some((r) => r.id === (cfg && cfg.range)) ? cfg.range : "";
+  const range = weekly ? "" : kept, from = (cfg && cfg.from) || "", to = (cfg && cfg.to) || "";
+  const set = (patch) => onChange({ hide: [...hide], noStops, range: kept, from, to, by, ...patch });
   const changed = hide.size > 0 || noStops || Boolean(range) || Boolean(by);
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
@@ -1872,10 +1877,11 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
         <div data-graph-range>
           <label className="block">
             <span className="block font-bold mb-1">Display Date Range</span>
-            <select className={inputCls} style={inputStyle} value={range} data-graph-range-select onChange={(e) => set({ range: e.target.value })}>
-              {ranges.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            <select className={inputCls} style={{ ...inputStyle, opacity: weekly ? 0.6 : 1 }} value={range} disabled={weekly} data-graph-range-select onChange={(e) => set({ range: e.target.value })}>
+              {(weekly ? ranges.slice(0, 1) : ranges).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
             </select>
           </label>
+          {weekly && <p className="text-sm mt-1" data-graph-week-note style={{ color: C.muted }}>Counting by week shows the last 12 months.</p>}
           {range === "custom" && (
             <div className="flex gap-3 mt-2">
               <label className="text-sm flex-1" style={{ minWidth: 0 }}><span className="block mb-1">From</span>

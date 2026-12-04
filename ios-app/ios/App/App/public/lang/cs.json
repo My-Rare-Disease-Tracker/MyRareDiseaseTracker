@@ -3557,5 +3557,6 @@
   "Týden od {0}",
   "Nejvíce v týdnu od {0}: {1}.",
   "Nejvíce v roce {0}: {1}.",
-  "{0} od {1} do {2}."
+  "{0} od {1} do {2}.",
+  "Při počítání po týdnech se zobrazuje posledních {0} měsíců."
 ]

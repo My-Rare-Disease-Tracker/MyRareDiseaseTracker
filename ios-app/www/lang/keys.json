@@ -3557,5 +3557,6 @@
   "Week of {0}",
   "Most in the week of {0}: {1}.",
   "Most in the year {0}: {1}.",
-  "{0} from {1} to {2}."
+  "{0} from {1} to {2}.",
+  "Counting by week shows the last {0} months."
 ]

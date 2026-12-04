@@ -3557,5 +3557,6 @@
   "Woche ab {0}",
   "Am meisten in der Woche ab {0}: {1}.",
   "Am meisten im Jahr {0}: {1}.",
-  "{0} vom {1} bis {2}."
+  "{0} vom {1} bis {2}.",
+  "Bei der Zählung nach Woche werden die letzten {0} Monate angezeigt."
 ]

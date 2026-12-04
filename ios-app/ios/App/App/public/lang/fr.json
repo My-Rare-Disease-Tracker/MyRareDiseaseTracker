@@ -3557,5 +3557,6 @@
   "Semaine du {0}",
   "Le plus pendant la semaine du {0} : {1}.",
   "Le plus pendant l’année {0} : {1}.",
-  "{0} du {1} au {2}."
+  "{0} du {1} au {2}.",
+  "Le comptage par semaine affiche les {0} derniers mois."
 ]

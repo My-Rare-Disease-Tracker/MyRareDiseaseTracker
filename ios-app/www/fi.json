@@ -3557,5 +3557,6 @@
   "Viikko alkaen {0}",
   "Eniten viikolla alkaen {0}: {1}.",
   "Eniten vuonna {0}: {1}.",
-  "{0} aikavälillä {1} – {2}."
+  "{0} aikavälillä {1} – {2}.",
+  "Viikoittain laskettaessa näytetään viimeiset {0} kuukautta."
 ]

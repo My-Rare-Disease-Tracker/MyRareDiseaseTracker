@@ -3557,5 +3557,6 @@
   "Semana del {0}",
   "Más en la semana del {0}: {1}.",
   "Más en el año {0}: {1}.",
-  "{0} del {1} al {2}."
+  "{0} del {1} al {2}.",
+  "Al contar por semana se muestran los últimos {0} meses."
 ]

@@ -3557,5 +3557,6 @@
   "Uken fra {0}",
   "Flest i uken fra {0}: {1}.",
   "Flest i året {0}: {1}.",
-  "{0} fra {1} til {2}."
+  "{0} fra {1} til {2}.",
+  "Telling per uke viser de siste {0} månedene."
 ]
