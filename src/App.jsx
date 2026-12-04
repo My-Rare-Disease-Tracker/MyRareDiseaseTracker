@@ -605,7 +605,10 @@ const nameWithDose = (name, dose) => {
   const first = String(dose).trim().split(/\s+/)[0].toLowerCase();
   return first && name.toLowerCase().split(/\s+/).includes(first) ? dose : `${name} ${dose}`;
 };
-const chartLabel = (id) => (CHART_OPTIONS.find((c) => c.id === id) || { label: id }).label;
+// Lists that sit among the charts (they can't take treatment marks, so they aren't in CHART_OPTIONS) still need a name,
+// for the folded-up "(No results yet)" line.
+const LIST_CHART_NAMES = { eyeVisits: "Eye Visits", vaccines: "Vaccinations" };
+const chartLabel = (id) => (CHART_OPTIONS.find((c) => c.id === id) || { label: LIST_CHART_NAMES[id] || id }).label;
 
 // Works out what the Treatments form will save. Typing a known statin or SGLT2 inhibitor name
 // (in the name or dose box) files it under that class, with the dose kept. Fabry therapies and trial drugs are left as chosen.
