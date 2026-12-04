@@ -60,6 +60,18 @@ const TESTS = [
   { metric: "wbcCystine", re: /cystine/, need: /wbc|leu[ck]ocyte|white|granulocyte|half|hemi|intracell/, not: /urin/, units: ["nmol/mg"], typ: [0.01, 30] },
   { metric: "carnitine", re: /carnitine|carnitina/, need: /free|libre|frei/, not: /total|acyl|ester|ratio/, units: ["umol/l"], typ: [1, 200] },
   { metric: "copper", re: /\bcopper\b|\bkupfer\b|\bcobre\b|\bcuivre\b|\brame\b/, not: /urin|24|free|cerulo|orina/, units: ["ug/dl", "umol/l"], typ: [10, 400] },
+  // IgA nephropathy (not released): only read in the beta.
+  ...(typeof __BETA__ !== "undefined" && __BETA__ ? [
+    { metric: "cysC", re: /cystatin(?:\s*c)?\b/, not: /gfr|clearance/, units: ["mg/l"], typ: [0.2, 12] },
+    { metric: "bun", re: /\bbun\b|urea nitrogen|blood urea/, not: /urin|ratio|creat|orina|24/, units: ["mg/dl", "mmol/l"], typ: [2, 300] },
+    { metric: "alb", re: /\balbumin\b|\balbumina\b|\balbumine\b/, not: /creat|ratio|urin|micro|globulin|orina|harn|pre-?albumin|24/, units: ["g/dl", "g/l"], typ: [0.8, 6.5] },
+    { metric: "glucose", re: /\bglucose\b|\bglucosa\b|\bglukose\b|blood sugar/, not: /urin|tolerance|tetrasaccharide|estimated|average|\bcsf\b|orina|harn|phosphate/, units: ["mg/dl", "mmol/l"], typ: [20, 1500] },
+    { metric: "bili", re: /bilirubin\w*/, not: /direct|indirect|conjugated|urin|neonat|orina/, units: ["mg/dl", "umol/l"], typ: [0.1, 50] },
+    { metric: "igg", re: /\bigg\b|immunoglobulin g\b/, not: /subclass|igg\s*[1-4]|antibod|index|\bcsf\b|anti|\bab\b|titer/, units: ["mg/dl", "g/l"], typ: [50, 6000] },
+    { metric: "wbc", re: /\bwbc\b|white blood cells?\b|white cell count|leu[ck]ocytes?\b/, not: /urin|cystine|esterase|orina|harn|hpf|\bua\b/, units: ["10*3/ul"], typ: [0.3, 150] },
+    { metric: "sodium", re: /\bsodium\b|\bnatrium\b|\bsodio\b/, not: /urin|orina|harn|24|bicarbonate|fraction/, units: ["mmol/l"], typ: [100, 180] },
+    { metric: "inr", re: /\binr\b/, units: [""], typ: [0.5, 15] },
+  ] : []),
 ];
 const RULES = Object.fromEntries(LAB_MAP.map((r) => [r.metric, r]));
 export const TEXT_METRICS = TESTS.map((t) => t.metric);

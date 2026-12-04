@@ -5,6 +5,8 @@
 // Which lab results go on which chart. Most are matched by LOINC code; the Fabry-specific tests often have
 // no standard code, so they are matched by name. Values are converted to the units the app saves in.
 export const normUnit = (u) => (u || "").toLowerCase().replace(/\s/g, "").replace(/[µμ]/g, "u");
+// Tests for conditions that are not released yet are only matched in the beta (see BETA in conditions.js).
+const BETA = typeof __BETA__ !== "undefined" && __BETA__;
 export const LAB_MAP = [
   { metric: "lysoGb3", loinc: [], name: /lyso[\s-]?(gb3|gl-?3)|globotriaosylsphingosine/i,
     convert: (v, u) => (["nmol/l", "nm", ""].includes(normUnit(u)) ? v : null) },
@@ -53,6 +55,19 @@ export const LAB_MAP = [
     ["freeT4", ["3024-7"], { "ng/dl": 1, "pmol/l": 1 / 12.87 }],
     ["carnitine", ["14286-9"], { "umol/l": 1, "nmol/ml": 1 }],
     ["copper", ["5631-7"], { "ug/dl": 1, "mcg/dl": 1, "umol/l": 1 / 0.1574 }],
+    // IgA nephropathy (not released). These codes still need checking on loinc.org.
+    ...(BETA ? [
+      ["cysC", ["33863-2"], { "mg/l": 1 }],
+      ["bun", ["3094-0"], { "mg/dl": 1, "mmol/l": 2.801 }],
+      ["alb", ["1751-7"], { "g/dl": 1, "g/l": 0.1 }],
+      ["glucose", ["2345-7", "2339-0"], { "mg/dl": 1, "mmol/l": 18.016 }],
+      ["bili", ["1975-2"], { "mg/dl": 1, "umol/l": 1 / 17.1 }],
+      ["igg", ["2465-3"], { "mg/dl": 1, "g/l": 100 }],
+      ["wbc", ["6690-2", "26464-8"], { "10*3/ul": 1, "10^3/ul": 1, "k/ul": 1, "10*9/l": 1, "10^9/l": 1, "x10e3/ul": 1 }],
+      ["sodium", ["2951-2"], { "mmol/l": 1, "meq/l": 1 }],
+      ["inr", ["6301-6", "34714-6"], { "": 1, "{inr}": 1, "ratio": 1, "1": 1 }],
+      ["urbc", ["13945-1", "5808-5"], { "/[hpf]": 1, "/hpf": 1, "{#}/[hpf]": 1 }],
+    ] : []),
   ].map(([metric, loinc, units]) => ({
     metric, loinc,
     convert: (v, u) => { const f = units[normUnit(u)]; return f === undefined ? null : v * f; },

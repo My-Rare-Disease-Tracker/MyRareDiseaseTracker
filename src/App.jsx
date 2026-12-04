@@ -2,7 +2,7 @@ import { Fragment, cloneElement, createContext, isValidElement, useContext, useI
 import { createPortal } from "react-dom";
 import {
   CONDITIONS, CONDITION_IDS, DEFAULT_CONDITION, PALETTES, METRICS_EXTRA, EVENT_TYPES, MED_GROUPS_EXTRA, MEDS_EXTRA,
-  SAMPLE_DATES, SAMPLE_FAMILIES,
+  SAMPLE_DATES, SAMPLE_FAMILIES, MED_EVENT_GROUPS,
 } from "./conditions.js";
 import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
@@ -74,6 +74,13 @@ function BrandLogo({ size = "lg", align = "left" }) {
   );
 }
 
+// Shown with a condition that is in the beta only.
+function NotReleasedBadge() {
+  return (
+    <span className="inline-block px-2 py-1 rounded-md text-xs font-bold" data-not-released
+      style={{ background: C.chip, color: C.ink, border: `1px solid ${C.line}` }}>Not released: beta testing only</span>
+  );
+}
 function BetaTag({ onHero }) {
   if (!IS_BETA) return null;
   return (
@@ -472,7 +479,7 @@ const CHART_OPTIONS = [
 
 const MED_GROUPS = [
   { id: "fabry", label: "Fabry therapies", specific: true, charts: ["egfr", "gb3", "lysoGb3", "ada", "nab", "lvmi", "ivs", "troponin", "t1", "lge", "symptoms", "events"] },
-  { id: "kidney", label: "Kidney protection", charts: ["egfr", "uacr", "upcr", "sbp", "dbp"] },
+  { id: "kidney", label: "Kidney protection", charts: ["egfr", "creatinine", "uacr", "upcr", "sbp", "dbp"] },
   { id: "statin", label: "Cholesterol", charts: ["ldl"] },
   { id: "pain", label: "Nerve pain", charts: ["symptoms"] },
   ...MED_GROUPS_EXTRA,
@@ -585,7 +592,8 @@ const chartsForMed = (raw) => {
   const d = medInfo(m);
   // "gi" was the stomach-episode chart's name before other events existed.
   if (d.group === "custom") return (m.charts || []).map((c) => (c === "gi" ? "events" : c));
-  const charts = (MED_GROUPS.find((g) => g.id === d.group) || { charts: [] }).charts;
+  // A medicine can name its own charts; otherwise it is marked on its group's.
+  const charts = d.charts || (MED_GROUPS.find((g) => g.id === d.group) || { charts: [] }).charts;
   // Enzyme replacement therapies (Fabrazyme, Cerezyme, Lumizyme ...) are given by infusion, so they are also marked
   // on the infusion reaction graph. A clinical trial drug for one of those diseases may be an infusion too.
   return (d.infusion || (d.trial && INFUSION_GROUPS.has(d.group))) && !charts.includes("infRxn") ? [...charts, "infRxn"] : charts;
@@ -684,6 +692,8 @@ const SAMPLE = {
 // Each record tracks one condition. Records saved before conditions existed are Fabry.
 const conditionById = (id) => CONDITIONS.find((c) => c.id === id) || null;
 const condOf = (rec) => conditionById(rec && rec.condition) || conditionById(DEFAULT_CONDITION);
+// A condition's name in a list. One that isn't released (it is only ever in the beta) says so.
+const condOption = (c) => (c.released === false ? `${c.name} (Not released)` : c.name);
 const condCharts = (cond) => cond.categories.flatMap((c) => c.charts);
 const condMetricIds = (cond) => {
   const ids = new Set(condCharts(cond).filter((k) => metricById(k)));
@@ -695,10 +705,96 @@ const condMetricIds = (cond) => {
 };
 const metricLabel = (cond, m) => (cond.labels && cond.labels[m.id]) || m.label;
 const geneLabel = (cond) => cond.gene || "Gene";
+// A condition's one-time profile facts (profileFields in conditions.js), saved as short text under profile.extra.
+const cleanProfileExtra = (v) => {
+  const out = {};
+  if (v && typeof v === "object") {
+    Object.entries(v).slice(0, 40).forEach(([k, x]) => {
+      if (/^[A-Za-z0-9]{1,24}$/.test(k) && (typeof x === "string" || typeof x === "number") && String(x) !== "" && String(x).length <= 40) out[k] = String(x);
+    });
+  }
+  return out;
+};
+// The same facts as [label, value] rows, for the exports. Only the ones that were filled in.
+const profileExtraRows = (cond, profile) => {
+  const v = (profile && profile.extra) || {};
+  const rows = [];
+  const add = (f) => {
+    if (f.kind === "scores") f.parts.forEach((p) => { if (hasVal(v[p.id])) rows.push([`${f.label}: ${p.label}`, v[p.id]]); });
+    else if (hasVal(v[f.id])) rows.push([f.label, f.kind === "yesno" ? (v[f.id] === "yes" ? "Yes" : "No") : v[f.id]]);
+    if (f.then && v[f.id] === "yes") add(f.then);
+  };
+  ((cond.profileFields || {}).fields || []).forEach(add);
+  return rows;
+};
 const inheritanceOf = (cond, profile) => cond.inheritance((profile && profile.phenotype) || "");
 // One-tap event groups (stomach episodes, swelling, kidney stones ...). Each has a chart named by its id.
-const condEventGroups = (cond) => (cond.eventGroups || (cond.events ? [{ id: "events", ...cond.events }] : []))
-  .map((g) => ({ ...g, list: g.types.map(eventType).filter(Boolean) }));
+// MED_EVENT_GROUPS are the ones a medicine adds for every condition (a UTI button while on an SGLT2 inhibitor).
+const condEventGroups = (cond) => {
+  const own = cond.eventGroups || (cond.events ? [{ id: "events", ...cond.events }] : []);
+  return [...own, ...MED_EVENT_GROUPS.filter((g) => !own.some((o) => o.id === g.id))]
+    .map((g) => ({ ...g, list: g.types.map(eventType).filter(Boolean) }));
+};
+// ----- Charts and quick log items that depend on medicines or on kidney function -----
+// A medicine is being taken from its start date until its stop date (if it has one). On the stop date it counts as stopped.
+const medTaken = (m, on = today()) => Boolean(m.start) && m.start <= on && (!m.stop || m.stop > on);
+const takenMedIds = (meds) => new Set((meds || []).filter((m) => medTaken(m)).map((m) => effectiveMed(m).med));
+// The quick log groups to show: a group with whenMeds only while one of those medicines is being taken.
+const quickEventGroups = (cond, meds) => {
+  const taken = takenMedIds(meds);
+  return condEventGroups(cond).filter((g) => !g.whenMeds || g.whenMeds.some((id) => taken.has(id)));
+};
+// Whether a chart has anything saved for it.
+function chartHasData(cond, k, data) {
+  const grp = eventGroup(cond, k);
+  const any = (ids) => data.entries.some((e) => ids.some((id) => hasVal(e[id])));
+  return grp ? (data.events || []).some((e) => grp.types.includes(e.type))
+    : k === "egfr" ? any(["creatinine"]) : k === "stoneProcs" ? any(["stoneProc"]) : k === "eyeVisits" ? any(["eyeVisit", "eyeNotes"])
+    : k === "vaccines" ? any(["vaccine"]) : k === "bmi" ? any(["weight"]) : k === "symptoms" ? any(["pain", "fatigue"])
+    : HEARING_CHARTS.includes(k) ? any(HEARING_IDS) : any([k]);
+}
+const MED_LINKED = { id: "medLinked", label: "Linked to your medicines", medLinked: true };
+// The sections and charts to show for a record. Most are always there. Two kinds come and go:
+//  - a section with egfrBelow shows once the latest eGFR is under that number;
+//  - a chart in a medLinked section shows while a medicine that opens it is being taken.
+// A chart whose reason has gone but that has results saved (or whose medicine was stopped) is "parked": still listed,
+// folded up, with the reason in its name, and it opens with a tap. Nothing saved is ever removed.
+function gatedCategories(cond, categories, data) {
+  const parked = {};
+  const meds = data.meds || [];
+  const taken = takenMedIds(meds);
+  const hasLinked = categories.some((c) => c.medLinked);
+  const extra = !hasLinked && MED_EVENT_GROUPS.length ? [{ ...MED_LINKED, charts: MED_EVENT_GROUPS.map((g) => g.id) }] : [];
+  const latestEGFR = () => {
+    const rows = data.entries.filter((e) => hasVal(e.creatinine)).sort((a, b) => b.date.localeCompare(a.date));
+    for (const e of rows) { const r = calcEGFR(e, data.profile); if (r && r.value) return r.value; }
+    return null;
+  };
+  let egfr;
+  const out = [...categories, ...extra].map((c) => {
+    if (c.egfrBelow) {
+      if (egfr === undefined) egfr = latestEGFR();
+      if (egfr !== null && egfr < c.egfrBelow) return c;
+      const kept = c.charts.filter((k) => chartHasData(cond, k, data));
+      kept.forEach((k) => { parked[k] = { why: "egfr", n: c.egfrBelow }; });
+      return { ...c, charts: kept };
+    }
+    if (c.medLinked) {
+      const kept = c.charts.filter((k) => {
+        const grp = eventGroup(cond, k);
+        const openers = [...MEDS.filter((m) => (m.opens || []).includes(k)).map((m) => m.id), ...((grp && grp.whenMeds) || [])];
+        if (openers.some((id) => taken.has(id))) return true;
+        const stopped = meds.filter((m) => openers.includes(effectiveMed(m).med) && !medTaken(m) && m.stop);
+        if (!stopped.length && !chartHasData(cond, k, data)) return false;
+        parked[k] = { why: "med", names: [...new Set(stopped.map((m) => medInfo(m).short))] };
+        return true;
+      });
+      return { ...c, charts: kept };
+    }
+    return c;
+  }).filter((c) => c.charts.length);
+  return { categories: out, parked };
+}
 // The 1-to-10 scores in the quick log: pain and fatigue where the condition charts them, plus its own (like Pompe's
 // shortness of breath).
 const quickScores = (cond) => [
@@ -761,7 +857,7 @@ function makeSample(cond) {
   const events = (sm.events || []).map(([type, n], i) => ({ id: `g${i}`, date: daysAgo(n), type }));
   // Infusion reactions are their own results, on their own dates.
   const infusions = (sm.infusions || []).map(([date, infRxn, infPremeds, infMin], i) => ({ id: `s${20 + i}`, date, infRxn, infPremeds, infMin }));
-  const family = SAMPLE_FAMILIES[cond.inheritance(sm.profile.phenotype || "")] || SAMPLE_FAMILIES.xl;
+  const family = cond.genetic === false ? [] : SAMPLE_FAMILIES[cond.inheritance(sm.profile.phenotype || "")] || SAMPLE_FAMILIES.xl;
   return { condition: cond.id, profile: { ...sm.profile }, entries: [...entries, ...infusions], meds, events, family: family.map((f) => ({ ...f })) };
 }
 
@@ -977,6 +1073,7 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
       ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
       ["", "Profile", "Condition", cond.name, "", ""],
       ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
+    ...profileExtraRows(cond, data.profile).map(([label, value]) => ["", "Profile", label, value, "", ""]),
       ["", "Profile", "Sex", data.profile.sex || "", "", ""],
       ["", "Profile", "Export day", exportDay, "day", "The day this file was made, counted like the Day column"],
       ["", "Profile", "Age on day 0", age(first), "years", ""],
@@ -994,8 +1091,9 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
     ...exportAbout(data, { forAI, period }).map((t) => ["", "About", t, "", "", ""]),
     ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
     ["", "Profile", "Condition", cond.name, "", ""],
-    ["", "Profile", `${geneLabel(cond)} variant`, data.profile.mutation || "", "", ""],
+    ...(cond.genetic === false ? [] : [["", "Profile", `${geneLabel(cond)} variant`, data.profile.mutation || "", "", ""]]),
     ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
+    ...profileExtraRows(cond, data.profile).map(([label, value]) => ["", "Profile", label, value, "", ""]),
     ["", "Profile", "Birth date", data.profile.birthDate || "", "", ""],
     ["", "Profile", "Sex", data.profile.sex || "", "", ""],
     ["", "Profile", "Height, latest", height ? units.show("heightCm", height.cm) : "", height ? units.unit(hm) : "", height ? `measured ${height.date}` : ""],
@@ -3059,7 +3157,8 @@ function VaccineCard({ entries, onTable }) {
             {shown.map((e, i) => (
               <tr key={e.id} style={{ borderTop: `1px solid ${C.line}`, background: i % 2 ? C.subtle : "transparent" }}>
                 <td className={cell} style={{ whiteSpace: "nowrap" }}>{fmtDate(toT(e.date))}</td>
-                <td className={cell} style={{ fontWeight: 700 }}>{choiceLabel(vm, e.vaccine)}</td>
+                <td className={cell} style={{ fontWeight: 700 }}>{choiceLabel(vm, e.vaccine)}
+                  {Number(e.vaccineLive) === 1 && hasVal(e.vaccineLive) && <span className="block text-sm" style={{ fontWeight: 400, color: C.muted }}>Live vaccine</span>}</td>
                 <td className={cell} data-no-translate style={{ whiteSpace: "pre-wrap", color: C.muted }}>{e.vaccineNotes || ""}</td>
               </tr>
             ))}
@@ -3836,7 +3935,7 @@ function watchConfig(cond, person, family, inf = {}) {
       max: scoreMax(r), unit: r.hours ? "h" : "",
       // The score's color on the phone's charts, and whether a higher number is better (quality of life).
       rgb: r.rgb || "15,110,120", high: /\(best\)\s*$/i.test(r.prompt || "") })),
-    groups: condEventGroups(cond).map((g) => ({ title: tr(g.title), types: g.list.map((t) => ({ id: t.id, label: tr(t.label) })) })),
+    groups: condEventGroups(cond).filter((g) => !g.whenMeds && !g.toggle).map((g) => ({ title: tr(g.title), types: g.list.map((t) => ({ id: t.id, label: tr(t.label) })) })),
     ...(infusionOn ? { infusion: {
       premeds: pm.options.map((o) => ({ id: o.value, label: tr(o.label), on: standing.includes(o.value) })),
       times: DURATION_CHOICES.map((n) => ({ minutes: n, label: tr(durText(n)) })),
@@ -6562,6 +6661,7 @@ function sanitizeRecord(p) {
       // Whether they're on infusions (shows or hides the infusion reaction log); "" until it's answered.
       infusions: ["yes", "no"].includes(prof.infusions) ? prof.infusions : "",
       // Pacemaker or ICD (asked on the Heart charts): "" until it's answered, and when it was placed.
+      extra: cleanProfileExtra(prof.extra),
       device: ["yes", "no"].includes(prof.device) ? prof.device : "",
       deviceDate: prof.device === "yes" && isDate(prof.deviceDate) ? prof.deviceDate : "",
       // Where the person is, for trial alerts. Only ever used on this phone.
@@ -6776,7 +6876,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
           <Field label="Rare condition to track for them">
             <select className={inputCls} style={inputStyle} value={formCond.id}
               onChange={(e) => setForm({ ...form, condition: e.target.value })}>
-              {CONDITIONS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {CONDITIONS.map((c) => <option key={c.id} value={c.id}>{condOption(c)}</option>)}
             </select>
           </Field>
           {formCond.infusionLog && (
@@ -6801,6 +6901,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
               ))}
             </div>
           </div>
+          {formCond.genetic !== false && (<>
           <Field label={`Their ${geneLabel(formCond)} variant, if known`}>
             <input className={inputCls} style={inputStyle} value={variant} placeholder="e.g. c.644A>G (p.N215S)"
               onChange={(e) => setForm({ ...form, mutation: e.target.value, mutationTouched: true })} />
@@ -6808,6 +6909,7 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
           {related && !form.mutationTouched && currentMutation && (
             <p className="text-sm -mt-2 mb-3" style={{ color: C.muted }}>Filled in from this record, because relatives usually share the same variant.</p>
           )}
+          </>)}
           <p className="text-sm mb-3" style={{ color: C.muted }}>
             You can change any of this later in Profile. Only keep a record for someone else with their permission, or
             if you're their parent or guardian.
@@ -7419,6 +7521,91 @@ function QuickProcedure({ onSave }) {
 }
 
 // A quick-log event that asks for a short note before saving (like what a hospital stay was for).
+// A condition's one-time facts in the profile (like the biopsy date and MEST-C score for IgA nephropathy). All optional.
+function ConditionProfileFields({ def, value, onChange }) {
+  const v = value || {};
+  const set = (id, x) => { const next = { ...v }; if (x === "") delete next[id]; else next[id] = x; onChange(next); };
+  const field = (f) => (f.kind === "date" ? (
+    <Field key={f.id} label={f.label}>
+      <input type="date" className={inputCls} style={inputStyle} max={today()} value={v[f.id] || ""} onChange={(e) => set(f.id, e.target.value)} />
+    </Field>
+  ) : f.kind === "age" ? (
+    <Field key={f.id} label={f.label}>
+      <input type="number" inputMode="numeric" min={0} max={120} className={inputCls} style={inputStyle} value={v[f.id] || ""}
+        onChange={(e) => set(f.id, e.target.value === "" ? "" : String(Math.max(0, Math.min(120, Math.round(Number(e.target.value) || 0)))))} />
+    </Field>
+  ) : f.kind === "yesno" ? (
+    <div key={f.id}>
+      <Field label={f.label}>
+        <select className={inputCls} style={inputStyle} value={v[f.id] || ""} onChange={(e) => set(f.id, e.target.value)}>
+          <option value="">Not answered</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </Field>
+      {f.then && v[f.id] === "yes" && field(f.then)}
+    </div>
+  ) : f.kind === "scores" ? (
+    <fieldset key={f.id} className="mb-3">
+      <legend className="block text-sm mb-1" style={{ color: C.muted }}>{f.label}</legend>
+      <div className="grid grid-cols-5 gap-2">
+        {f.parts.map((p) => (
+          <label key={p.id} className="text-sm text-center">
+            <span className="block font-bold mb-1" data-no-translate>{p.label}</span>
+            <select className={inputCls} style={{ ...inputStyle, paddingLeft: 6, paddingRight: 6 }} value={v[p.id] || ""} data-no-translate
+              aria-label={`${f.label}: ${p.label}`} onChange={(e) => set(p.id, e.target.value)}>
+              <option value="">–</option>
+              {Array.from({ length: p.max + 1 }, (_, i) => <option key={i} value={String(i)}>{i}</option>)}
+            </select>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  ) : null);
+  return (
+    <div className="p-3 mb-3 rounded-lg" data-condition-profile style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+      <h3 className="text-base font-bold mb-1">{def.title}</h3>
+      <p className="text-sm mb-3" style={{ color: C.muted }}>These are optional. Fill in what you know.</p>
+      {def.fields.map(field)}
+    </div>
+  );
+}
+
+// A quick log item that asks one yes/no question before saving (and, with askNote, a short note). Its group has two
+// types: the first is saved for "no", the second for "yes". done: already logged today (for once-a-day items).
+function ToggleEvent({ grp, onSave, done }) {
+  const [open, setOpen] = useState(false);
+  const [yes, setYes] = useState(false);
+  const [note, setNote] = useState("");
+  const [g, gYes] = grp.list;
+  if (!g || !gYes) return null;
+  const close = () => { setOpen(false); setYes(false); setNote(""); };
+  return !open ? (
+    <button onClick={() => setOpen(true)} aria-pressed={grp.daily ? Boolean(done) : undefined}
+      className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+      style={done ? { border: `2px solid ${g.color}`, color: "#FFFFFF", background: g.color } : { border: `2px solid ${g.color}`, color: g.color, background: C.surface }}>
+      {g.label}
+    </button>
+  ) : (
+    <div className="fx-fade p-3 rounded-md" data-toggle-event style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+      {grp.askNote && (
+        <Field label={grp.askNote}>
+          <input className={inputCls} style={inputStyle} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      )}
+      <label className="flex items-center gap-3 mb-3 text-base cursor-pointer" style={{ color: C.ink, minHeight: 44 }}>
+        <input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)}
+          style={{ width: 24, height: 24, flexShrink: 0, accentColor: "var(--accent)" }} />
+        <span>{grp.toggle}</span>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => { onSave(yes ? gYes.id : g.id, note.trim()); close(); }}>Save</Button>
+        <Button kind="secondary" onClick={close}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
 function NoteEvent({ grp, onSave }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -9117,7 +9304,7 @@ function FabryTracker() {
   INFO_COND = cond.id;
   // The boxes on the Add tab for one chart group: its tests, plus pain and fatigue where the group charts them.
   const chartName = (k) => (eventGroup(cond, k) ? eventGroup(cond, k).chartTitle : chartLabel(k));
-  const addFields = (c) => c.charts.flatMap((k) => (k === "symptoms" ? ["pain", "fatigue"] : k === "eyeVisits" ? ["eyeVisit", "eyeNotes"] : k === "stoneProcs" ? ["stoneProc", "stoneSide", "stoneNotes"] : k === "vaccines" ? ["vaccine", "vaccineNotes"] : k === "egfr" || k === "events" || k === "infRxn" ? [] : [k]))
+  const addFields = (c) => c.charts.flatMap((k) => (k === "symptoms" ? ["pain", "fatigue"] : k === "eyeVisits" ? ["eyeVisit", "eyeNotes"] : k === "stoneProcs" ? ["stoneProc", "stoneSide", "stoneNotes"] : k === "vaccines" ? (askLiveVaccine ? ["vaccine", "vaccineLive", "vaccineNotes"] : ["vaccine", "vaccineNotes"]) : k === "creatinine" && c.charts.includes("egfr") ? [] : k === "egfr" || k === "events" || k === "infRxn" ? [] : [k]))
     .map(metricById).filter(Boolean);
   const setData = (upd) => setRecords((rs) => {
     const cur = rs[activeId] || EMPTY;
@@ -9136,7 +9323,11 @@ function FabryTracker() {
   // The infusion reaction log (quick log, Trends, Add) and the premedications under Treatments are only for someone
   // on infusions.
   const infusion = infusionStatus(data, cond);
-  const shownCategories = cond.categories.filter((c) => infusion.show || !c.charts.includes("infRxn"));
+  const gated = gatedCategories(cond, cond.categories.filter((c) => infusion.show || !c.charts.includes("infRxn")), data);
+  const shownCategories = gated.categories;
+  const parkedCharts = gated.parked;
+  // While a medicine with liveVaccine is being taken, a vaccination also asks whether it was a live vaccine.
+  const askLiveVaccine = (data.meds || []).some((m) => medTaken(m) && (MEDS.find((x) => x.id === effectiveMed(m).med) || {}).liveVaccine);
   const shownCharts = shownCategories.flatMap((c) => c.charts);
   const medChoices = cond.meds.filter((id) => infusion.on || (MEDS.find((m) => m.id === id) || {}).group !== "premeds");
   const [medForm, setMedForm] = useState({ med: cond.meds[0], start: today(), stop: "", startDose: "", customName: "", charts: [] });
@@ -10202,7 +10393,7 @@ function FabryTracker() {
       entry[m.id] = m.kind === "titer" ? parseTiter(form[m.id]) : units.storeFrom(m.id, form[m.id], form[`u_${m.id}`] || units.unit(m));
     });
     // Vaccination notes belong to a vaccine: without one chosen there is nothing to list them under.
-    if (!hasVal(entry.vaccine)) delete entry.vaccineNotes;
+    if (!hasVal(entry.vaccine)) { delete entry.vaccineNotes; delete entry.vaccineLive; }
     if (hasVal(form.creatinine)) {
       const v = Number(form.creatinine);
       entry.creatinine = creatUnit === "umol" ? roundTo(v / UMOL_PER_MGDL, 4) : v;
@@ -10875,7 +11066,7 @@ function FabryTracker() {
               <select className={inputCls} style={{ ...darkInput, fontWeight: chosen ? 700 : 400 }} value={setup.condition}
                 onChange={(e) => setSetup({ ...setup, condition: e.target.value, phenotype: "", infusions: "" })}>
                 <option value="">Choose a condition</option>
-                {CONDITIONS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {CONDITIONS.map((c) => <option key={c.id} value={c.id}>{condOption(c)}</option>)}
               </select>
             </Field>
             {chosen && (
@@ -10929,6 +11120,7 @@ function FabryTracker() {
                 </select>
               </Field>
             )}
+            {!(chosen && chosen.genetic === false) && (<>
             <Field label={`${chosen ? geneLabel(chosen) : "Gene"} variant, if you know it (optional)`}>
               <input className={inputCls} style={darkInput} placeholder={chosen && chosen.sample ? `e.g. ${chosen.sample.profile.mutation}` : "e.g. c.644A>G (p.N215S)"} value={setup.mutation}
                 onChange={(e) => setSetup({ ...setup, mutation: e.target.value })} />
@@ -10938,6 +11130,7 @@ function FabryTracker() {
                 ? "Filled in from your record, because relatives usually share the same variant. Change it if theirs is different."
                 : `You'll find it on ${other ? "their" : "your"} genetic test report. You can add it later in Profile.`}
             </p>
+            </>)}
             <div className="mt-4 mb-4 pt-4" style={{ borderTop: `1px solid ${C.line}` }}>
               <h3 className="text-base font-bold mb-2" style={{ color: C.ink }}>Clinical Trial Proximity Alerts</h3>
               <Field label="Your country (optional)">
@@ -11062,13 +11255,14 @@ function FabryTracker() {
             </p>
           )}
           <h1 className="text-2xl font-bold leading-tight">
-            {data.profile.mutation
+            {cond.genetic === false ? cond.name : data.profile.mutation
               ? `${cond.gene && !data.profile.mutation.toUpperCase().startsWith(cond.gene.toUpperCase()) ? `${cond.gene} ` : ""}${data.profile.mutation}`
               : `Add ${activePerson.id === SELF ? "your" : "the"} ${cond.gene ? `${cond.gene} ` : "gene "}variant`}
           </h1>
           <p className="text-sm mt-1" style={{ color: C.muted }}>
             {cond.name}{data.profile.phenotype ? `, ${data.profile.phenotype}` : ""}. {status}
           </p>
+          {cond.released === false && <p className="mt-1"><NotReleasedBadge /></p>}
         </header>
 
         <div key={`${tab}-${dropId}`} className={dropping ? "" : "fx-fade"}>
@@ -11176,10 +11370,12 @@ function FabryTracker() {
                   {row.note && <p className="text-xs -mt-2 mb-4" style={{ color: C.muted }}>{row.note}</p>}
                 </div>
               ))}
-              {condEventGroups(cond).map((grp, gi) => (
-                <div key={grp.id} className={gi ? "mt-4" : ""}>
+              {quickEventGroups(cond, data.meds).map((grp, gi) => (
+                <div key={grp.id} className={gi ? "mt-4" : ""} data-quick-group={grp.id}>
                   <p className="text-sm mb-2" style={{ color: C.muted }}>{grp.title}</p>
-                  {grp.askNote ? <NoteEvent grp={grp} onSave={(type, note) => logGI(type, note)} /> : (
+                  {grp.toggle ? <ToggleEvent grp={grp} done={grp.daily && (data.events || []).some((e) => grp.types.includes(e.type) && e.date === today())}
+                    onSave={(type, note) => logGI(type, note)} />
+                    : grp.askNote ? <NoteEvent grp={grp} onSave={(type, note) => logGI(type, note)} /> : (
                   <div className={`grid gap-2 ${grp.list.length > 2 ? "grid-cols-3" : grp.list.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                     {grp.list.map((g) => {
                       const once = grp.daily || grp.perTypeDaily;
@@ -11199,6 +11395,16 @@ function FabryTracker() {
                 </div>
               ))}
               {infusion.on && <QuickInfusion standing={standingPremeds} onSave={logInfusion} />}
+              {cond.quickBP && (
+                <div className="mt-4" data-quick-bp>
+                  <p className="text-sm mb-2" style={{ color: C.muted }}>Blood pressure at home</p>
+                  <button onClick={() => goTo("add", "add-bp")}
+                    className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+                    style={{ border: `2px solid ${C.accent}`, color: C.accent, background: C.surface }}>
+                    Add a home blood pressure reading
+                  </button>
+                </div>
+              )}
               {cond.quickProcedure && (
                 <QuickProcedure onSave={(f) => {
                   const id = uid();
@@ -11307,13 +11513,30 @@ function FabryTracker() {
                         // (The tour points at the first chart, so that one stays open while the tour runs.)
                         const grpK = eventGroup(cond, k);
                         const mK = metricById(k);
-                        const any = (ids) => data.entries.some((e) => ids.some((id) => hasVal(e[id])));
-                        const hasData = grpK ? (data.events || []).some((e) => grpK.types.includes(e.type))
-                          : k === "egfr" ? any(["creatinine"]) : k === "stoneProcs" ? any(["stoneProc"]) : k === "eyeVisits" ? any(["eyeVisit", "eyeNotes"])
-                          : k === "vaccines" ? any(["vaccine"]) : k === "bmi" ? any(["weight"]) : k === "symptoms" ? any(["pain", "fatigue"])
-                          : HEARING_CHARTS.includes(k) ? any(HEARING_IDS) : any([k]);
+                        const hasData = chartHasData(cond, k, data);
                         const keepOpen = tourOn && isMarker;
                         const known = grpK || mK || ["egfr", "stoneProcs", "eyeVisits", "vaccines", "bmi", "symptoms", ...HEARING_CHARTS].includes(k);
+                        // A parked chart (its medicine was stopped, or kidney function is back above the line) is one line
+                        // with the reason in it, and opens with a tap. Its results are all still there.
+                        const park = parkedCharts[k];
+                        if (park && !openEmpty[k]) {
+                          return (
+                            <div key={k} data-parked-chart={k}>
+                              <button onClick={() => setOpenEmpty((x) => ({ ...x, [k]: true }))} aria-expanded="false"
+                                className="fx-press w-full flex items-center justify-between gap-3 p-3 mb-2 rounded-lg text-left focus:outline-none focus:ring-2"
+                                style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+                                <span className="text-base">
+                                  <span className="font-bold" style={{ color: C.ink }}>{mK ? metricLabel(cond, mK) : chartName(k)}</span>{" "}
+                                  <span style={{ color: C.muted }}>
+                                    {park.why === "egfr" ? `(eGFR is ${park.n} or above)`
+                                      : park.names.length ? `(${dyn(park.names.map((n) => tr(n)).join(", "))} stopped)` : "(not linked to a current medicine)"}
+                                  </span>
+                                </span>
+                                <span className="text-lg" aria-hidden="true" style={{ color: C.muted }}>▸</span>
+                              </button>
+                            </div>
+                          );
+                        }
                         if (known && !hasData && !openEmpty[k] && !keepOpen) {
                           return (
                             <div key={k} data-empty-chart={k}>
@@ -11329,10 +11552,10 @@ function FabryTracker() {
                             </div>
                           );
                         }
-                        const hideAgain = known && !hasData && openEmpty[k] && !keepOpen && (
+                        const hideAgain = known && (park || !hasData) && openEmpty[k] && !keepOpen && (
                           <div className="-mt-2 mb-3 text-right">
                             <button className="text-sm underline" style={{ color: C.accent }}
-                              onClick={() => setOpenEmpty((x) => { const n = { ...x }; delete n[k]; return n; })}>Hide until it has results</button>
+                              onClick={() => setOpenEmpty((x) => { const n = { ...x }; delete n[k]; return n; })}>{park ? "Fold this up again" : "Hide until it has results"}</button>
                           </div>
                         );
                         // Treatments marked on this chart, after the chart's own treatment filter.
@@ -11437,7 +11660,7 @@ function FabryTracker() {
               </Field>
               <p className="text-sm mb-3" style={{ color: C.muted }}>Fill in only the results you have from this date.</p>
               {shownCategories.filter((c) => addFields(c).length || c.charts.includes("egfr") || c.charts.includes("pta") || c.charts.includes("infRxn")).map((c) => (
-                <div key={c.id}>
+                <div key={c.id} id={c.charts.includes("sbp") ? "add-bp" : undefined} style={{ scrollMarginTop: 72 }}>
                   <h3 className="text-base font-bold mt-4 mb-2 pb-1" style={{ color: C.accent, borderBottom: `1px solid ${C.line}` }}>
                     {c.label}
                   </h3>
@@ -11572,7 +11795,7 @@ function FabryTracker() {
                     .map((g) => (
                       <optgroup key={g.id} label={g.label}>
                         {medChoices.map((id) => MEDS.find((m) => m.id === id)).filter((m) => m && m.group === g.id)
-                          .map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                          .map((m) => <option key={m.id} value={m.id}>{(cond.medNames && cond.medNames[m.id]) || m.name}</option>)}
                       </optgroup>
                     ))}
                 </select>
@@ -11843,24 +12066,32 @@ function FabryTracker() {
                   {t.intro && <p className="text-base mb-2">{t.intro}</p>}
                   {t.items && (
                     <ul className="mb-2" style={{ paddingLeft: 0 }}>
-                      {t.items.map((it) => (
-                        <li key={it.term} className="text-base mb-2" style={{ paddingLeft: 12, borderLeft: `3px solid ${C.accent}` }}>
-                          <span className="font-bold">{it.term}</span>{" "}{it.text}
+                      {t.items.map((it, j) => (
+                        <li key={it.term || j} className="text-base mb-2" style={{ paddingLeft: 12, borderLeft: `3px solid ${C.accent}` }}>
+                          {it.term && <><span className="font-bold">{it.term}</span>{" "}</>}{it.text}
                         </li>
                       ))}
                     </ul>
                   )}
                   {t.outro && <p className="text-base mb-2">{t.outro}</p>}
+                  {(t.links || []).map((l) => (
+                    <p key={l.href} className="text-base mb-2">
+                      <a href={l.href} target="_blank" rel="noopener noreferrer" className="underline font-bold" style={{ color: C.accent }}>{l.label}</a>
+                      {l.note && <span className="block text-sm" style={{ color: C.muted }}>{l.note}</span>}
+                    </p>
+                  ))}
                 </div>
               )))}
               <p className="text-sm" style={{ color: C.muted }}>
                 General information to help you talk with your care team. Everyone's situation is different.
               </p>
             </section>
+            {cond.genetic !== false && (
             <div data-tour="learn-inheritance">
             <InheritanceCard cond={cond} mode={inheritanceOf(cond, data.profile)} type={data.profile.phenotype}
               onType={(t) => setData((d) => ({ ...d, profile: { ...d.profile, phenotype: t } }))} />
             </div>
+            )}
 
             <div data-tour="learn-support">
               <h2 className="text-lg font-bold mb-2">Patient support</h2>
@@ -11868,6 +12099,9 @@ function FabryTracker() {
                 Connect with other people living with {cond.name} and with organizations that support them.
               </p>
             </div>
+            {supportOrgs(cond, region).length === 0 && (
+              <p className="text-sm mb-3" style={{ color: C.muted }}>No patient organizations are listed for this condition yet.</p>
+            )}
             {supportOrgs(cond, region).map((o) => (
               <section key={o.name} className="p-4 mb-3 rounded-lg"
                 style={{ background: C.surface, border: `1px solid ${C.line}`, borderLeft: `4px solid ${o.color}` }}>
@@ -12123,17 +12357,19 @@ function FabryTracker() {
                 <select className={inputCls} style={inputStyle} value={cond.id}
                   onChange={(e) => setData((d) => ({ ...d, condition: e.target.value,
                     profile: { ...d.profile, phenotype: (conditionById(e.target.value).types || []).includes(d.profile.phenotype) ? d.profile.phenotype : "" } }))}>
-                  {CONDITIONS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {CONDITIONS.map((c) => <option key={c.id} value={c.id}>{condOption(c)}</option>)}
                 </select>
               </Field>
               <p className="text-sm -mt-2 mb-3" style={{ color: C.muted }}>
                 Changing it changes the charts, treatments and Learn tab. Results you've already saved are kept.
               </p>
+              {cond.genetic !== false && (<>
               <Field label={`${geneLabel(cond)} variant (from the genetic test report)${cond.geneHint ? `, ${cond.geneHint}` : ""}`}>
                 <input className={inputCls} style={inputStyle} placeholder={cond.sample ? `e.g. ${cond.sample.profile.mutation}` : "e.g. c.644A>G (p.N215S)"}
                   value={data.profile.mutation}
                   onChange={(e) => setData((d) => ({ ...d, profile: { ...d.profile, mutation: e.target.value } }))} />
               </Field>
+              </>)}
               {cond.types.length > 0 && (
                 <Field label={cond.typeLabel}>
                   <select className={inputCls} style={inputStyle} value={data.profile.phenotype}
@@ -12142,6 +12378,10 @@ function FabryTracker() {
                     {cond.types.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </Field>
+              )}
+              {cond.profileFields && (
+                <ConditionProfileFields def={cond.profileFields} value={data.profile.extra}
+                  onChange={(extra) => setData((d) => ({ ...d, profile: { ...d.profile, extra } }))} />
               )}
               {cond.infusionLog && (
                 <div data-infusion-question>
