@@ -3544,9 +3544,18 @@
   "Označeno jako prohlédnuté",
   "Zaškrtnutím „Prohlédnuto“ u studie ji odeberete ze svého seznamu. Aplikace vás na ni už nebude upozorňovat.",
   "Zaškrtnutím „Prohlédnuto“ u článku jej odeberete ze svého seznamu. Aplikace vás na něj už nebude upozorňovat.",
-  "Zobrazit",
+  "Zobrazené období",
   "Vlastní rozsah dat",
   "První datum musí být dřívější než poslední.",
   "V zobrazeném období nejsou žádné výsledky.",
-  "Zobrazeno: {0} až {1}."
+  "Zobrazeno: {0} až {1}.",
+  "Obnovit výchozí nastavení grafu",
+  "Počítat podle",
+  "Týden",
+  "Počítáno po týdnech.",
+  "Počítáno po letech.",
+  "Týden od {0}",
+  "Nejvíce v týdnu od {0}: {1}.",
+  "Nejvíce v roce {0}: {1}.",
+  "{0} od {1} do {2}."
 ]

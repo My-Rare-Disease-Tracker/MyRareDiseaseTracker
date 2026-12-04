@@ -3544,9 +3544,18 @@
   "Als angesehen markiert",
   "Setzen Sie bei einer Studie das Häkchen „Angesehen“, um sie von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über sie.",
   "Setzen Sie bei einem Artikel das Häkchen „Angesehen“, um ihn von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über ihn.",
-  "Anzeigen",
+  "Angezeigter Zeitraum",
   "Eigener Zeitraum",
   "Das erste Datum muss vor dem letzten liegen.",
   "Keine Ergebnisse im angezeigten Zeitraum.",
-  "Angezeigt: {0} bis {1}."
+  "Angezeigt: {0} bis {1}.",
+  "Diagramm auf Standard zurücksetzen",
+  "Zählen nach",
+  "Woche",
+  "Nach Woche gezählt.",
+  "Nach Jahr gezählt.",
+  "Woche ab {0}",
+  "Am meisten in der Woche ab {0}: {1}.",
+  "Am meisten im Jahr {0}: {1}.",
+  "{0} vom {1} bis {2}."
 ]

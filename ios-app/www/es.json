@@ -3544,9 +3544,18 @@
   "Marcado como revisado",
   "Marque «Revisado» en un estudio para quitarlo de su lista. La app no volverá a avisarle sobre él.",
   "Marque «Revisado» en un artículo para quitarlo de su lista. La app no volverá a avisarle sobre él.",
-  "Mostrar",
+  "Intervalo de fechas mostrado",
   "Intervalo de fechas personalizado",
   "La primera fecha debe ser anterior a la última.",
   "No hay resultados en las fechas mostradas.",
-  "Se muestra del {0} al {1}."
+  "Se muestra del {0} al {1}.",
+  "Restablecer el gráfico a los valores predeterminados",
+  "Contar por",
+  "Semana",
+  "Contado por semana.",
+  "Contado por año.",
+  "Semana del {0}",
+  "Más en la semana del {0}: {1}.",
+  "Más en el año {0}: {1}.",
+  "{0} del {1} al {2}."
 ]

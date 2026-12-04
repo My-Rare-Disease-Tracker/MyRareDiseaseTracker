@@ -3544,9 +3544,18 @@
   "Merket som gjennomgått",
   "Kryss av for «Gjennomgått» på en studie for å fjerne den fra listen din. Appen varsler deg ikke om den igjen.",
   "Kryss av for «Gjennomgått» på en artikkel for å fjerne den fra listen din. Appen varsler deg ikke om den igjen.",
-  "Vis",
+  "Datoområde som vises",
   "Egendefinert datoområde",
   "Den første datoen må være før den siste.",
   "Ingen resultater i datoene som vises.",
-  "Viser {0} til {1}."
+  "Viser {0} til {1}.",
+  "Tilbakestill diagrammet til standard",
+  "Tell per",
+  "Uke",
+  "Telt per uke.",
+  "Telt per år.",
+  "Uken fra {0}",
+  "Flest i uken fra {0}: {1}.",
+  "Flest i året {0}: {1}.",
+  "{0} fra {1} til {2}."
 ]

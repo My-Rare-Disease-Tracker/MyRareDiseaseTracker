@@ -3544,9 +3544,18 @@
   "Merkitty katsotuksi",
   "Valitse tutkimuksen kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää.",
   "Valitse artikkelin kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää.",
-  "Näytä",
+  "Näytettävä aikaväli",
   "Oma aikaväli",
   "Ensimmäisen päivämäärän on oltava ennen viimeistä.",
   "Näytettävällä aikavälillä ei ole tuloksia.",
-  "Näytetään {0} – {1}."
+  "Näytetään {0} – {1}.",
+  "Palauta kaavion oletukset",
+  "Laskentajakso",
+  "Viikko",
+  "Laskettu viikoittain.",
+  "Laskettu vuosittain.",
+  "Viikko alkaen {0}",
+  "Eniten viikolla alkaen {0}: {1}.",
+  "Eniten vuonna {0}: {1}.",
+  "{0} aikavälillä {1} – {2}."
 ]

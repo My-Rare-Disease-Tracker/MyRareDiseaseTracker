@@ -1415,7 +1415,7 @@ function ChartSummary({ sentences }) {
         <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
           style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
       )}
-      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} shown={opts.shown} />}
+      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} shown={opts.shown} by={opts.by} />}
       {optsLink && optsOpen && <ChartOptions {...opts} />}
       {open && sentences.length > 0 && (
         <div className="mt-1 p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
@@ -1567,8 +1567,10 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
   );
 }
 
-// Stacked monthly bar chart. rows: [{ key, m, [series.key]: count }]
-function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label, title }) {
+// Stacked bar chart of counts, one bar for each week, month or year.
+// rows: [{ key, m (the label under the bar), full (its name in words), t0, t1 (when it starts and ends), [series.key]: count }]
+// view: { by: "week" | "month" | "year", plain: the usual last 12 months, from, to } (see countBuckets).
+function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label, title, view }) {
   const marks = medMarks(meds);
   const big = useContext(ChartBig);
   const height = big ? big.height : ownHeight;
@@ -1587,9 +1589,12 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
   for (let v = 0; v <= top; v += step) ticks.push(v);
   const y = (v) => pad.top + (1 - v / top) * plotH;
   const cx = (i) => pad.left + band * (i + 0.5);
-  const barW = Math.max(4, band * 0.62);
-  const every = band < 26 ? 2 : 1;
-  const keyIndex = Object.fromEntries(rows.map((r, i) => [r.key, i]));
+  // Many bars (weeks over several years) get thinner so they don't run into each other.
+  const barW = band >= 6.5 ? Math.max(4, band * 0.62) : Math.max(1, band * 0.8);
+  // Labels under the bars: every one when there's room, otherwise spaced so they don't touch.
+  const by = (view && view.by) || "month";
+  const every = Math.max(1, Math.ceil((by === "month" && rows.length <= 12 ? 26 : by === "year" ? 34 : 46) / band - 1e-9));
+  const rowOf = (t) => rows.findIndex((r) => t >= r.t0 && t < r.t1);
 
   const pick = (e) => {
     const rect = e.currentTarget.ownerSVGElement.getBoundingClientRect();
@@ -1608,19 +1613,19 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
     const name = title || String(label || "").split(" per month")[0];
     const grand = totals.reduce((a, b) => a + b, 0);
     if (name) out.push(`${dyn(tr(name))}.`);
-    out.push(`${grand} in the last ${rows.length} months.`);
+    if (!view || (view.plain && by === "month")) out.push(`${grand} in the last ${rows.length} months.`);
+    else out.push(`${grand} from ${fmtDate(view.from)} to ${fmtDate(view.to)}.`);
     if (series.length > 1) series.forEach((sr) => {
       const n = rows.reduce((a, row) => a + (row[sr.key] || 0), 0);
       if (n) out.push(`${dyn(tr(sr.name))}: ${n}.`);
     });
     if (grand) {
       const best = totals.indexOf(Math.max(...totals));
-      out.push(`Most in ${dyn(rows[best].full || rows[best].m)}: ${totals[best]}.`);
+      if (by === "week") out.push(`Most in the week of ${fmtDate(rows[best].t0)}: ${totals[best]}.`);
+      else if (by === "year") out.push(`Most in the year ${dyn(rows[best].m)}: ${totals[best]}.`);
+      else out.push(`Most in ${dyn(rows[best].full || rows[best].m)}: ${totals[best]}.`);
     }
-    if (rows.length) {
-      const [y0, m0] = rows[0].key.split("-").map(Number);
-      out.push(...medSentences(meds, new Date(y0, m0 - 1, 1).getTime(), Date.now()));
-    }
+    if (rows.length) out.push(...medSentences(meds, rows[0].t0, Math.min(Date.now(), rows[rows.length - 1].t1)));
     return out;
   })();
 
@@ -1659,7 +1664,7 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
               </g>
             );
           })}
-          {layoutMarks(marks.filter((m) => m.monthKey in keyIndex).map((m) => ({ ...m, x: cx(keyIndex[m.monthKey]) })),
+          {layoutMarks(marks.filter((m) => isFinite(m.t) && rowOf(m.t) >= 0).map((m) => ({ ...m, x: cx(rowOf(m.t)) })),
             pad.left, W - pad.right, plotH).map((m) => <MarkLine key={m.id} top={pad.top} bottom={pad.top + plotH} mark={m} />)}
           <rect x={pad.left} y={pad.top} width={plotW} height={plotH} fill="transparent"
             onPointerDown={pick} onPointerMove={pick}
@@ -1672,10 +1677,7 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
           {series.map((s) => (
             <div key={s.key} style={{ color: s.color }}>{s.name}: {rows[hoverI][s.key] || 0}</div>
           ))}
-          <TipMeds list={medsOnDate(meds, (() => {
-            const [yy, mm] = rows[hoverI].key.split("-").map(Number);
-            return Math.min(Date.now(), new Date(yy, mm, 0).getTime());
-          })())} />
+          <TipMeds list={medsOnDate(meds, Math.min(Date.now(), rows[hoverI].t1 - 864e5))} />
         </Tip>
       )}
     </div>
@@ -1706,8 +1708,9 @@ function medMarks(meds) {
 }
 
 // Which treatments a chart shows (set under "Graph options"). Kept in the record as
-// chartMeds: { [chartId]: { hide: [treatment ids], noStops: true|false, range, from, to } } (noStops: stop dates aren't marked;
-// range: the dates the graph shows, "" for all of them, see CHART_RANGES). Nothing is hidden to begin with.
+// chartMeds: { [chartId]: { hide: [treatment ids], noStops: true|false, range, from, to, by } } (noStops: stop dates aren't marked;
+// range: the dates the graph shows, "" for the usual ones, see CHART_RANGES and COUNT_RANGES; by: how a graph of counts adds
+// its days up, "week", "" for month, or "year"). Nothing is hidden or changed to begin with.
 // The dates a graph shows, chosen under "Graph options": everything, the last 1, 3 or 5 years, or dates the person picks.
 const CHART_RANGES = [
   { id: "", label: "All results" },
@@ -1716,6 +1719,64 @@ const CHART_RANGES = [
   { id: "5y", label: "Last 5 years", years: 5 },
   { id: "custom", label: "Custom date range" },
 ];
+// Graphs of counts (like stomach episodes) show the last 12 months unless another choice is made, and add their days up
+// by week, month or year.
+const COUNT_RANGES = [
+  { id: "", label: "Last 12 months" },
+  { id: "3y", label: "Last 3 years", years: 3 },
+  { id: "5y", label: "Last 5 years", years: 5 },
+  { id: "all", label: "All results" },
+  { id: "custom", label: "Custom date range" },
+];
+const COUNT_BY = [{ id: "week", label: "Week" }, { id: "", label: "Month" }, { id: "year", label: "Year" }];
+const dayOf = (s) => { const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return new Date(y || 1970, (m || 1) - 1, d || 1); };
+// The day weeks start on where the person is (Sunday in the United States, Monday in most of Europe): 0 is Sunday.
+const weekStartDay = () => {
+  const tag = dateLocale() || (typeof navigator !== "undefined" && navigator.language) || "en-US";
+  try {
+    const loc = new Intl.Locale(tag);
+    const info = typeof loc.getWeekInfo === "function" ? loc.getWeekInfo() : loc.weekInfo;
+    if (info && info.firstDay) return info.firstDay % 7;
+  } catch (e) { /* older phones: guess below */ }
+  return /-(US|CA|MX|BR|JP|IN|HK|TW|IL)$/i.test(tag) ? 0 : 1;
+};
+// The bars a count graph draws for its options: { rows, by, plain (the usual last 12 months), from, to (the dates counted) }.
+// Only days from "from" to "to" are counted. firstDate: the day of the earliest entry, for "All results".
+function countBuckets(cfg, firstDate) {
+  const c = cfg || {};
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const by = c.by === "week" || c.by === "year" ? c.by : "month";
+  const usual = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const first = firstDate ? dayOf(firstDate) : today;
+  let start = usual, end = today, plain = true;
+  const r = COUNT_RANGES.find((x) => x.id && x.id === c.range);
+  if (r && r.years) { start = new Date(today.getFullYear() - r.years, today.getMonth(), today.getDate()); plain = false; }
+  else if (r && r.id === "all") { start = first < today ? first : today; plain = false; }
+  else if (r && r.id === "custom" && (c.from || c.to)) {
+    const a = c.from ? dayOf(c.from) : (first < today ? first : today), b = c.to ? dayOf(c.to) : today;
+    if (a <= b) { start = a; end = b; plain = false; }
+  }
+  const w0 = by === "week" ? weekStartDay() : 0;
+  const floor = (d) => (by === "year" ? new Date(d.getFullYear(), 0, 1) : by === "month" ? new Date(d.getFullYear(), d.getMonth(), 1)
+    : new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() - w0 + 7) % 7)));
+  const next = (d) => (by === "year" ? new Date(d.getFullYear() + 1, 0, 1) : by === "month" ? new Date(d.getFullYear(), d.getMonth() + 1, 1)
+    : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7));
+  let starts = [];
+  for (let d = floor(start); d <= end && starts.length < 6000; d = next(d)) starts.push(d);
+  // At most 600 bars (more than eleven years of weeks): the newest ones are kept.
+  if (starts.length > 600) { starts = starts.slice(-600); start = starts[0]; }
+  const loc = dateLocale();
+  const rows = starts.map((d) => ({
+    key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+    t0: d.getTime(), t1: next(d).getTime(),
+    m: by === "year" ? dyn(String(d.getFullYear()))
+      : by === "month" ? (starts.length <= 12 ? dyn(d.toLocaleDateString(loc, { month: "short" })) : fmtTick(d.getTime()))
+      : starts.length <= 60 ? dyn(d.toLocaleDateString(loc, { month: "short", day: "numeric" })) : fmtTick(d.getTime()),
+    full: by === "year" ? dyn(String(d.getFullYear())) : by === "month" ? dyn(d.toLocaleDateString(loc, { month: "long", year: "numeric" })) : `Week of ${fmtDate(d.getTime())}`,
+  }));
+  return { rows, by, plain, from: start.getTime(), to: end.getTime(), floor };
+}
 // The dates a graph shows for its options: { domain: [start, end] to draw, from, to: the dates to name }, or null to show
 // everything (also when custom dates aren't usable yet).
 function chartRange(cfg, full) {
@@ -1740,7 +1801,8 @@ const cleanChartMeds = (v) => {
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || !c || typeof c !== "object") return;
       const day = (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
       out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), noStops: Boolean(c.noStops),
-        range: CHART_RANGES.some((r) => r.id && r.id === c.range) ? c.range : "", from: day(c.from), to: day(c.to) };
+        range: [...CHART_RANGES, ...COUNT_RANGES].some((r) => r.id && r.id === c.range) ? c.range : "", from: day(c.from), to: day(c.to),
+        by: c.by === "week" || c.by === "year" ? c.by : "" };
     });
   }
   return out;
@@ -1772,14 +1834,17 @@ function applyChartMeds(meds, cfg) {
   return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.noStops ? { ...m, noStops: true } : m));
 }
 // One line under a chart's links when its treatment filter is hiding something, so a hidden treatment isn't forgotten.
-function ChartOptionsNote({ meds, cfg, shown }) {
+function ChartOptionsNote({ meds, cfg, shown, by }) {
   const hidden = ((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)).length;
   const noStops = Boolean(cfg && cfg.noStops) && meds.length > 0;
-  if (!hidden && !noStops && !shown) return null;
+  const counted = by === "week" || by === "year" ? by : "";
+  if (!hidden && !noStops && !shown && !counted) return null;
   return (
     <p className="text-sm" data-graph-options-note style={{ color: C.muted }}>
       {shown && <span>{`Showing ${fmtDate(shown.from)} to ${fmtDate(shown.to)}.`}</span>}
-      {shown && (hidden > 0 || noStops) ? " " : ""}
+      {shown && counted ? " " : ""}
+      {counted && <span>{counted === "week" ? "Counted by week." : "Counted by year."}</span>}
+      {(shown || counted) && (hidden > 0 || noStops) ? " " : ""}
       {hidden > 0 && <span>{`Treatments shown on this graph: ${meds.length - hidden} of ${meds.length}.`}</span>}
       {hidden > 0 && noStops ? " " : ""}
       {noStops && <span>Stop dates are hidden.</span>}
@@ -1787,11 +1852,15 @@ function ChartOptionsNote({ meds, cfg, shown }) {
   );
 }
 // "Graph options" under a chart: the dates it shows, which treatments are marked on it, and which of their dates.
+// canRange: "dates" for a line graph, "counts" for a graph of counts (which can also be added up by week, month or year).
 function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
   const noStops = Boolean(cfg && cfg.noStops);
-  const range = (cfg && cfg.range) || "", from = (cfg && cfg.from) || "", to = (cfg && cfg.to) || "";
-  const set = (patch) => onChange({ hide: [...hide], noStops, range, from, to, ...patch });
+  const ranges = canRange === "counts" ? COUNT_RANGES : CHART_RANGES;
+  const range = ranges.some((r) => r.id === (cfg && cfg.range)) ? cfg.range : "", from = (cfg && cfg.from) || "", to = (cfg && cfg.to) || "";
+  const by = canRange === "counts" && cfg && (cfg.by === "week" || cfg.by === "year") ? cfg.by : "";
+  const set = (patch) => onChange({ hide: [...hide], noStops, range, from, to, by, ...patch });
+  const changed = hide.size > 0 || noStops || Boolean(range) || Boolean(by);
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
   const head = "text-sm font-bold mb-1";
@@ -1801,10 +1870,10 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
     <div className="fx-fade mt-1 p-3 rounded-lg text-sm" data-graph-options={chartId} style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
       {canRange && (
         <div data-graph-range>
-          <label className="flex items-center gap-3">
-            <span className="font-bold">Display</span>
-            <select className={inputCls} style={{ ...inputStyle, width: "auto", flex: 1, minWidth: 0 }} value={range} onChange={(e) => set({ range: e.target.value })}>
-              {CHART_RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          <label className="block">
+            <span className="block font-bold mb-1">Display Date Range</span>
+            <select className={inputCls} style={inputStyle} value={range} data-graph-range-select onChange={(e) => set({ range: e.target.value })}>
+              {ranges.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
             </select>
           </label>
           {range === "custom" && (
@@ -1818,6 +1887,14 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
             </div>
           )}
           {backwards && <p className="text-sm mt-1" style={{ color: C.error }}>The first date must be before the last date.</p>}
+          {canRange === "counts" && (
+            <label className="block mt-3">
+              <span className="block font-bold mb-1">Count by</span>
+              <select className={inputCls} style={inputStyle} value={by} data-graph-by-select onChange={(e) => set({ by: e.target.value })}>
+                {COUNT_BY.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+              </select>
+            </label>
+          )}
         </div>
       )}
       {meds.length > 0 && (
@@ -1849,6 +1926,9 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
           )}
         </div>
       )}
+      <div className="mt-3 pt-3" style={part} data-graph-reset>
+        <Button kind="secondary" disabled={!changed} onClick={() => onChange({ hide: [], noStops: false, range: "", from: "", to: "", by: "" })}>Reset graph to default</Button>
+      </div>
     </div>
   );
 }
@@ -1882,22 +1962,20 @@ function TipMeds({ list }) {
   );
 }
 
-function GIChart({ events, onDelete, meds = [], types = GI.slice(0, 2), title = "Stomach episodes", onTable, daily }) {
+function GIChart({ events, onDelete, meds = [], types = GI.slice(0, 2), title = "Stomach episodes", onTable, daily, view: given }) {
   const GI = types;
-  const now = new Date();
-  const rows = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const row = {
-      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-      m: dyn(d.toLocaleDateString(dateLocale(), { month: "short" })),
-      full: dyn(d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" })),
-    };
+  // The usual graph is the last 12 months, counted by month. "Graph options" can change the dates and count by week or year.
+  const view = given || countBuckets(null, "");
+  const index = {};
+  const rows = view.rows.map((r, i) => {
+    index[r.t0] = i;
+    const row = { ...r };
     GI.forEach((g) => { row[g.id] = 0; });
-    rows.push(row);
-  }
+    return row;
+  });
   events.forEach((e) => {
-    const row = rows.find((r) => r.key === String(e.date).slice(0, 7));
+    const d = dayOf(e.date), t = d.getTime();
+    const row = t >= view.from && t <= view.to ? rows[index[view.floor(d).getTime()]] : null;
     if (row && GI.some((g) => g.id === e.type)) row[e.type] += 1;
   });
   const recent = [...events].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
@@ -1906,13 +1984,13 @@ function GIChart({ events, onDelete, meds = [], types = GI.slice(0, 2), title = 
 
   return (
     <section className="p-4 mb-3 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-      <h3 className="text-base font-bold mb-2" style={{ color: C.ink }}>{title}, last 12 months</h3>
+      <h3 className="text-base font-bold mb-2" style={{ color: C.ink }}>{view.plain ? <>{title}, last 12 months</> : title}</h3>
       {events.length === 0 ? (
         <p className="text-sm py-4" style={{ color: C.muted }}>Nothing logged yet. Use the quick log above when one happens.</p>
       ) : (
         <>
-          <MonthBarChart rows={rows} series={series} meds={meds}
-            label={`${title} per month for the last 12 months, ${total} in total`} />
+          <MonthBarChart rows={rows} series={series} meds={meds} view={view} title={title}
+            label={view.plain && view.by === "month" ? `${title} per month for the last 12 months, ${total} in total` : title} />
           <ChartLegend items={series.map((s) => ({ name: s.name, color: s.color, bar: true }))} />
           <ul className="mt-2">
             {recent.map((e) => {
@@ -11258,11 +11336,15 @@ function FabryTracker() {
                         const chartMeds = [...medsFor(k, sortedMeds), ...deviceMark];
                         const medCfg = (data.chartMeds || {})[k];
                         const shownMeds = applyChartMeds(chartMeds, medCfg);
-                        // The dates this graph shows: everything, or the dates chosen under "Graph options". Lists, monthly
-                        // counts and infusion reactions (which have their own time frame) keep their own dates.
-                        const canRange = Boolean(known && hasData && !grpK && !["stoneProcs", "eyeVisits", "vaccines", "infRxn"].includes(k));
-                        const shownRange = canRange ? chartRange(medCfg, allDomain) : null;
-                        const domain = shownRange ? shownRange.domain : allDomain;
+                        // The dates this graph shows: the usual ones, or the dates chosen under "Graph options". Graphs of counts
+                        // can also be added up by week, month or year. Lists and infusion reactions (which have their own
+                        // time frame) keep their own dates.
+                        const canRange = !known || !hasData || ["stoneProcs", "eyeVisits", "vaccines", "infRxn"].includes(k) ? "" : grpK ? "counts" : "dates";
+                        const lineRange = canRange === "dates" ? chartRange(medCfg, allDomain) : null;
+                        const domain = lineRange ? lineRange.domain : allDomain;
+                        const countView = canRange === "counts" ? countBuckets(medCfg, (data.events || []).filter((e) => grpK.types.includes(e.type))
+                          .reduce((a, e) => (!a || e.date < a ? e.date : a), "")) : null;
+                        const shownRange = lineRange || (countView && !countView.plain ? countView : null);
                         const chart = (() => {
                         if (k === "egfr") {
                           return <EGFRChart key={k} entries={data.entries} profile={data.profile} meds={shownMeds} domain={domain}
@@ -11288,7 +11370,7 @@ function FabryTracker() {
                         const grp = eventGroup(cond, k);
                         if (grp) {
                           const types = grp.list;
-                          return <GIChart key={k} events={(data.events || []).filter((e) => types.some((t) => t.id === e.type))}
+                          return <GIChart key={k} view={countView} events={(data.events || []).filter((e) => types.some((t) => t.id === e.type))}
                             onDelete={(id) => {
                               const ev = (data.events || []).find((e) => e.id === id);
                               confirmDelete("Are you sure you would like to delete this entry?",
@@ -11306,7 +11388,7 @@ function FabryTracker() {
                         const wide = known && hasData && !["stoneProcs", "eyeVisits", "vaccines"].includes(k);
                         return (
                           <Fragment key={k}>
-                            <ChartWideOpen.Provider value={wide ? { openWide: () => setWideChart(k), chartId: k, meds: chartMeds, cfg: medCfg, canRange, shown: shownRange,
+                            <ChartWideOpen.Provider value={wide ? { openWide: () => setWideChart(k), chartId: k, meds: chartMeds, cfg: medCfg, canRange, shown: shownRange, by: countView ? countView.by : "",
                               onChange: (c) => setData((d) => ({ ...d, chartMeds: { ...(d.chartMeds || {}), [k]: c } })) } : null}>
                               {isMarker ? <div data-tour="marker">{chart}</div> : chart}
                             </ChartWideOpen.Provider>
