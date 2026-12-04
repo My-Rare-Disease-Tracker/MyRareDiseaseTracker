@@ -1096,8 +1096,8 @@ function browserDownload(text, filename, mime) {
 // Wide view: one chart shown across the whole screen, turned sideways on a phone held upright.
 // Charts drawn inside it read ChartBig for their height and for which way a touch runs: { height, turned }.
 const ChartBig = createContext(null);
-// "Graph options" for the chart being drawn: { openWide, chartId, meds, cfg, onChange }. Set around each chart on Trends;
-// the link sits beside "Summary" and opens the treatment filter, the dates marked and the wide view.
+// For the chart being drawn: { openWide, chartId, meds, cfg, onChange }. Set around each chart on Trends. "Graph options"
+// sits beside "Summary" and opens the treatment filter and the dates marked; the wide view button sits at the right.
 const ChartWideOpen = createContext(null);
 function WideChart({ title, onClose, children }) {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -1400,20 +1400,35 @@ function ChartSummary({ sentences }) {
     synth.speak(u);
     setSpeaking(true);
   };
+  // "Graph options" shows on charts that have a treatment marked on them; the wide view has its own button at the right.
+  const optsLink = wideLink && opts.meds.length > 0;
   return (
     <div className="mt-2">
-      {sentences.length > 0 && (
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-chart-summary
-          className="text-sm underline" style={{ color: C.accent, minHeight: 32 }}>
-          {open ? "Hide summary" : "Summary"}
-        </button>
-      )}
-      {wideLink && (
-        <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
-          style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
-      )}
-      {wideLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} />}
-      {wideLink && optsOpen && <ChartOptions {...opts} />}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          {sentences.length > 0 && (
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-chart-summary
+              className="text-sm underline" style={{ color: C.accent, minHeight: 32 }}>
+              {open ? "Hide summary" : "Summary"}
+            </button>
+          )}
+          {optsLink && (
+            <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
+              style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
+          )}
+        </div>
+        {wideLink && (
+          <button type="button" onClick={opts.openWide} data-wide-button aria-label="Wide view" title="Wide view"
+            className="fx-press flex items-center justify-center rounded-md focus:outline-none focus:ring-2"
+            style={{ width: 40, height: 40, flexShrink: 0, color: C.accent, border: `1px solid ${C.line}`, background: C.surface }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </button>
+        )}
+      </div>
+      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} />}
+      {optsLink && optsOpen && <ChartOptions {...opts} />}
       {open && sentences.length > 0 && (
         <div className="mt-1 p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
           <p className="mb-2">{sentences.map((x, i) => <Fragment key={i}>{i ? " " : ""}<span>{x}</span></Fragment>)}</p>
@@ -1748,8 +1763,8 @@ function ChartOptionsNote({ meds, cfg }) {
     </p>
   );
 }
-// "Graph options" under a chart: which treatments are marked on it, which of their dates, and the wide view.
-function ChartOptions({ openWide, chartId, meds, cfg, onChange }) {
+// "Graph options" under a chart: which treatments are marked on it, and which of their dates.
+function ChartOptions({ chartId, meds, cfg, onChange }) {
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
   const noStops = Boolean(cfg && cfg.noStops);
   const set = (patch) => onChange({ hide: [...hide], noStops, ...patch });
@@ -1759,38 +1774,31 @@ function ChartOptions({ openWide, chartId, meds, cfg, onChange }) {
   const part = { borderTop: `1px solid ${C.line}` };
   return (
     <div className="fx-fade mt-1 p-3 rounded-lg text-sm" data-graph-options={chartId} style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
-      {meds.length > 0 && (
-        <div className="mb-2 pb-2" style={{ borderBottom: `1px solid ${C.line}` }}>
-          <p className={head}>Treatments shown on this graph</p>
-          {meds.map((m) => {
-            const d = medInfo(effectiveMed(m));
-            return (
-              <label key={m.id} className={row}>
-                <input type="checkbox" style={box} checked={!hide.has(m.id)}
-                  onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
-                <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
-                <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
-                <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
-              </label>
-            );
-          })}
-          <p className={head + " mt-2 pt-2"} style={part}>Treatment dates shown on this graph</p>
-          <label className={row}>
-            <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
-            <span>Show start, dose change and stop dates</span>
+      <p className={head}>Treatments shown on this graph</p>
+      {meds.map((m) => {
+        const d = medInfo(effectiveMed(m));
+        return (
+          <label key={m.id} className={row}>
+            <input type="checkbox" style={box} checked={!hide.has(m.id)}
+              onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
+            <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
+            <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
+            <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
           </label>
-          <label className={row}>
-            <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
-            <span>Show start and dose change dates only</span>
-          </label>
-          {(hide.size > 0 || noStops) && (
-            <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => onChange({ hide: [], noStops: false })}>Show all treatments</button>
-          )}
-        </div>
+        );
+      })}
+      <p className={head + " mt-2 pt-2"} style={part}>Treatment dates shown on this graph</p>
+      <label className={row}>
+        <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
+        <span>Show start, dose change and stop dates</span>
+      </label>
+      <label className={row}>
+        <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
+        <span>Show start and dose change dates only</span>
+      </label>
+      {(hide.size > 0 || noStops) && (
+        <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => onChange({ hide: [], noStops: false })}>Show all treatments</button>
       )}
-      <p className={head}>Wide view</p>
-      <p className="mb-2" style={{ color: C.muted }}>Opens this graph sideways across the whole screen.</p>
-      <span data-wide-button><Button kind="secondary" onClick={openWide}>Wide view</Button></span>
     </div>
   );
 }
@@ -11223,7 +11231,7 @@ function FabryTracker() {
                           meds={shownMeds} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
                         })();
                         if (!chart) return null;
-                        // Charts with results get a "Graph options" link (lists, like vaccinations, have nothing to filter or widen).
+                        // Charts with results get "Graph options" and a wide view button (lists, like vaccinations, have nothing to filter or widen).
                         const wide = known && hasData && !["stoneProcs", "eyeVisits", "vaccines"].includes(k);
                         return (
                           <Fragment key={k}>
