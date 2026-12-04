@@ -3528,5 +3528,20 @@
   "{0} asennettu {1}.",
   "Asennuspäivä on merkitty sykekaavioosi.",
   "Lisää asennuspäivä, niin se merkitään sykekaavioosi.",
-  "Kirjaa annosmuutos tai lopeta lääke"
+  "Kirjaa annosmuutos tai lopeta lääke",
+  "Kaavion asetukset",
+  "Piilota kaavion asetukset",
+  "Tässä kaaviossa näytettävät hoidot",
+  "Tässä kaaviossa näytettävät hoitopäivät",
+  "Avaa tämän kaavion vaakasuunnassa koko näytölle.",
+  "Tässä kaaviossa näytettävät hoidot: {0}/{1}.",
+  "Lopetuspäivät on piilotettu.",
+  "Poista valintamerkki, niin kohde palaa luetteloosi.",
+  "Olet katsonut kaikki tämän luettelon tutkimukset.",
+  "Olet katsonut kaikki tämän luettelon artikkelit.",
+  "Piilota katsotut artikkelit",
+  "Näytä katsotut artikkelit: {0}",
+  "Merkitty katsotuksi",
+  "Valitse tutkimuksen kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää.",
+  "Valitse artikkelin kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää."
 ]

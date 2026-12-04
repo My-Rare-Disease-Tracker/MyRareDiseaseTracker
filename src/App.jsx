@@ -1096,7 +1096,8 @@ function browserDownload(text, filename, mime) {
 // Wide view: one chart shown across the whole screen, turned sideways on a phone held upright.
 // Charts drawn inside it read ChartBig for their height and for which way a touch runs: { height, turned }.
 const ChartBig = createContext(null);
-// Opens the chart being drawn in the wide view. Set around each chart on Trends; the link sits beside "Summary".
+// For the chart being drawn: { openWide, chartId, meds, cfg, onChange }. Set around each chart on Trends. "Graph options"
+// sits beside "Summary" and opens the treatment filter and the dates marked; the wide view button sits in the card's bottom right corner.
 const ChartWideOpen = createContext(null);
 function WideChart({ title, onClose, children }) {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -1381,10 +1382,10 @@ function ChartSummary({ sentences }) {
   const [speaking, setSpeaking] = useState(false);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
   useEffect(() => () => { if (canSpeak && speaking) window.speechSynthesis.cancel(); }, [speaking]);
-  const onWide = useContext(ChartWideOpen);
+  const opts = useContext(ChartWideOpen);
   const inWide = useContext(ChartBig);
-  const wideLink = onWide && !inWide;
-  if (!sentences.length && !wideLink) return null;
+  const wideLink = opts && !inWide;
+  const [optsOpen, setOptsOpen] = useState(false);
   const text = sayAll(sentences);
   const speak = () => {
     if (!canSpeak) return;
@@ -1398,6 +1399,10 @@ function ChartSummary({ sentences }) {
     synth.speak(u);
     setSpeaking(true);
   };
+  // "Graph options" shows on charts that have a treatment marked on them. (The wide view opens from the expand button
+  // in the bottom right corner of the chart's card: see TableButton.)
+  const optsLink = wideLink && opts.meds.length > 0;
+  if (!sentences.length && !optsLink) return null;
   return (
     <div className="mt-2">
       {sentences.length > 0 && (
@@ -1406,10 +1411,12 @@ function ChartSummary({ sentences }) {
           {open ? "Hide summary" : "Summary"}
         </button>
       )}
-      {wideLink && (
-        <button type="button" onClick={onWide} data-wide-button className="text-sm underline"
-          style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>Wide view</button>
+      {optsLink && (
+        <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
+          style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
       )}
+      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} />}
+      {optsLink && optsOpen && <ChartOptions {...opts} />}
       {open && sentences.length > 0 && (
         <div className="mt-1 p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
           <p className="mb-2">{sentences.map((x, i) => <Fragment key={i}>{i ? " " : ""}<span>{x}</span></Fragment>)}</p>
@@ -1693,7 +1700,7 @@ function medMarks(meds) {
   });
 }
 
-// Which treatments a chart shows, for charts with more than one. Kept in the record as
+// Which treatments a chart shows (set under "Graph options"). Kept in the record as
 // chartMeds: { [chartId]: { hide: [treatment ids], noStops: true|false } } (noStops: stop dates aren't marked). Nothing is hidden to begin with.
 const cleanChartMeds = (v) => {
   const out = {};
@@ -1705,55 +1712,80 @@ const cleanChartMeds = (v) => {
   }
   return out;
 };
+// Studies marked "Reviewed" on the Learn tab: they leave the lists, and the person isn't alerted about them again.
+// Kept in the record as reviewed: { trials: [NCT ids], pubs: [{ id (the PubMed number), title, source, date }] }.
+const cleanReviewed = (v) => {
+  const o = v && typeof v === "object" ? v : {};
+  const text = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
+  return {
+    trials: [...new Set((Array.isArray(o.trials) ? o.trials : []).filter((x) => /^NCT\d{8}$/.test(x)))].slice(-3000),
+    pubs: (Array.isArray(o.pubs) ? o.pubs : []).filter((x) => x && /^\d{1,12}$/.test(x.id)).slice(-300)
+      .map((x) => ({ id: x.id, title: text(x.title, 400), source: text(x.source, 200), date: text(x.date, 40) })),
+  };
+};
+// The "Reviewed" check box on every study and article on the Learn tab.
+function ReviewedBox({ checked, onChange }) {
+  return (
+    <label className="inline-flex items-center gap-3 mt-2 text-sm font-bold cursor-pointer" data-reviewed-box style={{ color: C.ink, minHeight: 32 }}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}
+        style={{ width: 22, height: 22, flexShrink: 0, accentColor: "var(--accent)" }} />
+      <span>Reviewed</span>
+    </label>
+  );
+}
 function applyChartMeds(meds, cfg) {
-  if (meds.length < 2 || !cfg) return meds;
+  if (!meds.length || !cfg) return meds;
   const hide = new Set(cfg.hide || []);
   return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.noStops ? { ...m, noStops: true } : m));
 }
-// The filter under a chart that has more than one treatment marked on it.
-function ChartMedFilter({ chartId, meds, cfg, onChange }) {
-  const [open, setOpen] = useState(false);
+// One line under a chart's links when its treatment filter is hiding something, so a hidden treatment isn't forgotten.
+function ChartOptionsNote({ meds, cfg }) {
+  const hidden = ((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)).length;
+  const noStops = Boolean(cfg && cfg.noStops) && meds.length > 0;
+  if (!hidden && !noStops) return null;
+  return (
+    <p className="text-sm" data-graph-options-note style={{ color: C.muted }}>
+      {hidden > 0 && <span>{`Treatments shown on this graph: ${meds.length - hidden} of ${meds.length}.`}</span>}
+      {hidden > 0 && noStops ? " " : ""}
+      {noStops && <span>Stop dates are hidden.</span>}
+    </p>
+  );
+}
+// "Graph options" under a chart: which treatments are marked on it, and which of their dates.
+function ChartOptions({ chartId, meds, cfg, onChange }) {
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
   const noStops = Boolean(cfg && cfg.noStops);
-  const shown = meds.length - hide.size;
   const set = (patch) => onChange({ hide: [...hide], noStops, ...patch });
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
+  const head = "text-sm font-bold mb-1";
+  const part = { borderTop: `1px solid ${C.line}` };
   return (
-    <div className="-mt-2 mb-3 px-3 py-2 rounded-lg" data-chart-meds={chartId} data-pdf-skip style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open}
-        className="w-full flex items-center justify-between gap-2 text-sm font-bold text-left focus:outline-none focus:ring-2" style={{ color: C.accent, minHeight: 32 }}>
-        <span>{shown === meds.length && !noStops ? `Filter Treatments Displayed: all ${meds.length}` : `Filter Treatments Displayed: ${shown} of ${meds.length}${noStops ? ", no stop dates" : ""}`}</span>
-        <span aria-hidden="true">{open ? "▾" : "▸"}</span>
-      </button>
-      {open && (
-        <div className="fx-fade mt-1">
-          {meds.map((m) => {
-            const d = medInfo(effectiveMed(m));
-            return (
-              <label key={m.id} className={row}>
-                <input type="checkbox" style={box} checked={!hide.has(m.id)}
-                  onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
-                <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
-                <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
-                <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
-              </label>
-            );
-          })}
-          <div className="mt-2 pt-2" style={{ borderTop: `1px solid ${C.line}` }}>
-            <label className={row}>
-              <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
-              <span>Show start, dose change and stop dates</span>
-            </label>
-            <label className={row}>
-              <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
-              <span>Show start and dose change dates only</span>
-            </label>
-          </div>
-          {(hide.size > 0 || noStops) && (
-            <button className="text-sm underline mt-1" style={{ color: C.accent }} onClick={() => onChange({ hide: [], noStops: false })}>Show all treatments</button>
-          )}
-        </div>
+    <div className="fx-fade mt-1 p-3 rounded-lg text-sm" data-graph-options={chartId} style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
+      <p className={head}>Treatments shown on this graph</p>
+      {meds.map((m) => {
+        const d = medInfo(effectiveMed(m));
+        return (
+          <label key={m.id} className={row}>
+            <input type="checkbox" style={box} checked={!hide.has(m.id)}
+              onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
+            <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
+            <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
+            <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
+          </label>
+        );
+      })}
+      <p className={head + " mt-2 pt-2"} style={part}>Treatment dates shown on this graph</p>
+      <label className={row}>
+        <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
+        <span>Show start, dose change and stop dates</span>
+      </label>
+      <label className={row}>
+        <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
+        <span>Show start and dose change dates only</span>
+      </label>
+      {(hide.size > 0 || noStops) && (
+        <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => onChange({ hide: [], noStops: false })}>Show all treatments</button>
       )}
     </div>
   );
@@ -2006,7 +2038,9 @@ async function searchResearch(cond, topicId) {
   });
 }
 
-function ArticleCard({ a, delay }) {
+// The PubMed number of an article on the "Recent research" list (its id there is "pm" and the number).
+const pmidOf = (a) => String(a.id || "").replace(/^pm/, "");
+function ArticleCard({ a, delay, reviewed, onReviewed }) {
   const [open, setOpen] = useState(false);
   const text = a.summary || "";
   const long = text.length > 280;
@@ -2031,6 +2065,7 @@ function ArticleCard({ a, delay }) {
           )}
         </p>
       )}
+      {onReviewed && <ReviewedBox checked={Boolean(reviewed)} onChange={onReviewed} />}
     </article>
   );
 }
@@ -2104,7 +2139,7 @@ async function fetchTrialsDirect(cond, filterId) {
   return all.filter((t) => t.nct);
 }
 
-function TrialCard({ t }) {
+function TrialCard({ t, reviewed, onReviewed }) {
   const [open, setOpen] = useState(false);
   const st = TRIAL_STATUS[t.status] || { label: t.status ? t.status.replace(/_/g, " ").toLowerCase() : "Status unknown", color: C.muted };
   const longSummary = t.summary.length > 260;
@@ -2139,6 +2174,7 @@ function TrialCard({ t }) {
           )}
         </p>
       )}
+      {onReviewed && <ReviewedBox checked={Boolean(reviewed)} onChange={onReviewed} />}
     </article>
   );
 }
@@ -6398,6 +6434,7 @@ function sanitizeRecord(p) {
     findings: cleanFindings(p.findings),
     chartMeds: cleanChartMeds(p.chartMeds),
     trialAlerts: cleanWatch(p.trialAlerts),
+    reviewed: cleanReviewed(p.reviewed),
     person: { name: p.person && typeof p.person === "object" ? str(p.person.name).slice(0, 40) : "" },
     exported: isDate(p.exported) ? p.exported : "",
   };
@@ -6411,6 +6448,7 @@ function recordFile(data, person, { shared = false } = {}) {
     delete rest.journal;
     delete rest.trialAlerts;
     delete rest.pubAlerts;
+    delete rest.reviewed;
     // Private ratings (like anxiety) stay on this phone.
     rest.entries = (rest.entries || []).map((e) => {
       const { anxiety: _ax, ...keep } = e;
@@ -7581,11 +7619,27 @@ const PencilIcon = () => (
 // The "View table" button under each trend chart. Where results can be added from the table, it says so.
 function TableButton({ count, onClick, add = false, addLabel = "", viewLabel = "" }) {
   const big = useContext(ChartBig);
-  if (big || (!count && !add)) return null; // the wide view is for looking; tables open from the normal view
-  return (
-    <button onClick={onClick} className="mt-2 text-sm font-bold underline focus:outline-none focus:ring-2" style={{ color: C.accent }}>
+  const opts = useContext(ChartWideOpen);
+  const link = Boolean(count || add);
+  if (big || (!link && !opts)) return null; // the wide view is for looking; tables open from the normal view
+  const table = link && (
+    <button onClick={onClick} className="text-sm font-bold underline text-left focus:outline-none focus:ring-2" style={{ color: C.accent }}>
       {!count ? (addLabel || <>+ Add a result</>) : viewLabel ? viewLabel : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
     </button>
+  );
+  if (!opts) return <div className="mt-2">{table}</div>;
+  // The last row of a chart's card: the table link on the left and, in the bottom right corner, the button that opens the wide view.
+  return (
+    <div className="mt-2 flex items-end justify-between gap-3">
+      {table || <span />}
+      <button type="button" onClick={opts.openWide} data-wide-button aria-label="Wide view" title="Wide view"
+        className="fx-press flex items-center justify-center rounded-md focus:outline-none focus:ring-2"
+        style={{ width: 40, height: 40, flexShrink: 0, color: C.accent, border: `1px solid ${C.line}`, background: C.surface }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -8338,7 +8392,7 @@ const lockNow = () => { logOut(); window.location.reload(); };
 const fmtDistance = (km, region) => (km === null || km === undefined ? ""
   : region === "us" ? (Math.round(km * 0.621371) <= 1 ? "1 mile away" : `${Math.round(km * 0.621371).toLocaleString(dateLocale())} miles away`) : `${Math.max(1, km).toLocaleString(dateLocale())} km away`);
 
-function TrialAlertItem({ t, isNew, region, onReviewed, onPutBack }) {
+function TrialAlertItem({ t, isNew, region, reviewed, onReviewed }) {
   const s = t.site || {};
   const contact = (s.contact && (s.contact.phone || s.contact.email)) ? s.contact : t.central;
   const place = [s.city, s.state].filter(Boolean).join(", ");
@@ -8369,18 +8423,13 @@ function TrialAlertItem({ t, isNew, region, onReviewed, onPutBack }) {
       ) : (
         <p className="text-sm" style={{ color: C.muted }}>No contact listed. The ClinicalTrials.gov page has the study team's details.</p>
       )}
-      {onReviewed && (
-        <div className="mt-2"><Button kind="secondary" onClick={onReviewed}>Reviewed</Button></div>
-      )}
-      {onPutBack && (
-        <button className="text-sm underline mt-2" style={{ color: C.accent }} onClick={onPutBack}>Put back on my list</button>
-      )}
+      {onReviewed && <ReviewedBox checked={Boolean(reviewed)} onChange={onReviewed} />}
     </article>
   );
 }
 
 // On the Learn tab: the trials enrolling near the person, or how to turn alerts on.
-function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck, onSetUp, onSilence, onReviewed, onPutBack }) {
+function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck, onSetUp, onSilence, reviewedIds, onReviewed }) {
   const [shown, setShown] = useState(5);
   const [showReviewed, setShowReviewed] = useState(false);
   if (!where.country) {
@@ -8396,7 +8445,6 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
   }
   const w = watch || {};
   // Trials marked "Reviewed" leave the list, and the person isn't alerted about them again.
-  const reviewedIds = new Set(w.reviewed || []);
   const all = w.list || [];
   const list = all.filter((t) => !reviewedIds.has(t.nct));
   const reviewed = all.filter((t) => reviewedIds.has(t.nct));
@@ -8424,7 +8472,7 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
         <p className="text-sm mb-2">You've reviewed every trial on your list. The app will tell you when a new one starts enrolling.</p>
       )}
       {!w.off && sorted.slice(0, shown).map((t) => (
-        <TrialAlertItem key={t.nct} t={t} isNew={unread.has(t.nct)} region={region} onReviewed={onReviewed ? () => onReviewed(t.nct) : null} />
+        <TrialAlertItem key={t.nct} t={t} isNew={unread.has(t.nct)} region={region} reviewed={false} onReviewed={(on) => onReviewed(t.nct, on)} />
       ))}
       {!w.off && sorted.length > shown && (
         <div className="pt-1 mb-2"><Button kind="secondary" onClick={() => setShown((n) => n + 10)}>{`Show more (${sorted.length - shown} left)`}</Button></div>
@@ -8434,8 +8482,9 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
           <button className="text-sm underline" style={{ color: C.accent }} aria-expanded={showReviewed} onClick={() => setShowReviewed(!showReviewed)}>
             {showReviewed ? "Hide reviewed trials" : `Show reviewed trials: ${reviewed.length}`}
           </button>
+          {showReviewed && <p className="text-sm mt-1 mb-2" style={{ color: C.muted }}>Clear a check mark to put that one back on your list.</p>}
           {showReviewed && reviewed.map((t) => (
-            <TrialAlertItem key={t.nct} t={t} isNew={false} region={region} onPutBack={onPutBack ? () => onPutBack(t.nct) : null} />
+            <TrialAlertItem key={t.nct} t={t} isNew={false} region={region} reviewed onReviewed={(on) => onReviewed(t.nct, on)} />
           ))}
         </div>
       )}
@@ -9038,6 +9087,8 @@ function FabryTracker() {
   // Charts with nothing on them yet are folded down to one line. This holds the empty ones the person opened anyway.
   const [openEmpty, setOpenEmpty] = useState({});
   const [wideChart, setWideChart] = useState(""); // the chart open in the wide (sideways) view
+  const [showDoneTrials, setShowDoneTrials] = useState(false); // reviewed trials, under the Learn tab's trial list
+  const [showDonePubs, setShowDonePubs] = useState(false); // reviewed articles, under the Learn tab's research list
   const [showSettings, setShowSettings] = useState(false);
   const [terms, setTerms] = useState(null); // null while loading, then { version, date } or false
   const [showTerms, setShowTerms] = useState(false);
@@ -9924,6 +9975,7 @@ function FabryTracker() {
       const old = records[update] || {};
       if (old.journal) clean.journal = old.journal;
       if (old.trialAlerts) clean.trialAlerts = old.trialAlerts;
+      if (old.reviewed) clean.reviewed = old.reviewed;
       const op = old.profile || {};
       clean.profile = { ...clean.profile, country: op.country || "", city: op.city || "", area: op.area || "", near: op.near || null };
       openPerson(update, clean);
@@ -10135,12 +10187,37 @@ function FabryTracker() {
   // New publication alerts: now and then the app looks at the newest PubMed articles on the condition and says
   // when there are ones it hasn't seen. The first look only notes what is already there.
   const pubs = data.pubAlerts && data.pubAlerts.cond === cond.id ? data.pubAlerts : null;
-  const pubItems = pubs ? pubs.items || [] : [];
+  // Studies and articles marked "Reviewed" (see cleanReviewed). Trials reviewed before this was kept in one place are counted too.
+  const reviewedTrials = new Set([...((data.reviewed && data.reviewed.trials) || []), ...((data.trialAlerts && data.trialAlerts.reviewed) || [])]);
+  const reviewedPubs = (data.reviewed && data.reviewed.pubs) || [];
+  const reviewedPubIds = new Set(reviewedPubs.map((x) => x.id));
+  const markTrial = (d, nct, on) => {
+    const cur = new Set([...((d.reviewed && d.reviewed.trials) || []), ...((d.trialAlerts && d.trialAlerts.reviewed) || [])]);
+    if (on) cur.add(nct); else cur.delete(nct);
+    const next = { ...d, reviewed: { ...cleanReviewed(d.reviewed), trials: [...cur].slice(-3000) } };
+    if (d.trialAlerts) next.trialAlerts = { ...d.trialAlerts, reviewed: [], unread: on ? (d.trialAlerts.unread || []).filter((x) => x !== nct) : d.trialAlerts.unread || [] };
+    return next;
+  };
+  const setTrialReviewed = (nct, on) => {
+    setData((d) => markTrial(d, nct, on));
+    if (on) setToast({ text: "Marked as reviewed", undo: () => setData((d) => markTrial(d, nct, false)) });
+  };
+  // articles: [{ id (the PubMed number), title, source, date }]
+  const markPubs = (d, articles, on) => {
+    const ids = new Set(articles.map((a) => a.id));
+    const r = cleanReviewed(d.reviewed);
+    const kept = r.pubs.filter((x) => !ids.has(x.id));
+    const next = { ...d, reviewed: { ...r, pubs: on ? [...kept, ...articles.map((a) => ({ id: a.id, title: a.title || "", source: a.source || "", date: a.date || "" }))].slice(-300) : kept } };
+    if (on && d.pubAlerts) next.pubAlerts = { ...d.pubAlerts, unread: (d.pubAlerts.unread || []).filter((x) => !ids.has(x)) };
+    return next;
+  };
+  const setPubsReviewed = (articles, on) => {
+    if (!articles.length) return;
+    setData((d) => markPubs(d, articles, on));
+    if (on) setToast({ text: "Marked as reviewed", undo: () => setData((d) => markPubs(d, articles, false)) });
+  };
+  const pubItems = (pubs ? pubs.items || [] : []).filter((x) => !reviewedPubIds.has(x.id));
   const pubUnread = notify.pubs !== "off" && pubs ? (pubs.unread || []).filter((x) => pubItems.some((it) => it.id === x)) : [];
-  // "Reviewed" takes an article off the list for good; with no id, every article on it.
-  const reviewPubs = (pmid) => setData((d) => (d.pubAlerts ? { ...d, pubAlerts: { ...d.pubAlerts,
-    items: pmid ? (d.pubAlerts.items || []).filter((x) => x.id !== pmid) : [],
-    unread: pmid ? (d.pubAlerts.unread || []).filter((x) => x !== pmid) : [] } } : d));
   const pubAttempt = useRef("");
   useEffect(() => {
     if (!onMainScreen || notify.pubs === "off" || !cond.pubmed) return;
@@ -10163,7 +10240,8 @@ function FabryTracker() {
         if (!d || condOf(d).id !== c.id) return rs;
         const prev = d.pubAlerts && d.pubAlerts.cond === c.id ? d.pubAlerts : null;
         const seen = new Set(prev ? prev.seen : []);
-        const add = found.filter((x) => !seen.has(x.id));
+        const done = new Set(((d.reviewed && d.reviewed.pubs) || []).map((x) => x.id));
+        const add = found.filter((x) => !seen.has(x.id) && !done.has(x.id));
         return { ...rs, [id]: { ...d, pubAlerts: { cond: c.id, lastCheck: new Date().toISOString(),
           seen: [...new Set([...(prev ? prev.seen : []), ...ids])].slice(-500),
           // unread: new since the Learn tab was last open (the dot and the Trends card).
@@ -10181,7 +10259,7 @@ function FabryTracker() {
   };
   const watch = data.trialAlerts && data.trialAlerts.cond === cond.id ? data.trialAlerts : null;
   const alertsOff = Boolean(data.trialAlerts && data.trialAlerts.off);
-  const alertUnread = where.country && !alertsOff && watch ? watch.unread || [] : [];
+  const alertUnread = where.country && !alertsOff && watch ? (watch.unread || []).filter((n) => !reviewedTrials.has(n)) : [];
   const whereKey = [cond.id, where.country, where.city.toLowerCase(), where.area.toLowerCase(), where.near ? `${where.near.lat},${where.near.lon}` : ""].join("|");
   const setWhere = (patch) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
   const [alertChecking, setAlertChecking] = useState(false);
@@ -10203,7 +10281,8 @@ function FabryTracker() {
         const seen = new Set(prev.seen || []);
         const now = new Set(matches.map((t) => t.nct));
         const found = Object.fromEntries((prev.list || []).map((t) => [t.nct, t.found]));
-        const fresh = matches.filter((t) => !seen.has(t.nct)).map((t) => t.nct);
+        const done = new Set([...((d.reviewed && d.reviewed.trials) || []), ...(prev.reviewed || [])]);
+        const fresh = matches.filter((t) => !seen.has(t.nct) && !done.has(t.nct)).map((t) => t.nct);
         return { ...rs, [id]: { ...d, trialAlerts: {
           off: Boolean(d.trialAlerts && d.trialAlerts.off), cond: c.id, whereKey: key, lastCheck: new Date().toISOString(),
           seen: [...new Set([...(prev.seen || []), ...now])].slice(-5000),
@@ -11156,17 +11235,14 @@ function FabryTracker() {
                           meds={shownMeds} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
                         })();
                         if (!chart) return null;
-                        // Charts with results get a "Wide view" link (lists, like vaccinations, have nothing to widen).
+                        // Charts with results get "Graph options" and a wide view button (lists, like vaccinations, have nothing to filter or widen).
                         const wide = known && hasData && !["stoneProcs", "eyeVisits", "vaccines"].includes(k);
                         return (
                           <Fragment key={k}>
-                            <ChartWideOpen.Provider value={wide ? () => setWideChart(k) : null}>
+                            <ChartWideOpen.Provider value={wide ? { openWide: () => setWideChart(k), chartId: k, meds: chartMeds, cfg: medCfg,
+                              onChange: (c) => setData((d) => ({ ...d, chartMeds: { ...(d.chartMeds || {}), [k]: c } })) } : null}>
                               {isMarker ? <div data-tour="marker">{chart}</div> : chart}
                             </ChartWideOpen.Provider>
-                            {hasData && chartMeds.length > 1 && (
-                              <ChartMedFilter chartId={k} meds={chartMeds} cfg={medCfg}
-                                onChange={(c) => setData((d) => ({ ...d, chartMeds: { ...(d.chartMeds || {}), [k]: c } }))} />
-                            )}
                             {hideAgain}
                             {wide && wideChart === k && <WideChart title={mK ? metricLabel(cond, mK) : chartName(k)} onClose={() => setWideChart("")}>{chart}</WideChart>}
                           </Fragment>
@@ -11664,10 +11740,7 @@ function FabryTracker() {
               <TrialAlertsCard cond={cond} where={where} watch={watch ? { ...watch, off: alertsOff } : (alertsOff ? { off: true } : null)}
                 region={region} checking={alertChecking} error={alertError} onCheck={checkTrialAlerts}
                 onSetUp={() => goTo("news", "trial-location")} onSilence={toggleAlerts}
-                onReviewed={(nct) => setData((d) => (d.trialAlerts ? { ...d, trialAlerts: { ...d.trialAlerts,
-                  reviewed: [...new Set([...(d.trialAlerts.reviewed || []), nct])], unread: (d.trialAlerts.unread || []).filter((x) => x !== nct) } } : d))}
-                onPutBack={(nct) => setData((d) => (d.trialAlerts ? { ...d, trialAlerts: { ...d.trialAlerts,
-                  reviewed: (d.trialAlerts.reviewed || []).filter((x) => x !== nct) } } : d))} />
+                reviewedIds={reviewedTrials} onReviewed={setTrialReviewed} />
               <TrialLocationCard where={where} watch={{ off: alertsOff }} isSelf={activePerson.id === SELF}
                 onChange={setWhere} onSilence={toggleAlerts} />
             </div>
@@ -11694,8 +11767,11 @@ function FabryTracker() {
             </div>
             {data.trials && data.trials.items && (data.trials.cond || "fabry") === cond.id && (() => {
               const q = trialQuery.trim().toLowerCase();
-              const list = data.trials.items.filter((t) => !q || [t.title, t.sponsor, ...t.interventions, ...t.locations]
+              const match = data.trials.items.filter((t) => !q || [t.title, t.sponsor, ...t.interventions, ...t.locations]
                 .join(" ").toLowerCase().includes(q));
+              // Trials marked "Reviewed" leave the list; they can be seen again, and put back, underneath it.
+              const list = match.filter((t) => !reviewedTrials.has(t.nct));
+              const doneTrials = match.filter((t) => reviewedTrials.has(t.nct));
               const label = (TRIAL_FILTERS.find((f) => f.id === data.trials.filter) || {}).label;
               return (
                 <div>
@@ -11703,21 +11779,32 @@ function FabryTracker() {
                     {data.trials.items.length} trials ({label ? label.toLowerCase() : "all"}) from {data.trials.source},
                     updated {fmtDate(toT(data.trials.fetched))}.
                   </p>
+                  <p className="text-sm mb-2" style={{ color: C.muted }}>Check "Reviewed" on a study to take it off your list. The app won't alert you about it again.</p>
                   {data.trials.items.length > 3 && (
                     <input className={inputCls + " mb-2"} style={inputStyle} placeholder="Filter by drug, sponsor or city"
                       value={trialQuery} onChange={(e) => { setTrialQuery(e.target.value); setTrialShown(10); }} />
                   )}
                   {list.length === 0 && (
                     <p className="text-sm py-2" style={{ color: C.muted }}>
-                      {q ? "No trials match that filter. Try a different word." : "No trials found with this status. Try \"All trials\"."}
+                      {doneTrials.length ? "You've reviewed every trial on this list."
+                        : q ? "No trials match that filter. Try a different word." : "No trials found with this status. Try \"All trials\"."}
                     </p>
                   )}
-                  {list.slice(0, trialShown).map((t) => <TrialCard key={t.nct} t={t} />)}
+                  {list.slice(0, trialShown).map((t) => <TrialCard key={t.nct} t={t} reviewed={false} onReviewed={(on) => setTrialReviewed(t.nct, on)} />)}
                   {list.length > trialShown && (
                     <div className="pt-2">
                       <Button kind="secondary" onClick={() => setTrialShown((n) => n + 10)}>
                         Show more trials ({list.length - trialShown} left)
                       </Button>
+                    </div>
+                  )}
+                  {doneTrials.length > 0 && (
+                    <div className="mt-3" data-reviewed-trial-list>
+                      <button className="text-sm underline" style={{ color: C.accent, minHeight: 32 }} aria-expanded={showDoneTrials} onClick={() => setShowDoneTrials(!showDoneTrials)}>
+                        {showDoneTrials ? "Hide reviewed trials" : `Show reviewed trials: ${doneTrials.length}`}
+                      </button>
+                      {showDoneTrials && <p className="text-sm mt-1 mb-2" style={{ color: C.muted }}>Clear a check mark to put that one back on your list.</p>}
+                      {showDoneTrials && doneTrials.slice(0, 50).map((t) => <TrialCard key={t.nct} t={t} reviewed onReviewed={(on) => setTrialReviewed(t.nct, on)} />)}
                     </div>
                   )}
                 </div>
@@ -11741,12 +11828,12 @@ function FabryTracker() {
                     <p className="text-sm mb-2" style={{ color: C.muted }}>
                       <span data-no-translate>{a.source}</span>{a.date ? `, ${/^\d{4}-\d{2}-\d{2}$/.test(a.date) ? fmtDate(toT(a.date)) : dyn(a.date)}` : ""}
                     </p>
-                    <Button kind="secondary" onClick={() => reviewPubs(a.id)}>Reviewed</Button>
+                    <ReviewedBox checked={false} onChange={(on) => setPubsReviewed([a], on)} />
                   </article>
                 ))}
                 {pubItems.length > 1 && (
                   <div className="pt-2" style={{ borderTop: `1px solid ${C.line}` }}>
-                    <button className="text-sm underline" style={{ color: C.accent }} onClick={() => reviewPubs("")}>Mark all as reviewed</button>
+                    <button className="text-sm underline" style={{ color: C.accent }} onClick={() => setPubsReviewed(pubItems, true)}>Mark all as reviewed</button>
                   </div>
                 )}
               </section>
@@ -11787,7 +11874,14 @@ function FabryTracker() {
                   {data.news.topic && data.news.topic !== "all"
                     ? `, topic: ${(newsTopics(cond).find((t) => t.id === data.news.topic) || {}).label}` : ""}
                 </p>
-                {data.news.items.map((a, i) => <ArticleCard key={a.id} a={a} delay={i * 140} />)}
+                <p className="text-sm mb-2" style={{ color: C.muted }}>Check "Reviewed" on an article to take it off your list. The app won't alert you about it again.</p>
+                {data.news.items.every((a) => reviewedPubIds.has(pmidOf(a))) && (
+                  <p className="text-sm py-2" style={{ color: C.muted }}>You've reviewed every article on this list.</p>
+                )}
+                {data.news.items.filter((a) => !reviewedPubIds.has(pmidOf(a))).map((a, i) => (
+                  <ArticleCard key={a.id} a={a} delay={i * 140} reviewed={false}
+                    onReviewed={(on) => setPubsReviewed([{ id: pmidOf(a), title: a.title, source: a.source, date: a.date }], on)} />
+                ))}
               </div>
             ) : data.news && data.news.topic === topic && !newsLoading && !newsError ? (
               <p className="text-base" style={{ color: C.muted }}>No new articles on this topic in the last six months. Try "All".</p>
@@ -11795,6 +11889,26 @@ function FabryTracker() {
               <p className="text-base" style={{ color: C.muted }}>Choose a topic to see what's been published lately.</p>
             )}
 
+            {reviewedPubs.length > 0 && (
+              <div className="mt-3" data-reviewed-article-list>
+                <button className="text-sm underline" style={{ color: C.accent, minHeight: 32 }} aria-expanded={showDonePubs} onClick={() => setShowDonePubs(!showDonePubs)}>
+                  {showDonePubs ? "Hide reviewed articles" : `Show reviewed articles: ${reviewedPubs.length}`}
+                </button>
+                {showDonePubs && <p className="text-sm mt-1 mb-2" style={{ color: C.muted }}>Clear a check mark to put that one back on your list.</p>}
+                {showDonePubs && [...reviewedPubs].reverse().slice(0, 50).map((a) => (
+                  <article key={a.id} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
+                    <h3 className="text-base font-bold leading-snug mb-1">
+                      <a href={`https://pubmed.ncbi.nlm.nih.gov/${a.id}/`} target="_blank" rel="noopener noreferrer"
+                        className="underline" style={{ color: C.ink }} data-no-translate>{a.title || `PubMed ${a.id}`}</a>
+                    </h3>
+                    <p className="text-sm" style={{ color: C.muted }}>
+                      <span data-no-translate>{a.source}</span>{a.date ? `${a.source ? ", " : ""}${/^\d{4}-\d{2}-\d{2}$/.test(a.date) ? fmtDate(toT(a.date)) : dyn(a.date)}` : ""}
+                    </p>
+                    <ReviewedBox checked onChange={(on) => setPubsReviewed([a], on)} />
+                  </article>
+                ))}
+              </div>
+            )}
             <p className="text-xs mt-4" style={{ color: C.muted }}>
               These articles are written for health professionals. Talk with your care team before changing anything
               about your treatment.
