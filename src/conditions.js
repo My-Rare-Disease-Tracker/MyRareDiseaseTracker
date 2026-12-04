@@ -187,7 +187,7 @@ export const METRICS_EXTRA = [
     options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "both", label: "Both sides" }] },
   { id: "stoneNotes", label: "Procedure notes", short: "Procedure notes", unit: "", dp: 0, kind: "text" },
   // An eye doctor (ophthalmology) visit: whether it happened, and the recommendations written down as free text.
-  { id: "eyeVisit", label: "Ophthalmology appointment", short: "Eye appointment", unit: "", dp: 0, kind: "yesno", noun: "visit", seen: "Yes on" },
+  { id: "eyeVisit", label: "Eye visit", short: "Eye appointment", unit: "", dp: 0, kind: "yesno", noun: "visit", seen: "Yes on" },
   { id: "eyeNotes", label: "Recommendations from the eye visit", short: "Eye visit notes", unit: "", dp: 0, kind: "text" },
   { id: "nab", label: "Neutralizing antibodies", short: "Neutralizing antibodies", unit: "", dp: 0, kind: "yesno", noun: "test", seen: "Positive on" },
   // A reaction to an enzyme infusion: how bad it was (1 to 10), the premedications taken before the infusion (saved as

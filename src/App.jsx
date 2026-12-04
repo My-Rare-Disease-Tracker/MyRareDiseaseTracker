@@ -3093,7 +3093,7 @@ function VisionCard({ entries, onTable }) {
   return (
     <section className="p-4 mb-3 rounded-lg" data-vision style={{ background: C.surface, border: `1px solid ${C.line}` }}>
       <div className="flex items-baseline justify-between gap-2 mb-2">
-        <h3 className="text-base font-bold" style={{ color: C.ink }}>Ophthalmology appointments{infoBtn}</h3>
+        <h3 className="text-base font-bold" style={{ color: C.ink }}>Eye Visits{infoBtn}</h3>
         {lastYes && (
           <div className="text-right text-sm" style={{ color: C.muted }}>
             Last visit<br /><span className="font-bold" style={{ color: C.ink }}>{fmtDate(toT(lastYes.date))}</span>
@@ -10827,19 +10827,19 @@ function FabryTracker() {
       return {
         add: {
           fields: [dateField(today()),
-            { name: "visit", label: "Ophthalmology appointment", type: "select", value: "1",
+            { name: "visit", label: "Eye visit", type: "select", value: "1",
               options: [{ value: "0", label: "No" }, { value: "1", label: "Yes" }] },
             { name: "notes", label: "Recommendations", type: "text", value: "" }],
           onSave: (v) => addValues({ eyeVisit: Number(v.visit), eyeNotes: String(v.notes || "").trim() }, v.date, "Eye appointment"),
         },
-        title: "Ophthalmology appointments",
+        title: "Eye Visits",
         columns: [{ key: "value", label: "Appointment" }, { key: "notes", label: "Recommendations" }],
         rows: data.entries.filter((e) => hasVal(e.eyeVisit) || hasVal(e.eyeNotes)).map((e) => ({
           id: e.id, date: e.date, what: "eye appointment", label: "Eye appointment",
           cells: { value: hasVal(e.eyeVisit) ? (Number(e.eyeVisit) ? "Yes" : "No") : "–", notes: e.eyeNotes || "" },
           edit: {
             fields: [dateField(e.date),
-              { name: "visit", label: "Ophthalmology appointment", type: "select", value: hasVal(e.eyeVisit) ? String(Number(e.eyeVisit) ? 1 : 0) : "",
+              { name: "visit", label: "Eye visit", type: "select", value: hasVal(e.eyeVisit) ? String(Number(e.eyeVisit) ? 1 : 0) : "",
                 options: [{ value: "", label: "Not recorded" }, { value: "0", label: "No" }, { value: "1", label: "Yes" }] },
               { name: "notes", label: "Recommendations", type: "text", value: e.eyeNotes || "" }],
             onSave: (v) => correctValues(e.id, { eyeVisit: v.visit === "" ? "" : Number(v.visit), eyeNotes: String(v.notes || "").trim() }, v.date, "Eye appointment"),
