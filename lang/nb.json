@@ -3543,5 +3543,10 @@
   "Vis gjennomgåtte artikler: {0}",
   "Merket som gjennomgått",
   "Kryss av for «Gjennomgått» på en studie for å fjerne den fra listen din. Appen varsler deg ikke om den igjen.",
-  "Kryss av for «Gjennomgått» på en artikkel for å fjerne den fra listen din. Appen varsler deg ikke om den igjen."
+  "Kryss av for «Gjennomgått» på en artikkel for å fjerne den fra listen din. Appen varsler deg ikke om den igjen.",
+  "Vis",
+  "Egendefinert datoområde",
+  "Den første datoen må være før den siste.",
+  "Ingen resultater i datoene som vises.",
+  "Viser {0} til {1}."
 ]

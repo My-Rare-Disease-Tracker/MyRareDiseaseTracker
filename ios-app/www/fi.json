@@ -3543,5 +3543,10 @@
   "Näytä katsotut artikkelit: {0}",
   "Merkitty katsotuksi",
   "Valitse tutkimuksen kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää.",
-  "Valitse artikkelin kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää."
+  "Valitse artikkelin kohdalta ”Katsottu”, niin se poistuu luettelostasi. Sovellus ei ilmoita siitä enää.",
+  "Näytä",
+  "Oma aikaväli",
+  "Ensimmäisen päivämäärän on oltava ennen viimeistä.",
+  "Näytettävällä aikavälillä ei ole tuloksia.",
+  "Näytetään {0} – {1}."
 ]

@@ -3543,5 +3543,10 @@
   "Zobrazit prohlédnuté články: {0}",
   "Označeno jako prohlédnuté",
   "Zaškrtnutím „Prohlédnuto“ u studie ji odeberete ze svého seznamu. Aplikace vás na ni už nebude upozorňovat.",
-  "Zaškrtnutím „Prohlédnuto“ u článku jej odeberete ze svého seznamu. Aplikace vás na něj už nebude upozorňovat."
+  "Zaškrtnutím „Prohlédnuto“ u článku jej odeberete ze svého seznamu. Aplikace vás na něj už nebude upozorňovat.",
+  "Zobrazit",
+  "Vlastní rozsah dat",
+  "První datum musí být dřívější než poslední.",
+  "V zobrazeném období nejsou žádné výsledky.",
+  "Zobrazeno: {0} až {1}."
 ]

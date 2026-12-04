@@ -3543,5 +3543,10 @@
   "Angesehene Artikel anzeigen: {0}",
   "Als angesehen markiert",
   "Setzen Sie bei einer Studie das Häkchen „Angesehen“, um sie von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über sie.",
-  "Setzen Sie bei einem Artikel das Häkchen „Angesehen“, um ihn von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über ihn."
+  "Setzen Sie bei einem Artikel das Häkchen „Angesehen“, um ihn von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über ihn.",
+  "Anzeigen",
+  "Eigener Zeitraum",
+  "Das erste Datum muss vor dem letzten liegen.",
+  "Keine Ergebnisse im angezeigten Zeitraum.",
+  "Angezeigt: {0} bis {1}."
 ]

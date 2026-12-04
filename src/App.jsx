@@ -1399,9 +1399,9 @@ function ChartSummary({ sentences }) {
     synth.speak(u);
     setSpeaking(true);
   };
-  // "Graph options" shows on charts that have a treatment marked on them. (The wide view opens from the expand button
-  // in the bottom right corner of the chart's card: see TableButton.)
-  const optsLink = wideLink && opts.meds.length > 0;
+  // "Graph options" shows on charts whose dates can be changed or that have a treatment marked on them. (The wide view
+  // opens from the expand button in the bottom right corner of the chart's card: see TableButton.)
+  const optsLink = wideLink && (opts.canRange || opts.meds.length > 0);
   if (!sentences.length && !optsLink) return null;
   return (
     <div className="mt-2">
@@ -1415,7 +1415,7 @@ function ChartSummary({ sentences }) {
         <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
           style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
       )}
-      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} />}
+      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} shown={opts.shown} />}
       {optsLink && optsOpen && <ChartOptions {...opts} />}
       {open && sentences.length > 0 && (
         <div className="mt-1 p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
@@ -1433,8 +1433,11 @@ function ChartSummary({ sentences }) {
 
 // Line chart over time. series: [{ key, name, color, points: [{ t, v, ...extra }] }]
 // tipExtra(point) adds lines to the box shown when a point is tapped (like the premedications before an infusion).
-function TimeChart({ height: ownHeight = 200, domain, series, yDomain, yTicks, refY, meds = [], formatValue, label, tickLabel, dotsOnly, invert, title, tipExtra }) {
+function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain, yTicks, refY, meds = [], formatValue, label, tickLabel, dotsOnly, invert, title, tipExtra }) {
   const marks = medMarks(meds);
+  // Only the results inside the dates shown are drawn (the dates can be narrowed under "Graph options").
+  const series = allSeries.map((s) => ({ ...s, points: s.points.filter((p) => p.t >= domain[0] && p.t <= domain[1]) }));
+  const noneShown = !series.some((s) => s.points.some((p) => isFinite(p.v))) && allSeries.some((s) => s.points.some((p) => isFinite(p.v)));
   // One reference line or several (like the top and bottom of a normal range).
   const refs = (Array.isArray(refY) ? refY : refY ? [refY] : []).filter((r) => r && isFinite(r.value));
   const big = useContext(ChartBig);
@@ -1448,7 +1451,8 @@ function TimeChart({ height: ownHeight = 200, domain, series, yDomain, yTicks, r
   const [t0, t1] = domain;
   const x = (t) => pad.left + ((t - t0) / (t1 - t0 || 1)) * plotW;
 
-  const values = series.flatMap((s) => s.points.map((p) => p.v)).filter((v) => isFinite(v));
+  // With nothing inside the dates shown, the up-and-down scale comes from all the results, so the empty graph still has one.
+  const values = (noneShown ? allSeries : series).flatMap((s) => s.points.map((p) => p.v)).filter((v) => isFinite(v));
   let lo;
   let hi;
   let ticks;
@@ -1557,6 +1561,7 @@ function TimeChart({ height: ownHeight = 200, domain, series, yDomain, yTicks, r
         </Tip>
       )}
     </div>
+    {noneShown && <p className="text-sm mt-1" data-no-results-shown style={{ color: C.muted }}>No results in the dates shown.</p>}
     <ChartSummary sentences={summary} />
     </>
   );
@@ -1701,13 +1706,41 @@ function medMarks(meds) {
 }
 
 // Which treatments a chart shows (set under "Graph options"). Kept in the record as
-// chartMeds: { [chartId]: { hide: [treatment ids], noStops: true|false } } (noStops: stop dates aren't marked). Nothing is hidden to begin with.
+// chartMeds: { [chartId]: { hide: [treatment ids], noStops: true|false, range, from, to } } (noStops: stop dates aren't marked;
+// range: the dates the graph shows, "" for all of them, see CHART_RANGES). Nothing is hidden to begin with.
+// The dates a graph shows, chosen under "Graph options": everything, the last 1, 3 or 5 years, or dates the person picks.
+const CHART_RANGES = [
+  { id: "", label: "All results" },
+  { id: "1y", label: "Last year", years: 1 },
+  { id: "3y", label: "Last 3 years", years: 3 },
+  { id: "5y", label: "Last 5 years", years: 5 },
+  { id: "custom", label: "Custom date range" },
+];
+// The dates a graph shows for its options: { domain: [start, end] to draw, from, to: the dates to name }, or null to show
+// everything (also when custom dates aren't usable yet).
+function chartRange(cfg, full) {
+  const r = CHART_RANGES.find((x) => x.id && cfg && x.id === cfg.range);
+  if (!r) return null;
+  if (r.years) {
+    const d = new Date();
+    const end = d.getTime();
+    d.setFullYear(d.getFullYear() - r.years);
+    // A little room after today, so a result from today isn't drawn on the edge.
+    return { domain: [d.getTime(), end + (end - d.getTime()) * 0.02], from: d.getTime(), to: end };
+  }
+  const from = cfg.from ? toT(cfg.from) : NaN, to = cfg.to ? toT(cfg.to) + 864e5 - 1 : NaN;
+  if (!isFinite(from) && !isFinite(to)) return null;
+  const t0 = isFinite(from) ? from : Math.min(full[0], to - 864e5), t1 = isFinite(to) ? to : Math.max(full[1], from + 864e5);
+  return t1 > t0 ? { domain: [t0, t1], from: t0, to: t1 } : null;
+}
 const cleanChartMeds = (v) => {
   const out = {};
   if (v && typeof v === "object") {
     Object.entries(v).slice(0, 200).forEach(([k, c]) => {
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || !c || typeof c !== "object") return;
-      out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), noStops: Boolean(c.noStops) };
+      const day = (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
+      out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), noStops: Boolean(c.noStops),
+        range: CHART_RANGES.some((r) => r.id && r.id === c.range) ? c.range : "", from: day(c.from), to: day(c.to) };
     });
   }
   return out;
@@ -1739,53 +1772,82 @@ function applyChartMeds(meds, cfg) {
   return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.noStops ? { ...m, noStops: true } : m));
 }
 // One line under a chart's links when its treatment filter is hiding something, so a hidden treatment isn't forgotten.
-function ChartOptionsNote({ meds, cfg }) {
+function ChartOptionsNote({ meds, cfg, shown }) {
   const hidden = ((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)).length;
   const noStops = Boolean(cfg && cfg.noStops) && meds.length > 0;
-  if (!hidden && !noStops) return null;
+  if (!hidden && !noStops && !shown) return null;
   return (
     <p className="text-sm" data-graph-options-note style={{ color: C.muted }}>
+      {shown && <span>{`Showing ${fmtDate(shown.from)} to ${fmtDate(shown.to)}.`}</span>}
+      {shown && (hidden > 0 || noStops) ? " " : ""}
       {hidden > 0 && <span>{`Treatments shown on this graph: ${meds.length - hidden} of ${meds.length}.`}</span>}
       {hidden > 0 && noStops ? " " : ""}
       {noStops && <span>Stop dates are hidden.</span>}
     </p>
   );
 }
-// "Graph options" under a chart: which treatments are marked on it, and which of their dates.
-function ChartOptions({ chartId, meds, cfg, onChange }) {
+// "Graph options" under a chart: the dates it shows, which treatments are marked on it, and which of their dates.
+function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
   const noStops = Boolean(cfg && cfg.noStops);
-  const set = (patch) => onChange({ hide: [...hide], noStops, ...patch });
+  const range = (cfg && cfg.range) || "", from = (cfg && cfg.from) || "", to = (cfg && cfg.to) || "";
+  const set = (patch) => onChange({ hide: [...hide], noStops, range, from, to, ...patch });
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
   const head = "text-sm font-bold mb-1";
   const part = { borderTop: `1px solid ${C.line}` };
+  const backwards = range === "custom" && from && to && from > to;
   return (
     <div className="fx-fade mt-1 p-3 rounded-lg text-sm" data-graph-options={chartId} style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
-      <p className={head}>Treatments shown on this graph</p>
-      {meds.map((m) => {
-        const d = medInfo(effectiveMed(m));
-        return (
-          <label key={m.id} className={row}>
-            <input type="checkbox" style={box} checked={!hide.has(m.id)}
-              onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
-            <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
-            <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
-            <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
+      {canRange && (
+        <div data-graph-range>
+          <label className="flex items-center gap-3">
+            <span className="font-bold">Display</span>
+            <select className={inputCls} style={{ ...inputStyle, width: "auto", flex: 1, minWidth: 0 }} value={range} onChange={(e) => set({ range: e.target.value })}>
+              {CHART_RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </select>
           </label>
-        );
-      })}
-      <p className={head + " mt-2 pt-2"} style={part}>Treatment dates shown on this graph</p>
-      <label className={row}>
-        <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
-        <span>Show start, dose change and stop dates</span>
-      </label>
-      <label className={row}>
-        <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
-        <span>Show start and dose change dates only</span>
-      </label>
-      {(hide.size > 0 || noStops) && (
-        <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => onChange({ hide: [], noStops: false })}>Show all treatments</button>
+          {range === "custom" && (
+            <div className="flex gap-3 mt-2">
+              <label className="text-sm flex-1" style={{ minWidth: 0 }}><span className="block mb-1">From</span>
+                <input type="date" className={inputCls} style={inputStyle} value={from} max={to || undefined} onChange={(e) => set({ from: e.target.value })} />
+              </label>
+              <label className="text-sm flex-1" style={{ minWidth: 0 }}><span className="block mb-1">To</span>
+                <input type="date" className={inputCls} style={inputStyle} value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} />
+              </label>
+            </div>
+          )}
+          {backwards && <p className="text-sm mt-1" style={{ color: C.error }}>The first date must be before the last date.</p>}
+        </div>
+      )}
+      {meds.length > 0 && (
+        <div className={canRange ? "mt-3 pt-2" : ""} style={canRange ? part : undefined}>
+          <p className={head}>Treatments shown on this graph</p>
+          {meds.map((m) => {
+            const d = medInfo(effectiveMed(m));
+            return (
+              <label key={m.id} className={row}>
+                <input type="checkbox" style={box} checked={!hide.has(m.id)}
+                  onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
+                <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
+                <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
+                <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
+              </label>
+            );
+          })}
+          <p className={head + " mt-2 pt-2"} style={part}>Treatment dates shown on this graph</p>
+          <label className={row}>
+            <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
+            <span>Show start, dose change and stop dates</span>
+          </label>
+          <label className={row}>
+            <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
+            <span>Show start and dose change dates only</span>
+          </label>
+          {(hide.size > 0 || noStops) && (
+            <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => set({ hide: [], noStops: false })}>Show all treatments</button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -10017,7 +10079,7 @@ function FabryTracker() {
     })();
   }, [records, loaded, startOver]);
 
-  const domain = useMemo(() => {
+  const allDomain = useMemo(() => {
     const ts = [
       ...data.entries.map((e) => toT(e.date)),
       ...data.meds.flatMap((m) => [toT(m.start), m.stop ? toT(m.stop) : null, ...(m.doses || []).map((dc) => toT(dc.date))]).filter(Boolean),
@@ -11196,6 +11258,11 @@ function FabryTracker() {
                         const chartMeds = [...medsFor(k, sortedMeds), ...deviceMark];
                         const medCfg = (data.chartMeds || {})[k];
                         const shownMeds = applyChartMeds(chartMeds, medCfg);
+                        // The dates this graph shows: everything, or the dates chosen under "Graph options". Lists, monthly
+                        // counts and infusion reactions (which have their own time frame) keep their own dates.
+                        const canRange = Boolean(known && hasData && !grpK && !["stoneProcs", "eyeVisits", "vaccines", "infRxn"].includes(k));
+                        const shownRange = canRange ? chartRange(medCfg, allDomain) : null;
+                        const domain = shownRange ? shownRange.domain : allDomain;
                         const chart = (() => {
                         if (k === "egfr") {
                           return <EGFRChart key={k} entries={data.entries} profile={data.profile} meds={shownMeds} domain={domain}
@@ -11239,7 +11306,7 @@ function FabryTracker() {
                         const wide = known && hasData && !["stoneProcs", "eyeVisits", "vaccines"].includes(k);
                         return (
                           <Fragment key={k}>
-                            <ChartWideOpen.Provider value={wide ? { openWide: () => setWideChart(k), chartId: k, meds: chartMeds, cfg: medCfg,
+                            <ChartWideOpen.Provider value={wide ? { openWide: () => setWideChart(k), chartId: k, meds: chartMeds, cfg: medCfg, canRange, shown: shownRange,
                               onChange: (c) => setData((d) => ({ ...d, chartMeds: { ...(d.chartMeds || {}), [k]: c } })) } : null}>
                               {isMarker ? <div data-tour="marker">{chart}</div> : chart}
                             </ChartWideOpen.Provider>

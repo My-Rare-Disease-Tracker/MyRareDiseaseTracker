@@ -3543,5 +3543,10 @@
   "Show reviewed articles: {0}",
   "Marked as reviewed",
   "Check \"Reviewed\" on a study to take it off your list. The app won't alert you about it again.",
-  "Check \"Reviewed\" on an article to take it off your list. The app won't alert you about it again."
+  "Check \"Reviewed\" on an article to take it off your list. The app won't alert you about it again.",
+  "Display",
+  "Custom date range",
+  "The first date must be before the last date.",
+  "No results in the dates shown.",
+  "Showing {0} to {1}."
 ]

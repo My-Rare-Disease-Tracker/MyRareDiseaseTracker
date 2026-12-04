@@ -3543,5 +3543,10 @@
   "Mostrar artigos revisados: {0}",
   "Marcado como revisado",
   "Marque “Revisado” em um estudo para tirá-lo da sua lista. O app não avisará você sobre ele de novo.",
-  "Marque “Revisado” em um artigo para tirá-lo da sua lista. O app não avisará você sobre ele de novo."
+  "Marque “Revisado” em um artigo para tirá-lo da sua lista. O app não avisará você sobre ele de novo.",
+  "Exibir",
+  "Intervalo de datas personalizado",
+  "A primeira data deve ser anterior à última.",
+  "Nenhum resultado nas datas exibidas.",
+  "Exibindo de {0} a {1}."
 ]

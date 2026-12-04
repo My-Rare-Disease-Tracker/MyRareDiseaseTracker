@@ -3543,5 +3543,10 @@
   "Afficher les articles consultés : {0}",
   "Marqué comme consulté",
   "Cochez « Consulté » sur une étude pour la retirer de votre liste. L’app ne vous enverra plus d’alerte à son sujet.",
-  "Cochez « Consulté » sur un article pour le retirer de votre liste. L’app ne vous enverra plus d’alerte à son sujet."
+  "Cochez « Consulté » sur un article pour le retirer de votre liste. L’app ne vous enverra plus d’alerte à son sujet.",
+  "Afficher",
+  "Période personnalisée",
+  "La première date doit être antérieure à la dernière.",
+  "Aucun résultat pour les dates affichées.",
+  "Affichage du {0} au {1}."
 ]

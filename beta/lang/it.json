@@ -3543,5 +3543,10 @@
   "Mostra gli articoli visti: {0}",
   "Segnato come visto",
   "Spunti «Visto» su uno studio per toglierlo dal suo elenco. L’app non la avviserà più al riguardo.",
-  "Spunti «Visto» su un articolo per toglierlo dal suo elenco. L’app non la avviserà più al riguardo."
+  "Spunti «Visto» su un articolo per toglierlo dal suo elenco. L’app non la avviserà più al riguardo.",
+  "Mostra",
+  "Intervallo di date personalizzato",
+  "La prima data deve precedere l’ultima.",
+  "Nessun risultato nelle date mostrate.",
+  "Periodo mostrato: dal {0} al {1}."
 ]
