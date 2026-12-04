@@ -3543,5 +3543,20 @@
   "Mostra gli articoli visti: {0}",
   "Segnato come visto",
   "Spunti «Visto» su uno studio per toglierlo dal suo elenco. L’app non la avviserà più al riguardo.",
-  "Spunti «Visto» su un articolo per toglierlo dal suo elenco. L’app non la avviserà più al riguardo."
+  "Spunti «Visto» su un articolo per toglierlo dal suo elenco. L’app non la avviserà più al riguardo.",
+  "Intervallo di date mostrato",
+  "Intervallo di date personalizzato",
+  "La prima data deve precedere l’ultima.",
+  "Nessun risultato nelle date mostrate.",
+  "Periodo mostrato: dal {0} al {1}.",
+  "Ripristina il grafico predefinito",
+  "Conta per",
+  "Settimana",
+  "Conteggio per settimana.",
+  "Conteggio per anno.",
+  "Settimana del {0}",
+  "Il massimo nella settimana del {0}: {1}.",
+  "Il massimo nell’anno {0}: {1}.",
+  "{0} dal {1} al {2}.",
+  "Il conteggio per settimana mostra gli ultimi {0} mesi."
 ]
