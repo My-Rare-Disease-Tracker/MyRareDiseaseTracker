@@ -3528,5 +3528,20 @@
   "{0} colocado em {1}.",
   "A data da colocação está marcada no seu gráfico de frequência cardíaca.",
   "Adicione a data da colocação para marcá-la no seu gráfico de frequência cardíaca.",
-  "Registrar uma mudança de dose ou parar um medicamento"
+  "Registrar uma mudança de dose ou parar um medicamento",
+  "Opções do gráfico",
+  "Ocultar opções do gráfico",
+  "Tratamentos exibidos neste gráfico",
+  "Datas de tratamento exibidas neste gráfico",
+  "Abre este gráfico na horizontal, em tela cheia.",
+  "Tratamentos exibidos neste gráfico: {0} de {1}.",
+  "As datas de parada estão ocultas.",
+  "Desmarque uma caixa para devolver esse item à sua lista.",
+  "Você revisou todos os estudos desta lista.",
+  "Você revisou todos os artigos desta lista.",
+  "Ocultar artigos revisados",
+  "Mostrar artigos revisados: {0}",
+  "Marcado como revisado",
+  "Marque “Revisado” em um estudo para tirá-lo da sua lista. O app não avisará você sobre ele de novo.",
+  "Marque “Revisado” em um artigo para tirá-lo da sua lista. O app não avisará você sobre ele de novo."
 ]

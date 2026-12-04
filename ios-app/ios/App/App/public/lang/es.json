@@ -3528,5 +3528,20 @@
   "{0} colocado el {1}.",
   "La fecha de colocación está marcada en su gráfico de frecuencia cardíaca.",
   "Agregue la fecha de colocación para marcarla en su gráfico de frecuencia cardíaca.",
-  "Registrar un cambio de dosis o suspender un medicamento"
+  "Registrar un cambio de dosis o suspender un medicamento",
+  "Opciones del gráfico",
+  "Ocultar opciones del gráfico",
+  "Tratamientos mostrados en este gráfico",
+  "Fechas de tratamiento mostradas en este gráfico",
+  "Abre este gráfico en horizontal, a pantalla completa.",
+  "Tratamientos mostrados en este gráfico: {0} de {1}.",
+  "Las fechas de suspensión están ocultas.",
+  "Quite una marca para devolver ese elemento a su lista.",
+  "Ha revisado todos los ensayos de esta lista.",
+  "Ha revisado todos los artículos de esta lista.",
+  "Ocultar artículos revisados",
+  "Mostrar artículos revisados: {0}",
+  "Marcado como revisado",
+  "Marque «Revisado» en un estudio para quitarlo de su lista. La app no volverá a avisarle sobre él.",
+  "Marque «Revisado» en un artículo para quitarlo de su lista. La app no volverá a avisarle sobre él."
 ]

@@ -3528,5 +3528,20 @@
   "{0} zaveden {1}.",
   "Datum zavedení je vyznačeno v grafu tepové frekvence.",
   "Doplňte datum zavedení, aby se vyznačilo v grafu tepové frekvence.",
-  "Zaznamenat změnu dávky nebo vysadit lék"
+  "Zaznamenat změnu dávky nebo vysadit lék",
+  "Možnosti grafu",
+  "Skrýt možnosti grafu",
+  "Léčba zobrazená v tomto grafu",
+  "Data léčby zobrazená v tomto grafu",
+  "Otevře tento graf na šířku přes celou obrazovku.",
+  "Léčba zobrazená v tomto grafu: {0} z {1}.",
+  "Data vysazení jsou skrytá.",
+  "Zrušením zaškrtnutí položku vrátíte na svůj seznam.",
+  "Prohlédli jste si všechna hodnocení na tomto seznamu.",
+  "Prohlédli jste si všechny články na tomto seznamu.",
+  "Skrýt prohlédnuté články",
+  "Zobrazit prohlédnuté články: {0}",
+  "Označeno jako prohlédnuté",
+  "Zaškrtnutím „Prohlédnuto“ u studie ji odeberete ze svého seznamu. Aplikace vás na ni už nebude upozorňovat.",
+  "Zaškrtnutím „Prohlédnuto“ u článku jej odeberete ze svého seznamu. Aplikace vás na něj už nebude upozorňovat."
 ]

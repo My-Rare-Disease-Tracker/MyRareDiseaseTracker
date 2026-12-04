@@ -3528,5 +3528,20 @@
   "{0} impiantato il {1}.",
   "La data dell’impianto è segnata nel grafico della frequenza cardiaca.",
   "Aggiunga la data dell’impianto per segnarla nel grafico della frequenza cardiaca.",
-  "Registra un cambio di dose o interrompi un farmaco"
+  "Registra un cambio di dose o interrompi un farmaco",
+  "Opzioni del grafico",
+  "Nascondi opzioni del grafico",
+  "Terapie mostrate in questo grafico",
+  "Date delle terapie mostrate in questo grafico",
+  "Apre questo grafico in orizzontale, a tutto schermo.",
+  "Terapie mostrate in questo grafico: {0} di {1}.",
+  "Le date di interruzione sono nascoste.",
+  "Tolga un segno di spunta per rimettere quell’elemento nel suo elenco.",
+  "Ha visto tutti gli studi di questo elenco.",
+  "Ha visto tutti gli articoli di questo elenco.",
+  "Nascondi gli articoli visti",
+  "Mostra gli articoli visti: {0}",
+  "Segnato come visto",
+  "Spunti «Visto» su uno studio per toglierlo dal suo elenco. L’app non la avviserà più al riguardo.",
+  "Spunti «Visto» su un articolo per toglierlo dal suo elenco. L’app non la avviserà più al riguardo."
 ]

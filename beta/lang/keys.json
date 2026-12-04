@@ -3528,5 +3528,20 @@
   "{0} placed {1}.",
   "The date it was placed is marked on your heart rate chart.",
   "Add the date it was placed to mark it on your heart rate chart.",
-  "Log a dose change or stop a medication"
+  "Log a dose change or stop a medication",
+  "Graph options",
+  "Hide graph options",
+  "Treatments shown on this graph",
+  "Treatment dates shown on this graph",
+  "Opens this graph sideways across the whole screen.",
+  "Treatments shown on this graph: {0} of {1}.",
+  "Stop dates are hidden.",
+  "Clear a check mark to put that one back on your list.",
+  "You've reviewed every trial on this list.",
+  "You've reviewed every article on this list.",
+  "Hide reviewed articles",
+  "Show reviewed articles: {0}",
+  "Marked as reviewed",
+  "Check \"Reviewed\" on a study to take it off your list. The app won't alert you about it again.",
+  "Check \"Reviewed\" on an article to take it off your list. The app won't alert you about it again."
 ]

@@ -3528,5 +3528,20 @@
   "{0} satt inn {1}.",
   "Datoen den ble satt inn, er markert i pulsdiagrammet ditt.",
   "Legg inn datoen den ble satt inn for å markere den i pulsdiagrammet.",
-  "Registrer en doseendring eller stopp en medisin"
+  "Registrer en doseendring eller stopp en medisin",
+  "Diagramvalg",
+  "Skjul diagramvalg",
+  "Behandlinger som vises i dette diagrammet",
+  "Behandlingsdatoer som vises i dette diagrammet",
+  "Åpner dette diagrammet liggende over hele skjermen.",
+  "Behandlinger som vises i dette diagrammet: {0} av {1}.",
+  "Stoppdatoer er skjult.",
+  "Fjern en hake for å legge den tilbake på listen din.",
+  "Du har gått gjennom alle studiene på denne listen.",
+  "Du har gått gjennom alle artiklene på denne listen.",
+  "Skjul gjennomgåtte artikler",
+  "Vis gjennomgåtte artikler: {0}",
+  "Merket som gjennomgått",
+  "Kryss av for «Gjennomgått» på en studie for å fjerne den fra listen din. Appen varsler deg ikke om den igjen.",
+  "Kryss av for «Gjennomgått» på en artikkel for å fjerne den fra listen din. Appen varsler deg ikke om den igjen."
 ]

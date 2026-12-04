@@ -3528,5 +3528,20 @@
   "{0} eingesetzt am {1}.",
   "Das Einsetzdatum ist in Ihrem Herzfrequenz-Diagramm markiert.",
   "Tragen Sie das Einsetzdatum ein, um es in Ihrem Herzfrequenz-Diagramm zu markieren.",
-  "Dosisänderung erfassen oder Medikament absetzen"
+  "Dosisänderung erfassen oder Medikament absetzen",
+  "Diagrammoptionen",
+  "Diagrammoptionen ausblenden",
+  "In diesem Diagramm angezeigte Behandlungen",
+  "In diesem Diagramm angezeigte Behandlungsdaten",
+  "Öffnet dieses Diagramm im Querformat auf dem ganzen Bildschirm.",
+  "In diesem Diagramm angezeigte Behandlungen: {0} von {1}.",
+  "Absetzdaten sind ausgeblendet.",
+  "Entfernen Sie ein Häkchen, um den Eintrag wieder auf Ihre Liste zu setzen.",
+  "Sie haben alle Studien auf dieser Liste angesehen.",
+  "Sie haben alle Artikel auf dieser Liste angesehen.",
+  "Angesehene Artikel ausblenden",
+  "Angesehene Artikel anzeigen: {0}",
+  "Als angesehen markiert",
+  "Setzen Sie bei einer Studie das Häkchen „Angesehen“, um sie von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über sie.",
+  "Setzen Sie bei einem Artikel das Häkchen „Angesehen“, um ihn von Ihrer Liste zu nehmen. Die App benachrichtigt Sie dann nicht mehr über ihn."
 ]

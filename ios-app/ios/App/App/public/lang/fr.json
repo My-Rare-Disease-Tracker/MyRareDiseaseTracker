@@ -3528,5 +3528,20 @@
   "{0} posé le {1}.",
   "La date de pose est indiquée sur votre graphique de fréquence cardiaque.",
   "Ajoutez la date de pose pour l’indiquer sur votre graphique de fréquence cardiaque.",
-  "Noter un changement de dose ou arrêter un médicament"
+  "Noter un changement de dose ou arrêter un médicament",
+  "Options du graphique",
+  "Masquer les options du graphique",
+  "Traitements affichés sur ce graphique",
+  "Dates de traitement affichées sur ce graphique",
+  "Ouvre ce graphique à l’horizontale, en plein écran.",
+  "Traitements affichés sur ce graphique : {0} sur {1}.",
+  "Les dates d’arrêt sont masquées.",
+  "Décochez une case pour remettre cet élément dans votre liste.",
+  "Vous avez consulté tous les essais de cette liste.",
+  "Vous avez consulté tous les articles de cette liste.",
+  "Masquer les articles consultés",
+  "Afficher les articles consultés : {0}",
+  "Marqué comme consulté",
+  "Cochez « Consulté » sur une étude pour la retirer de votre liste. L’app ne vous enverra plus d’alerte à son sujet.",
+  "Cochez « Consulté » sur un article pour le retirer de votre liste. L’app ne vous enverra plus d’alerte à son sujet."
 ]
