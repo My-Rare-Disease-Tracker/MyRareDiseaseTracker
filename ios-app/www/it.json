@@ -3519,5 +3519,13 @@
   "Nuovi articoli su {0} in PubMed dall’ultimo controllo dell’app. Ne segni uno come «Visto» per toglierlo da questo elenco.",
   "Segna tutti come visti",
   "NUOVO",
-  "Terapie in questo grafico: {0} di {1}, solo date di inizio"
+  "Terapie in questo grafico: {0} di {1}, solo date di inizio",
+  "Filtra le terapie mostrate: tutte e {0}",
+  "Filtra le terapie mostrate: {0} di {1}",
+  "Filtra le terapie mostrate: {0} di {1}, senza date di interruzione",
+  "Mostra solo le date di inizio e di cambio di dose",
+  "Pacemaker/ICD",
+  "{0} impiantato il {1}.",
+  "La data dell’impianto è segnata nel grafico della frequenza cardiaca.",
+  "Aggiunga la data dell’impianto per segnarla nel grafico della frequenza cardiaca."
 ]

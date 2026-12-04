@@ -1328,6 +1328,7 @@ function medSentences(meds, t0, t1) {
   const out = marks.slice(0, 6).map((m) => {
     const d = fmtDate(m.t);
     if (m.dash === "3 3") return `${dyn(m.text.replace(/ stop$/, ""))} stopped ${d}.`;
+    if (m.placed) return `${dyn(tr(m.text))} placed ${d}.`;
     if (!m.dash) return `${dyn(m.text)} started ${d}.`;
     return `Dose changed to ${dyn(m.text)} on ${d}.`;
   });
@@ -1679,13 +1680,13 @@ function medMarks(meds) {
     const d = medInfo(m);
     const withDose = (dose) => nameWithDose(d.short, dose);
     const out = [{ id: `${m.id}s`, date: m.start, text: withDose(m.startDose), color: d.color, width: 1.5, dash: null, row: i }];
-    // "Start dates only" (the chart's treatment filter) leaves out dose changes and stops.
-    if (raw.startsOnly) return out.filter((mk) => typeof mk.date === "string" && mk.date.length >= 7)
-      .map((mk) => ({ ...mk, t: toT(mk.date), monthKey: mk.date.slice(0, 7) }));
+    // A pacemaker or ICD (on the heart rate chart) is one line on the day it was placed.
+    if (raw.device) out[0].placed = true;
     (m.doses || []).forEach((dc) => out.push({
       id: dc.id, date: dc.date, text: withDose(dc.dose), color: d.color, width: 1, dash: "1 3", row: i,
     }));
-    if (m.stop) out.push({ id: `${m.id}e`, date: m.stop, text: `${d.short} stop`, color: d.color, width: 1.5, dash: "3 3", row: i });
+    // "No stop dates" (the chart's treatment filter) leaves out the day a treatment was stopped.
+    if (m.stop && !raw.noStops) out.push({ id: `${m.id}e`, date: m.stop, text: `${d.short} stop`, color: d.color, width: 1.5, dash: "3 3", row: i });
     return out
       .filter((mk) => typeof mk.date === "string" && mk.date.length >= 7)
       .map((mk) => ({ ...mk, t: toT(mk.date), monthKey: mk.date.slice(0, 7) }));
@@ -1693,13 +1694,13 @@ function medMarks(meds) {
 }
 
 // Which treatments a chart shows, for charts with more than one. Kept in the record as
-// chartMeds: { [chartId]: { hide: [treatment ids], startsOnly: true|false } }. Nothing is hidden to begin with.
+// chartMeds: { [chartId]: { hide: [treatment ids], noStops: true|false } } (noStops: stop dates aren't marked). Nothing is hidden to begin with.
 const cleanChartMeds = (v) => {
   const out = {};
   if (v && typeof v === "object") {
     Object.entries(v).slice(0, 200).forEach(([k, c]) => {
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || !c || typeof c !== "object") return;
-      out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), startsOnly: Boolean(c.startsOnly) };
+      out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), noStops: Boolean(c.noStops) };
     });
   }
   return out;
@@ -1707,22 +1708,22 @@ const cleanChartMeds = (v) => {
 function applyChartMeds(meds, cfg) {
   if (meds.length < 2 || !cfg) return meds;
   const hide = new Set(cfg.hide || []);
-  return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.startsOnly ? { ...m, startsOnly: true } : m));
+  return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.noStops ? { ...m, noStops: true } : m));
 }
 // The filter under a chart that has more than one treatment marked on it.
 function ChartMedFilter({ chartId, meds, cfg, onChange }) {
   const [open, setOpen] = useState(false);
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
-  const startsOnly = Boolean(cfg && cfg.startsOnly);
+  const noStops = Boolean(cfg && cfg.noStops);
   const shown = meds.length - hide.size;
-  const set = (patch) => onChange({ hide: [...hide], startsOnly, ...patch });
+  const set = (patch) => onChange({ hide: [...hide], noStops, ...patch });
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
   return (
     <div className="-mt-2 mb-3 px-3 py-2 rounded-lg" data-chart-meds={chartId} data-pdf-skip style={{ background: C.surface, border: `1px solid ${C.line}` }}>
       <button onClick={() => setOpen(!open)} aria-expanded={open}
         className="w-full flex items-center justify-between gap-2 text-sm font-bold text-left focus:outline-none focus:ring-2" style={{ color: C.accent, minHeight: 32 }}>
-        <span>{shown === meds.length && !startsOnly ? `Treatments on this chart: all ${meds.length}` : `Treatments on this chart: ${shown} of ${meds.length}${startsOnly ? ", start dates only" : ""}`}</span>
+        <span>{shown === meds.length && !noStops ? `Filter Treatments Displayed: all ${meds.length}` : `Filter Treatments Displayed: ${shown} of ${meds.length}${noStops ? ", no stop dates" : ""}`}</span>
         <span aria-hidden="true">{open ? "▾" : "▸"}</span>
       </button>
       {open && (
@@ -1741,16 +1742,16 @@ function ChartMedFilter({ chartId, meds, cfg, onChange }) {
           })}
           <div className="mt-2 pt-2" style={{ borderTop: `1px solid ${C.line}` }}>
             <label className={row}>
-              <input type="radio" name={`marks-${chartId}`} style={box} checked={!startsOnly} onChange={() => set({ startsOnly: false })} />
+              <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
               <span>Show start, dose change and stop dates</span>
             </label>
             <label className={row}>
-              <input type="radio" name={`marks-${chartId}`} style={box} checked={startsOnly} onChange={() => set({ startsOnly: true })} />
-              <span>Show start dates only</span>
+              <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
+              <span>Show start and dose change dates only</span>
             </label>
           </div>
-          {(hide.size > 0 || startsOnly) && (
-            <button className="text-sm underline mt-1" style={{ color: C.accent }} onClick={() => onChange({ hide: [], startsOnly: false })}>Show all treatments</button>
+          {(hide.size > 0 || noStops) && (
+            <button className="text-sm underline mt-1" style={{ color: C.accent }} onClick={() => onChange({ hide: [], noStops: false })}>Show all treatments</button>
           )}
         </div>
       )}
@@ -1767,6 +1768,7 @@ function doseOn(m, t) {
 // Medicines being taken on a given day, each with its dose that day.
 function medsOnDate(meds, t) {
   return meds
+    .filter((m) => !m.device)
     .map(effectiveMed)
     .filter((m) => toT(m.start) <= t && (!m.stop || toT(m.stop) >= t))
     .map((m) => {
@@ -2658,6 +2660,11 @@ function CardiacDeviceCard({ profile, self, onChange }) {
           <p className="text-sm" style={{ color: C.muted }}>
             {answer === "no" ? "No" : profile.deviceDate ? `Yes, placed ${fmtDate(toT(profile.deviceDate))}` : "Yes"}
           </p>
+          {answer === "yes" && (
+            <p className="text-xs mt-1" style={{ color: C.muted }}>
+              {profile.deviceDate ? "The date it was placed is marked on your heart rate chart." : "Add the date it was placed to mark it on your heart rate chart."}
+            </p>
+          )}
         </div>
         <button className="text-sm underline" style={{ color: C.accent }} onClick={() => { setDate(profile.deviceDate || ""); setEditing(true); }}>Change</button>
       </div>
@@ -11069,10 +11076,6 @@ function FabryTracker() {
                   </button>
                   {isOpen && (
                     <div className="fx-fade">
-                      {cond.cardiacDevice && c.id === "heart" && (
-                        <CardiacDeviceCard profile={data.profile} self={activePerson.id === SELF}
-                          onChange={(patch) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }))} />
-                      )}
                       {c.charts.map((k, ci) => {
                         const isMarker = ci === 0 && c.id === (cond.categories.find((x) => x.id !== "vitals") || {}).id;
                         // A chart with no results yet is one line until it has some, unless the person opens it.
@@ -11108,7 +11111,10 @@ function FabryTracker() {
                           </div>
                         );
                         // Treatments marked on this chart, after the chart's own treatment filter.
-                        const chartMeds = medsFor(k, sortedMeds);
+                        // The heart rate chart also marks the day a pacemaker or ICD was placed.
+                        const deviceMark = k === "hr" && cond.cardiacDevice && data.profile.device === "yes" && /^\d{4}-\d{2}-\d{2}$/.test(data.profile.deviceDate || "")
+                          ? [{ id: "cardiac-device", med: "cardiacDevice", start: data.profile.deviceDate, startDose: "", doses: [], device: true }] : [];
+                        const chartMeds = [...medsFor(k, sortedMeds), ...deviceMark];
                         const medCfg = (data.chartMeds || {})[k];
                         const shownMeds = applyChartMeds(chartMeds, medCfg);
                         const chart = (() => {
@@ -11166,6 +11172,10 @@ function FabryTracker() {
                           </Fragment>
                         );
                       })}
+                      {cond.cardiacDevice && c.id === "heart" && (
+                        <CardiacDeviceCard profile={data.profile} self={activePerson.id === SELF}
+                          onChange={(patch) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }))} />
+                      )}
                     </div>
                   )}
                 </div>

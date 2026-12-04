@@ -3519,5 +3519,13 @@
   "Nouveaux articles sur {0} dans PubMed depuis la dernière vérification de l’app. Marquez-en un comme « Consulté » pour le retirer de cette liste.",
   "Tout marquer comme consulté",
   "NOUVEAU",
-  "Traitements sur ce graphique : {0} sur {1}, dates de début uniquement"
+  "Traitements sur ce graphique : {0} sur {1}, dates de début uniquement",
+  "Filtrer les traitements affichés : les {0}",
+  "Filtrer les traitements affichés : {0} sur {1}",
+  "Filtrer les traitements affichés : {0} sur {1}, sans dates d’arrêt",
+  "Afficher uniquement les dates de début et de changement de dose",
+  "Stimulateur/DAI",
+  "{0} posé le {1}.",
+  "La date de pose est indiquée sur votre graphique de fréquence cardiaque.",
+  "Ajoutez la date de pose pour l’indiquer sur votre graphique de fréquence cardiaque."
 ]

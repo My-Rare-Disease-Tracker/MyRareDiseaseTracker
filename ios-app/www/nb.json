@@ -3519,5 +3519,13 @@
   "Nye artikler om {0} på PubMed siden appen sist sjekket. Merk en som «Gjennomgått» for å fjerne den fra listen.",
   "Merk alle som gjennomgått",
   "NY",
-  "Behandlinger i dette diagrammet: {0} av {1}, bare startdatoer"
+  "Behandlinger i dette diagrammet: {0} av {1}, bare startdatoer",
+  "Filtrer viste behandlinger: alle {0}",
+  "Filtrer viste behandlinger: {0} av {1}",
+  "Filtrer viste behandlinger: {0} av {1}, uten stoppdatoer",
+  "Vis bare datoer for start og doseendring",
+  "Pacemaker/ICD",
+  "{0} satt inn {1}.",
+  "Datoen den ble satt inn, er markert i pulsdiagrammet ditt.",
+  "Legg inn datoen den ble satt inn for å markere den i pulsdiagrammet."
 ]

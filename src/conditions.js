@@ -347,6 +347,8 @@ export const MEDS_EXTRA = [
   { id: "dialysis", group: "replacement", name: "Dialysis", short: "Dialysis", color: "#5D6D7E" },
   { id: "kidneyTx", group: "replacement", name: "Kidney transplant", short: "Kidney transplant", color: "#1F7A5A" },
   { id: "liverKidneyTx", group: "replacement", name: "Liver and kidney transplant", short: "Liver-kidney transplant", color: "#0F6E78" },
+  // Not a medicine and never offered under Treatments: the mark for the day a pacemaker or ICD was placed (heart rate chart).
+  { id: "cardiacDevice", group: "device", name: "Pacemaker or ICD", short: "Pacemaker/ICD", color: "#7D3C98" },
   // Shared: premedications before an enzyme infusion (Fabry, Gaucher, Pompe)
   ...PREMEDS.map((x) => ({ id: x.id, group: "premeds", name: x.name, short: x.short, color: x.color })),
 ];

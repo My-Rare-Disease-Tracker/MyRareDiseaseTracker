@@ -3519,5 +3519,13 @@
   "Artículos nuevos sobre {0} en PubMed desde la última comprobación de la app. Marque uno como «Revisado» para quitarlo de esta lista.",
   "Marcar todo como revisado",
   "NUEVO",
-  "Tratamientos en este gráfico: {0} de {1}, solo fechas de inicio"
+  "Tratamientos en este gráfico: {0} de {1}, solo fechas de inicio",
+  "Filtrar tratamientos mostrados: los {0}",
+  "Filtrar tratamientos mostrados: {0} de {1}",
+  "Filtrar tratamientos mostrados: {0} de {1}, sin fechas de suspensión",
+  "Mostrar solo fechas de inicio y de cambio de dosis",
+  "Marcapasos/DAI",
+  "{0} colocado el {1}.",
+  "La fecha de colocación está marcada en su gráfico de frecuencia cardíaca.",
+  "Agregue la fecha de colocación para marcarla en su gráfico de frecuencia cardíaca."
 ]

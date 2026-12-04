@@ -3519,5 +3519,13 @@
   "Nové články o {0} na PubMed od poslední kontroly aplikací. Označením „Prohlédnuto“ článek ze seznamu odeberete.",
   "Označit vše jako prohlédnuté",
   "NOVÉ",
-  "Léčba v tomto grafu: {0} z {1}, jen data zahájení"
+  "Léčba v tomto grafu: {0} z {1}, jen data zahájení",
+  "Filtrovat zobrazenou léčbu: všech {0}",
+  "Filtrovat zobrazenou léčbu: {0} z {1}",
+  "Filtrovat zobrazenou léčbu: {0} z {1}, bez dat vysazení",
+  "Zobrazit jen data zahájení a změny dávky",
+  "Kardiostimulátor/ICD",
+  "{0} zaveden {1}.",
+  "Datum zavedení je vyznačeno v grafu tepové frekvence.",
+  "Doplňte datum zavedení, aby se vyznačilo v grafu tepové frekvence."
 ]

@@ -3519,5 +3519,13 @@
   "Uudet artikkelit aiheesta {0} PubMedissa sovelluksen viime tarkistuksen jälkeen. Merkitse artikkeli ”Katsottu”, niin se poistuu luettelosta.",
   "Merkitse kaikki katsotuiksi",
   "UUSI",
-  "Hoidot tässä kaaviossa: {0}/{1}, vain aloituspäivät"
+  "Hoidot tässä kaaviossa: {0}/{1}, vain aloituspäivät",
+  "Suodata näytettävät hoidot: kaikki {0}",
+  "Suodata näytettävät hoidot: {0}/{1}",
+  "Suodata näytettävät hoidot: {0}/{1}, ei lopetuspäiviä",
+  "Näytä vain aloitus- ja annosmuutospäivät",
+  "Tahdistin/ICD",
+  "{0} asennettu {1}.",
+  "Asennuspäivä on merkitty sykekaavioosi.",
+  "Lisää asennuspäivä, niin se merkitään sykekaavioosi."
 ]

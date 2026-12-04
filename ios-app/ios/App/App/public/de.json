@@ -3519,5 +3519,13 @@
   "Neue Artikel zu {0} auf PubMed seit der letzten Prüfung durch die App. Markieren Sie einen als „Angesehen“, um ihn von dieser Liste zu nehmen.",
   "Alle als angesehen markieren",
   "NEU",
-  "Behandlungen in diesem Diagramm: {0} von {1}, nur Startdaten"
+  "Behandlungen in diesem Diagramm: {0} von {1}, nur Startdaten",
+  "Angezeigte Behandlungen filtern: alle {0}",
+  "Angezeigte Behandlungen filtern: {0} von {1}",
+  "Angezeigte Behandlungen filtern: {0} von {1}, ohne Absetzdaten",
+  "Nur Start- und Dosisänderungsdaten anzeigen",
+  "Schrittmacher/ICD",
+  "{0} eingesetzt am {1}.",
+  "Das Einsetzdatum ist in Ihrem Herzfrequenz-Diagramm markiert.",
+  "Tragen Sie das Einsetzdatum ein, um es in Ihrem Herzfrequenz-Diagramm zu markieren."
 ]
