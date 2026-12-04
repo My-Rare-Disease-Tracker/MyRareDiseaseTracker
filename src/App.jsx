@@ -1097,7 +1097,7 @@ function browserDownload(text, filename, mime) {
 // Charts drawn inside it read ChartBig for their height and for which way a touch runs: { height, turned }.
 const ChartBig = createContext(null);
 // For the chart being drawn: { openWide, chartId, meds, cfg, onChange }. Set around each chart on Trends. "Graph options"
-// sits beside "Summary" and opens the treatment filter and the dates marked; the wide view button sits at the right.
+// sits beside "Summary" and opens the treatment filter and the dates marked; the wide view button sits in the card's bottom right corner.
 const ChartWideOpen = createContext(null);
 function WideChart({ title, onClose, children }) {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -1386,7 +1386,6 @@ function ChartSummary({ sentences }) {
   const inWide = useContext(ChartBig);
   const wideLink = opts && !inWide;
   const [optsOpen, setOptsOpen] = useState(false);
-  if (!sentences.length && !wideLink) return null;
   const text = sayAll(sentences);
   const speak = () => {
     if (!canSpeak) return;
@@ -1400,33 +1399,22 @@ function ChartSummary({ sentences }) {
     synth.speak(u);
     setSpeaking(true);
   };
-  // "Graph options" shows on charts that have a treatment marked on them; the wide view has its own button at the right.
+  // "Graph options" shows on charts that have a treatment marked on them. (The wide view opens from the expand button
+  // in the bottom right corner of the chart's card: see TableButton.)
   const optsLink = wideLink && opts.meds.length > 0;
+  if (!sentences.length && !optsLink) return null;
   return (
     <div className="mt-2">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          {sentences.length > 0 && (
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-chart-summary
-              className="text-sm underline" style={{ color: C.accent, minHeight: 32 }}>
-              {open ? "Hide summary" : "Summary"}
-            </button>
-          )}
-          {optsLink && (
-            <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
-              style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
-          )}
-        </div>
-        {wideLink && (
-          <button type="button" onClick={opts.openWide} data-wide-button aria-label="Wide view" title="Wide view"
-            className="fx-press flex items-center justify-center rounded-md focus:outline-none focus:ring-2"
-            style={{ width: 40, height: 40, flexShrink: 0, color: C.accent, border: `1px solid ${C.line}`, background: C.surface }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-            </svg>
-          </button>
-        )}
-      </div>
+      {sentences.length > 0 && (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-chart-summary
+          className="text-sm underline" style={{ color: C.accent, minHeight: 32 }}>
+          {open ? "Hide summary" : "Summary"}
+        </button>
+      )}
+      {optsLink && (
+        <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
+          style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
+      )}
       {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} />}
       {optsLink && optsOpen && <ChartOptions {...opts} />}
       {open && sentences.length > 0 && (
@@ -7631,11 +7619,27 @@ const PencilIcon = () => (
 // The "View table" button under each trend chart. Where results can be added from the table, it says so.
 function TableButton({ count, onClick, add = false, addLabel = "", viewLabel = "" }) {
   const big = useContext(ChartBig);
-  if (big || (!count && !add)) return null; // the wide view is for looking; tables open from the normal view
-  return (
-    <button onClick={onClick} className="mt-2 text-sm font-bold underline focus:outline-none focus:ring-2" style={{ color: C.accent }}>
+  const opts = useContext(ChartWideOpen);
+  const link = Boolean(count || add);
+  if (big || (!link && !opts)) return null; // the wide view is for looking; tables open from the normal view
+  const table = link && (
+    <button onClick={onClick} className="text-sm font-bold underline text-left focus:outline-none focus:ring-2" style={{ color: C.accent }}>
       {!count ? (addLabel || <>+ Add a result</>) : viewLabel ? viewLabel : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
     </button>
+  );
+  if (!opts) return <div className="mt-2">{table}</div>;
+  // The last row of a chart's card: the table link on the left and, in the bottom right corner, the button that opens the wide view.
+  return (
+    <div className="mt-2 flex items-end justify-between gap-3">
+      {table || <span />}
+      <button type="button" onClick={opts.openWide} data-wide-button aria-label="Wide view" title="Wide view"
+        className="fx-press flex items-center justify-center rounded-md focus:outline-none focus:ring-2"
+        style={{ width: 40, height: 40, flexShrink: 0, color: C.accent, border: `1px solid ${C.line}`, background: C.surface }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
