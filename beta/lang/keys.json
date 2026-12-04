@@ -3527,5 +3527,6 @@
   "Pacemaker/ICD",
   "{0} placed {1}.",
   "The date it was placed is marked on your heart rate chart.",
-  "Add the date it was placed to mark it on your heart rate chart."
+  "Add the date it was placed to mark it on your heart rate chart.",
+  "Log a dose change or stop a medication"
 ]

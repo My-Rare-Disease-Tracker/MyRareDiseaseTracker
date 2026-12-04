@@ -11539,15 +11539,15 @@ function FabryTracker() {
                   )}
 
                   {openDose === m.id ? (() => {
-                    // "Medication change": log a new dose, or stop the medication (or correct when it was stopped).
+                    // "Log a dose change or stop a medication": log a new dose, or stop the medication (or correct when it was stopped).
                     const action = f.action || "dose";
                     const stopDate = f.stop ?? (m.stop || today());
                     const badStop = !stopDate || stopDate < m.start || stopDate > today();
                     const setF = (patch) => setDoseForms((x) => ({ ...x, [m.id]: { ...f, ...patch } }));
                     return (
                     <div className="fx-fade mt-3 ml-3 p-3 rounded-md" data-med-change style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
-                      <p className="text-sm font-bold mb-2">Medication change</p>
-                      <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Medication change">
+                      <p className="text-sm font-bold mb-2">Log a dose change or stop a medication</p>
+                      <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Log a dose change or stop a medication">
                         {[["dose", "Change the dose"], ["stop", m.stop ? "Change the stop date" : "Stop this medication"]].map(([id, label]) => (
                           <button key={id} onClick={() => setF({ action: id })} aria-pressed={action === id}
                             className="fx-press px-3 py-2 rounded-md text-sm font-bold focus:outline-none focus:ring-2"
@@ -11592,7 +11592,7 @@ function FabryTracker() {
                   })() : (
                     <button className="mt-2 ml-3 text-sm font-bold underline" style={{ color: C.accent }} data-med-change-open
                       onClick={() => setOpenDose(m.id)}>
-                      Medication change
+                      Log a dose change or stop a medication
                     </button>
                   )}
                 </div>
