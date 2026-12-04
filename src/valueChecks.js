@@ -39,6 +39,17 @@ export const USUAL = {
   alt: [2, 15000],
   ast: [2, 20000],
   tsh: [0.005, 300],
+  cysC: [0.2, 12],
+  bun: [2, 300],
+  urbc: [0, 1000],
+  ublood: [0, 3],
+  alb: [0.8, 6.5],
+  glucose: [20, 1500],
+  bili: [0.1, 50],
+  igg: [50, 6000],
+  wbc: [0.3, 150],
+  sodium: [100, 180],
+  inr: [0.5, 15],
 };
 
 // Tighter spans for adults (from age 18), where a child's value can't be right.

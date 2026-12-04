@@ -8,6 +8,15 @@
 // entry to CONDITIONS. Values are always saved in U.S. units; `eu` says how to show them in Europe.
 // Clinical content here is a draft for review by the clinical team.
 
+// Conditions that are not released yet (released: false) are only in the beta: the test copy on the web and TestFlight
+// builds made with BETA=1. In the app people download, BETA is false and everything inside "BETA ? [...] : []" is left
+// out when the app is built, so nothing about an unreleased condition is in it. To release a condition, move its
+// pieces out of the BETA lists and delete its "released: false" line.
+export const BETA = typeof __BETA__ !== "undefined" && __BETA__;
+// An SGLT2 inhibitor being taken adds "Urinary tract infection (UTI)" to the quick log, for every condition.
+// Beta only for now: change this one line to "true" to turn it on in the released app.
+export const SGLT2_ADDS_UTI = BETA;
+
 // Page colors. Every condition has its own color; cystinosis uses its green ribbon and MPS its purple.
 // Blue is the first setup page. Each color was checked for readable text in light and dark mode.
 export const PALETTES = {
@@ -159,6 +168,7 @@ export const METRICS_EXTRA = [
       { value: "covid", label: "COVID-19" },
       { value: "rsv", label: "RSV" },
       { value: "pertussis", label: "Pertussis (whooping cough, Tdap)" },
+      ...(BETA ? [{ value: "menACWY", label: "Meningococcal ACWY (MenACWY)" }, { value: "menB", label: "Meningococcal B (MenB)" }] : []),
     ] },
   { id: "vaccineNotes", label: "Vaccination notes", short: "Vaccination notes", unit: "", dp: 0, kind: "text",
     placeholder: "For example: the brand, which dose it was, or where you got it" },
@@ -195,6 +205,21 @@ export const METRICS_EXTRA = [
   { id: "sbp", label: "Blood pressure, top number (systolic)", short: "Systolic BP", unit: "mmHg", dp: 0, ref: [{ value: 130, label: "130" }, { value: 90, label: "90" }] },
   { id: "hr", label: "Heart rate (pulse)", short: "Heart rate", unit: "beats/min", dp: 0, ref: [{ value: 100, label: "100" }, { value: 60, label: "60" }] },
   { id: "dbp", label: "Blood pressure, bottom number (diastolic)", short: "Diastolic BP", unit: "mmHg", dp: 0, ref: { value: 80, label: "80" } },
+  // IgA nephropathy (not released).
+  ...(BETA ? [
+    { id: "cysC", label: "Cystatin C", short: "Cystatin C", unit: "mg/L", dp: 2 },
+    { id: "bun", label: "Blood urea nitrogen (BUN)", short: "BUN", unit: "mg/dL", dp: 0, eu: { unit: "mmol/L", f: 0.357, dp: 1 } },
+    { id: "urbc", label: "Urine red blood cells", short: "Urine RBC", unit: "/hpf", dp: 0 },
+    { id: "ublood", label: "Urine dipstick blood (0 to 3+)", short: "Dipstick blood", unit: "", dp: 0, max: 3 },
+    { id: "alb", label: "Albumin (blood)", short: "Albumin", unit: "g/dL", dp: 1, eu: { unit: "g/L", f: 10, dp: 0 } },
+    { id: "glucose", label: "Glucose (blood sugar)", short: "Glucose", unit: "mg/dL", dp: 0, eu: { unit: "mmol/L", f: 0.0555, dp: 1 } },
+    { id: "bili", label: "Bilirubin (total)", short: "Bilirubin", unit: "mg/dL", dp: 1, eu: { unit: "µmol/L", f: 17.1, dp: 0 } },
+    { id: "igg", label: "Immunoglobulin G (IgG)", short: "IgG", unit: "mg/dL", dp: 0, eu: { unit: "g/L", f: 0.01, dp: 2 } },
+    { id: "wbc", label: "White blood cells (WBC)", short: "WBC", unit: "×10³/µL", dp: 1, eu: { unit: "×10⁹/L", f: 1, dp: 1 } },
+    { id: "sodium", label: "Sodium", short: "Sodium", unit: "mmol/L", dp: 0 },
+    // Whether a vaccination was a live vaccine: asked while someone takes a medicine with liveVaccine set.
+    { id: "vaccineLive", label: "Was it a live vaccine?", short: "Live vaccine", unit: "", dp: 0, kind: "yesno", noun: "vaccination", seen: "Yes on" },
+  ] : []),
 ];
 
 // Events logged with one tap from the quick log (like Fabry's stomach episodes).
@@ -222,7 +247,26 @@ export const EVENT_TYPES = [
   { id: "photoNo", label: "No", full: "No light sensitivity", color: "#4A6FA5" },
   { id: "toothPain", label: "Tooth pain", full: "Tooth pain", color: "#8A2D5C" },
   { id: "gumBleed", label: "Bleeding gums", full: "Bleeding gums", color: "#B3261E" },
+  // IgA nephropathy and medicine-linked items (not released).
+  ...(BETA ? [
+    { id: "hematuria", label: "Visible blood in urine", full: "Visible blood in urine", color: "#B3261E" },
+    { id: "hematuriaInf", label: "After an infection", full: "Visible blood in urine after a cold, sore throat or infection", color: "#6B3FA0" },
+    { id: "foamy", label: "Foamy urine", full: "Foamy urine", color: "#9A6200" },
+    { id: "swelling", label: "Swelling", full: "Swelling (legs or face)", color: "#24578A" },
+    { id: "flankPain", label: "Flank or back pain", full: "Flank or back pain", color: "#8A4B3C" },
+    { id: "headache", label: "Headache", full: "Headache", color: "#6B3FA0" },
+    { id: "dizzy", label: "Dizzy or lightheaded", full: "Dizzy or lightheaded", color: "#0F6E78" },
+    { id: "infection", label: "Infection", full: "Infection without fever", color: "#1D5FA8" },
+    { id: "infectionFever", label: "With fever", full: "Infection with fever", color: "#B3261E" },
+    { id: "uti", label: "UTI", full: "Urinary tract infection (UTI)", color: "#8A2D5C" },
+    { id: "infusionGiven", label: "Infusion given", full: "Infusion given", color: "#1D5FA8" },
+    { id: "injectionGiven", label: "Injection given", full: "Injection given", color: "#1F7A5A" },
+  ] : []),
 ];
+// One-tap quick log items a medicine adds while it is being taken, for any condition (see SGLT2_ADDS_UTI).
+export const MED_EVENT_GROUPS = SGLT2_ADDS_UTI ? [
+  { id: "uti", title: "Urinary tract infection (UTI)", chartTitle: "Urinary tract infections", types: ["uti"], whenMeds: ["sglt2"] },
+] : [];
 
 // Medicine groups added for the new conditions. `charts` are the graphs a medicine in the group is marked on.
 // `specific` groups are the condition's own therapies (never reclassified by name).
@@ -260,6 +304,11 @@ export const MED_GROUPS_EXTRA = [
   { id: "mps", label: "MPS therapies", specific: true, charts: ["ugag", "lvef", "fvc", "fev1", "sixMWT", "stiffness", "heightCm", "liverMN", "spleenMN", "symptoms"] },
   { id: "replacement", label: "Dialysis and transplant", charts: ["egfr"] },
   { id: "premeds", label: "Premedications", charts: ["infRxn"] },
+  // IgA nephropathy (not released). Each of these medicines lists its own charts (see MEDS_EXTRA).
+  ...(BETA ? [
+    { id: "igan", label: "IgA nephropathy therapies", specific: true, charts: [] },
+    { id: "iganOther", label: "Supporting medicines", charts: [] },
+  ] : []),
 ];
 
 // Medicines added for the new conditions (Fabry's are in App.jsx). `infusion` marks enzyme therapies given by infusion.
@@ -349,6 +398,24 @@ export const MEDS_EXTRA = [
   { id: "liverKidneyTx", group: "replacement", name: "Liver and kidney transplant", short: "Liver-kidney transplant", color: "#0F6E78" },
   // Not a medicine and never offered under Treatments: the mark for the day a pacemaker or ICD was placed (heart rate chart).
   { id: "cardiacDevice", group: "device", name: "Pacemaker or ICD", short: "Pacemaker/ICD", color: "#7D3C98" },
+  // IgA nephropathy (not released). charts: the graphs the medicine's start, dose changes and stop are marked on.
+  // opens: graphs and lists that only show while one of these medicines is being taken (see medLinked in CONDITIONS).
+  ...(BETA ? [
+    { id: "sparsentan", group: "igan", name: "Sparsentan (Filspari)", short: "Filspari", color: "#C0392B", charts: ["ast", "alt", "inr", "bili"], opens: ["ast", "alt", "inr", "bili"] },
+    { id: "atrasentan", group: "igan", name: "Atrasentan (Vanrafia)", short: "Vanrafia", color: "#1D5FA8", charts: ["ast", "alt", "inr", "bili"], opens: ["ast", "alt", "inr", "bili"] },
+    { id: "tarpeyo", group: "igan", name: "Budesonide, targeted-release (Tarpeyo)", short: "Tarpeyo", color: "#9A6200", charts: ["glucose", "hba1c"], opens: [] },
+    { id: "iptacopan", group: "igan", name: "Iptacopan (Fabhalta)", short: "Fabhalta", color: "#6B4FA0", charts: ["ldl"], opens: ["vaccines"] },
+    { id: "ravulizumab", group: "igan", name: "Ravulizumab (Ultomiris)", short: "Ultomiris", color: "#B0457A", charts: ["infusions"], opens: ["infusions", "vaccines"] },
+    { id: "sibeprenlimab", group: "igan", name: "Sibeprenlimab (Voyxact)", short: "Voyxact", color: "#1F7A5A", charts: ["igg", "injections"], opens: ["igg", "injections", "vaccines"], liveVaccine: true },
+    { id: "atacicept", group: "igan", name: "Atacicept (Trutakna)", short: "Trutakna", color: "#0F6E78", charts: ["igg", "injections"], opens: ["igg", "injections", "vaccines"], liveVaccine: true },
+    { id: "iganTrial", group: "igan", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD", charts: [], opens: [] },
+    { id: "steroid", group: "iganOther", name: "Corticosteroid (prednisone, methylprednisolone)", short: "Steroid", className: "Corticosteroid", color: "#B5651D", charts: ["glucose", "hba1c", "sbp", "dbp", "weight"], opens: [] },
+    { id: "mycophenolate", group: "iganOther", name: "Mycophenolate (CellCept, Myfortic)", short: "Mycophenolate", color: "#A04000", charts: ["wbc", "plt", "ast", "alt", "medDiarrhea"], opens: ["wbc", "plt", "ast", "alt", "medDiarrhea"] },
+    { id: "hcq", group: "iganOther", name: "Hydroxychloroquine (Plaquenil)", short: "Plaquenil", color: "#5D4037", charts: [], opens: ["eyeVisits"] },
+    { id: "mra", group: "iganOther", name: "Mineralocorticoid blocker (spironolactone, eplerenone, finerenone)", short: "MRA", className: "Mineralocorticoid blocker", color: "#283593", charts: ["potassium"], opens: ["potassium"] },
+    { id: "diuretic", group: "iganOther", name: "Diuretic (furosemide, torsemide, chlorthalidone, hydrochlorothiazide)", short: "Diuretic", className: "Diuretic", color: "#455A64", charts: ["sodium", "potassium"], opens: ["sodium", "potassium"] },
+    { id: "fishOil", group: "iganOther", name: "Fish oil (omega-3)", short: "Fish oil", color: "#00796B", charts: [], opens: [] },
+  ] : []),
   // Shared: premedications before an enzyme infusion (Fabry, Gaucher, Pompe)
   ...PREMEDS.map((x) => ({ id: x.id, group: "premeds", name: x.name, short: x.short, color: x.color })),
 ];
@@ -1264,6 +1331,153 @@ export const CONDITIONS = [
       meds: [{ med: "laronidase", start: "2020-01-10", startDose: "0.58 mg/kg weekly" }],
     },
   },
+  // ---------- Not released: beta only (see BETA at the top of this file) ----------
+  ...(BETA ? [{
+    id: "igan",
+    name: "IgA nephropathy",
+    short: "IgAN",
+    // Not released: only in the beta, where it is listed with a "Not released" label.
+    released: false,
+    // Not a genetic condition: no gene variant questions and no inheritance section.
+    genetic: false,
+    palette: "blue",
+    gene: "",
+    typeLabel: "Type",
+    types: ["Primary", "Secondary"],
+    inheritance: () => "none",
+    // The treatment list names more examples for this condition.
+    medNames: {
+      acei: "ACE inhibitor (lisinopril, enalapril, ramipril)",
+      arb: "Angiotensin receptor blocker (losartan, irbesartan, valsartan, telmisartan, olmesartan)",
+    },
+    // One-time facts kept in the profile (all optional), under "Biopsy and diagnosis".
+    profileFields: {
+      title: "Biopsy and diagnosis",
+      fields: [
+        { id: "biopsyDate", label: "Kidney biopsy date", kind: "date" },
+        { id: "mest", label: "Oxford MEST-C score (from the biopsy report)", kind: "scores",
+          parts: [{ id: "mestM", label: "M", max: 1 }, { id: "mestE", label: "E", max: 1 }, { id: "mestS", label: "S", max: 1 },
+            { id: "mestT", label: "T", max: 2 }, { id: "mestC", label: "C", max: 2 }] },
+        { id: "hsp", label: "History of IgA vasculitis (HSP)", kind: "yesno" },
+        { id: "dxDate", label: "Date of diagnosis", kind: "date" },
+        { id: "dxAge", label: "Or age at diagnosis", kind: "age" },
+        { id: "dialysis", label: "On dialysis", kind: "yesno", then: { id: "dialysisDate", label: "Dialysis start date", kind: "date" } },
+      ],
+    },
+    about: [
+      "IgA nephropathy (also called Berger's disease) is a kidney disease. IgA is an antibody that normally helps fight infections. In IgA nephropathy, an abnormal form of IgA builds up in the kidney's tiny filters (glomeruli). This causes inflammation and can slowly damage the kidneys. It is one of the most common causes of kidney inflammation worldwide.",
+      {
+        heading: "Types of IgA disease",
+        items: [
+          { term: "Primary IgA nephropathy.", text: "The disease starts on its own, without another illness causing it. This is the most common type." },
+          { term: "Secondary IgA nephropathy.", text: "IgA builds up in the kidneys because of another condition, such as liver disease, inflammatory bowel disease, celiac disease, some infections (like HIV or hepatitis), or other autoimmune diseases. Treating the other condition is part of care." },
+          { term: "IgA vasculitis (also called Henoch-Schönlein purpura or HSP).", text: "IgA affects small blood vessels throughout the body. It can cause a raised purple rash (often on the legs), joint pain, and stomach pain. It is more common in children. Some people with IgA vasculitis also have kidney involvement." },
+          { term: "How it behaves over time.", text: "Some people have mild, stable disease for many years. Others have progressive disease, where kidney function slowly declines and can lead to kidney failure. Protein in the urine, blood pressure, kidney function, and biopsy findings help your doctor estimate your risk." },
+        ],
+        outro: "This app focuses on IgA disease that involves the kidneys: primary or secondary IgA nephropathy, and IgA vasculitis with kidney involvement. It is not designed for IgA vasculitis that only affects the skin, joints, or gut.",
+      },
+      {
+        heading: "Common signs",
+        items: [
+          { term: "", text: "Blood in the urine, sometimes visible (tea- or cola-colored), often right after a cold or sore throat" },
+          { term: "", text: "Blood or protein in the urine found on a routine test" },
+          { term: "", text: "Foamy urine" },
+          { term: "", text: "Swelling in the legs or face" },
+          { term: "", text: "High blood pressure" },
+        ],
+        outro: "Many people have no symptoms at all.",
+      },
+      {
+        heading: "How it is diagnosed",
+        intro: "A kidney biopsy is the only way to confirm IgA nephropathy. The biopsy report may include an \"Oxford MEST-C score,\" which describes the changes seen and helps estimate risk.",
+      },
+      {
+        heading: "What doctors watch",
+        items: [
+          { term: "Protein in the urine (UPCR or UACR).", text: "One of the most important numbers. Lowering it is a main goal of treatment." },
+          { term: "Kidney function (creatinine and eGFR).", text: "How well the kidneys filter, and how fast it is changing over time." },
+          { term: "Blood pressure.", text: "Keeping it controlled protects the kidneys." },
+          { term: "Blood in the urine.", text: "A sign of ongoing inflammation." },
+        ],
+      },
+      {
+        heading: "Treatment overview",
+        intro: "Treatment usually works in two ways:",
+        items: [
+          { term: "Protecting the kidneys.", text: "Blood pressure control and medicines that lower protein in the urine (ACE inhibitors or ARBs, SGLT2 inhibitors, sparsentan, atrasentan)." },
+          { term: "Treating the immune cause.", text: "Medicines that reduce harmful IgA or calm the immune and complement systems (targeted-release budesonide, iptacopan, ravulizumab, sibeprenlimab, atacicept, and in some cases steroids or mycophenolate)." },
+        ],
+        outro: "Your kidney doctor will choose a plan based on your risk, your test results and your other health conditions. Lifestyle steps (not smoking, limiting salt, staying active and keeping a healthy weight) also help.",
+      },
+      {
+        heading: "Learn more",
+        links: [{ label: "KDIGO 2025 Clinical Practice Guideline for the Management of IgA Nephropathy and IgA Vasculitis",
+          href: "https://kdigo.org/guidelines/iga-nephropathy/", note: "Written for doctors; may be technical" }],
+      },
+    ],
+    categories: [
+      { id: "kidney", label: "Kidney", charts: ["egfr", "creatinine", "cysC", "upcr", "uacr", "urbc", "ublood", "hematuria", "bun"] },
+      bp,
+      { id: "labs", label: "Other labs", charts: ["alb", "hgb", "urate", "ldl", "hba1c", "glucose"] },
+      // Shown once the latest eGFR is below 30. If eGFR rises again, results already saved stay, folded up.
+      { id: "mbd", label: "Bone and mineral labs", charts: ["calcium", "phos", "pth", "vitD"], egfrBelow: 30 },
+      { id: "daily", label: "Symptoms and infections", charts: ["iganSx", "infection"] },
+      // Each of these shows only while a medicine that opens it is being taken (see `opens` in MEDS_EXTRA and
+      // `whenMeds` below). After the medicine is stopped, saved results stay, folded up and named with the medicine.
+      { id: "medLinked", label: "Linked to your medicines", medLinked: true,
+        charts: ["ast", "alt", "inr", "bili", "igg", "wbc", "plt", "potassium", "sodium", "vaccines", "eyeVisits", "uti", "medDiarrhea", "infusions", "injections"] },
+    ],
+    vitalsExtra: ["heightCm"],
+    // toggle: a yes/no asked before saving; "yes" saves the second type. askNote: a note typed before saving.
+    eventGroups: [
+      { id: "hematuria", title: "Visible blood in urine today", chartTitle: "Days with visible blood in urine", types: ["hematuria", "hematuriaInf"], daily: true,
+        toggle: "After a cold, sore throat or infection?" },
+      { id: "iganSx", title: "Symptoms today", chartTitle: "Symptom days", types: ["foamy", "swelling", "flankPain", "headache", "dizzy"], perTypeDaily: true },
+      { id: "infection", title: "Infection", chartTitle: "Infections", types: ["infection", "infectionFever"],
+        toggle: "Did you have a fever?", askNote: "What kind of infection? (optional)" },
+      { id: "uti", title: "Urinary tract infection (UTI)", chartTitle: "Urinary tract infections", types: ["uti"], whenMeds: ["sglt2"] },
+      { id: "medDiarrhea", title: "Diarrhea today", chartTitle: "Days with diarrhea", types: ["diarrhea"], daily: true, whenMeds: ["mycophenolate"] },
+      { id: "infusions", title: "Infusion today", chartTitle: "Infusions", types: ["infusionGiven"], daily: true, whenMeds: ["ravulizumab"] },
+      { id: "injections", title: "Injection today", chartTitle: "Injections", types: ["injectionGiven"], daily: true, whenMeds: ["sibeprenlimab", "atacicept"] },
+    ],
+    // A quick log button that opens the Add page at the blood pressure boxes.
+    quickBP: true,
+    meds: [...kidneyCore, "sparsentan", "atrasentan", "tarpeyo", "iptacopan", "ravulizumab", "sibeprenlimab", "atacicept", "iganTrial",
+      "steroid", "mycophenolate", "hcq", "mra", "diuretic", "statin", "fishOil", "custom"],
+    trials: "IgA Nephropathy",
+    pubmed: '("iga nephropathy"[tiab] OR "iga vasculitis"[tiab])',
+    topics: [
+      { id: "treatment", label: "Treatments", q: "(treatment[tiab] OR therapy[tiab] OR trial[tiab] OR inhibitor*[tiab])" },
+      { id: "kidney", label: "Kidney", q: "(proteinuria[tiab] OR hematuria[tiab] OR GFR[tiab] OR \"kidney failure\"[tiab])" },
+    ],
+    orgs: [],
+    sample: {
+      profile: { mutation: "", phenotype: "Primary", birthDate: "1988-02-20", sex: "Female",
+        extra: { biopsyDate: "2019-02-12", mestM: "1", mestE: "0", mestS: "1", mestT: "0", mestC: "0", hsp: "no", dxDate: "2019-02-20", dialysis: "no" } },
+      series: {
+        creatinine: [1.05, 1.1, 1.12, 1.2, 1.24, 1.22, 1.2, 1.21, 1.19],
+        upcr: [1900, 1750, 1500, 1300, 1150, 800, 520, 410, 360],
+        uacr: [1300, 1200, 1020, 880, 760, 520, 330, 260, 220],
+        urbc: [25, 30, 18, 15, 12, 8, 6, 5, 4],
+        bun: [18, 19, 20, 22, 23, 22, 21, 21, 20],
+        alb: [3.6, 3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.2, 4.3],
+        hgb: [12.8, 12.6, 12.7, 12.5, 12.4, 12.6, 12.8, 12.9, 13.0],
+        ldl: [132, 128, 124, 118, 110, 96, 90, 88, 85],
+        sbp: [142, 138, 134, 130, 128, 124, 122, 120, 119],
+        dbp: [90, 88, 86, 82, 80, 78, 76, 76, 75],
+        weight: [148, 149, 150, 151, 150, 149, 148, 148, 147],
+        alt: [null, null, null, null, null, 22, 24, 21, 23],
+        ast: [null, null, null, null, null, 20, 22, 19, 21],
+      },
+      meds: [
+        { med: "arb", start: "2019-03-15", startDose: "Losartan 50 mg daily", doses: [{ date: "2019-12-01", dose: "100 mg daily" }], stop: "2022-08-20" },
+        { med: "sglt2", start: "2021-06-01", customName: "Dapagliflozin", startDose: "10 mg daily" },
+        { med: "sparsentan", start: "2022-09-01", startDose: "200 mg daily", doses: [{ date: "2022-09-20", dose: "400 mg daily" }] },
+        { med: "statin", start: "2022-01-15", customName: "Atorvastatin", startDose: "10 mg daily" },
+      ],
+      events: [["hematuriaInf", 320], ["hematuria", 250], ["foamy", 200], ["foamy", 150], ["headache", 120], ["infection", 100], ["swelling", 60], ["foamy", 30], ["hematuriaInf", 14]],
+    },
+  }] : []),
 ];
 
 // Every tracker starts with a Vitals section: systolic blood pressure, heart rate and weight. Trackers that also follow
@@ -1272,7 +1486,8 @@ export const CONDITIONS = [
 const VITALS = ["sbp", "hr", "weight"];
 for (const c of CONDITIONS) {
   const had = c.categories.flatMap((cat) => cat.charts);
-  const vitals = had.includes("dbp") ? ["sbp", "dbp", "hr", "weight"] : VITALS;
+  // vitalsExtra: more charts for this condition's Vitals section (like height).
+  const vitals = [...(had.includes("dbp") ? ["sbp", "dbp", "hr", "weight"] : VITALS), ...(c.vitalsExtra || [])];
   c.categories = [
     { id: "vitals", label: "Vitals", charts: vitals },
     ...c.categories.map((cat) => ({
