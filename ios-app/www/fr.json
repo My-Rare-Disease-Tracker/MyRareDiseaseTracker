@@ -3709,5 +3709,15 @@
   "Replier",
   "({0} arrêté)",
   "Visites ophtalmologiques",
-  "Visite ophtalmologique"
+  "Visite ophtalmologique",
+  "Saisissez le nom de l’hôpital ou de la clinique dont vous utilisez MyChart, ou son État.",
+  "Par exemple : UAB, Mayo Clinic, Texas",
+  "{0} établissements correspondent. Saisissez une plus grande partie du nom pour réduire la liste.",
+  "Vous ne voyez pas le vôtre ? Seuls les établissements qui utilisent MyChart d’Epic sont listés. Vous pouvez toujours ajouter vos résultats dans l’onglet Ajouter.",
+  "Pour arrêter les mises à jour automatiques, ouvrez Données et choisissez Arrêter à côté de {0}. Vous pouvez aussi retirer My Rare Disease Tracker dans les réglages de MyChart, souvent sous Applications et appareils liés.",
+  "Les mises à jour automatiques depuis {0} sont terminées. Pour continuer à recevoir de nouveaux résultats, reconnectez-vous dans Données.",
+  "{0} essais ({1}) de {2}, mis à jour le {3}.",
+  "Notes de douleur et de fatigue de {0} à {1}",
+  "Après vos prochaines analyses, ouvrez Données, choisissez Connecter votre dossier médical (Epic), puis reconnectez-vous. Les résultats déjà ajoutés ne seront pas ajoutés deux fois.",
+  "Si ce message revient, vous pouvez commencer avec un dossier vide et récupérer vos informations à partir d'un fichier de sauvegarde (Données, puis Restaurer à partir d’une sauvegarde)."
 ]

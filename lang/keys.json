@@ -3709,5 +3709,15 @@
   "Fold this up again",
   "({0} stopped)",
   "Eye Visits",
-  "Eye visit"
+  "Eye visit",
+  "Type the name of the hospital or clinic whose MyChart you use, or its state.",
+  "For example: UAB, Mayo Clinic, Texas",
+  "{0} health systems match. Type more of the name to narrow the list.",
+  "Don't see yours? Only health systems that use Epic's MyChart are listed. You can still add your results on the Add tab.",
+  "To stop automatic updates, open Data and choose Stop next to {0}. You can also remove My Rare Disease Tracker in MyChart's settings, often under Linked Apps and Devices.",
+  "Automatic updates from {0} have ended. To keep getting new results, connect again under Data.",
+  "{0} trials ({1}) from {2}, updated {3}.",
+  "Pain and fatigue scores from {0} to {1}",
+  "After your next lab tests, open Data, choose Connect to your Health Record (Epic), and sign in again. Results you've already added won't be added twice.",
+  "If you keep seeing this, you can start with an empty record and bring your information back from a backup file (Data, then Restore from a backup)."
 ]

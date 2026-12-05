@@ -3709,5 +3709,15 @@
   "Tiivistä uudelleen",
   "({0} lopetettu)",
   "Silmälääkärikäynnit",
-  "Silmälääkärikäynti"
+  "Silmälääkärikäynti",
+  "Kirjoita sen sairaalan tai klinikan nimi, jonka MyChartia käytät, tai sen osavaltio.",
+  "Esimerkiksi: UAB, Mayo Clinic, Texas",
+  "{0} terveydenhuollon organisaatiota täsmää. Kirjoita nimestä enemmän, niin luettelo lyhenee.",
+  "Etkö näe omaasi? Luettelossa ovat vain organisaatiot, jotka käyttävät Epicin MyChartia. Voit silti lisätä tuloksesi Lisää-välilehdellä.",
+  "Lopeta automaattiset päivitykset avaamalla Tiedot ja valitsemalla Lopeta kohdan {0} vierestä. Voit myös poistaa My Rare Disease Trackerin MyChartin asetuksista, usein kohdasta Linkitetyt sovellukset ja laitteet.",
+  "Automaattiset päivitykset kohteesta {0} ovat päättyneet. Jos haluat saada uusia tuloksia, yhdistä uudelleen kohdassa Tiedot.",
+  "{0} tutkimusta ({1}), lähde {2}, päivitetty {3}.",
+  "Kivun ja uupumuksen pistemäärät {0}–{1}",
+  "Avaa seuraavien laboratoriokokeiden jälkeen Tiedot, valitse Yhdistä terveystietosi (Epic) ja kirjaudu uudelleen sisään. Jo lisättyjä tuloksia ei lisätä toista kertaa.",
+  "Jos näet tämän toistuvasti, voit aloittaa tyhjillä tiedoilla ja palauttaa tietosi varmuuskopiotiedostosta (Tiedot, sitten Palauta varmuuskopiosta)."
 ]

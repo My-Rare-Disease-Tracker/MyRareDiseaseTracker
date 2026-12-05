@@ -3709,5 +3709,15 @@
   "Recolher de novo",
   "({0} suspenso)",
   "Consultas oftalmológicas",
-  "Consulta oftalmológica"
+  "Consulta oftalmológica",
+  "Digite o nome do hospital ou da clínica cujo MyChart você usa, ou o estado.",
+  "Por exemplo: UAB, Mayo Clinic, Texas",
+  "{0} sistemas de saúde correspondem. Digite mais do nome para reduzir a lista.",
+  "Não encontrou o seu? Só aparecem os sistemas de saúde que usam o MyChart da Epic. Você ainda pode adicionar seus resultados na aba Adicionar.",
+  "Para parar as atualizações automáticas, abra Dados e escolha Parar ao lado de {0}. Você também pode remover o My Rare Disease Tracker nas configurações do MyChart, geralmente em Aplicativos e dispositivos vinculados.",
+  "As atualizações automáticas de {0} terminaram. Para continuar recebendo novos resultados, conecte-se de novo em Dados.",
+  "{0} estudos ({1}) de {2}, atualizado em {3}.",
+  "Notas de dor e cansaço de {0} a {1}",
+  "Depois dos seus próximos exames, abra Dados, escolha Conectar seu prontuário de saúde (Epic) e faça login novamente. Os resultados que você já adicionou não serão adicionados duas vezes.",
+  "Se continuar vendo isto, você pode começar com um registro vazio e recuperar suas informações de um arquivo de backup (Dados e depois Restaurar a partir de um backup)."
 ]

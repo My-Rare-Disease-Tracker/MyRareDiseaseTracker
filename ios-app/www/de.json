@@ -3709,5 +3709,15 @@
   "Wieder einklappen",
   "({0} abgesetzt)",
   "Augenarztbesuche",
-  "Augenarztbesuch"
+  "Augenarztbesuch",
+  "Geben Sie den Namen des Krankenhauses oder der Praxis ein, deren MyChart Sie nutzen, oder den Bundesstaat.",
+  "Zum Beispiel: UAB, Mayo Clinic, Texas",
+  "{0} Gesundheitssysteme passen. Geben Sie mehr vom Namen ein, um die Liste einzugrenzen.",
+  "Ihres ist nicht dabei? Es sind nur Gesundheitssysteme aufgeführt, die MyChart von Epic nutzen. Sie können Ihre Ergebnisse weiterhin im Tab „Hinzufügen“ eintragen.",
+  "Um die automatischen Aktualisierungen zu beenden, öffnen Sie „Daten“ und wählen Sie „Beenden“ neben {0}. Sie können My Rare Disease Tracker auch in den MyChart-Einstellungen entfernen, oft unter „Verknüpfte Apps und Geräte“.",
+  "Die automatischen Aktualisierungen von {0} sind beendet. Um weiter neue Ergebnisse zu erhalten, verbinden Sie sich unter „Daten“ erneut.",
+  "{0} Studien ({1}) von {2}, aktualisiert am {3}.",
+  "Schmerz- und Erschöpfungswerte von {0} bis {1}",
+  "Öffnen Sie nach Ihren nächsten Laboruntersuchungen „Daten“, wählen Sie „Gesundheitsakte verbinden (Epic)“ und melden Sie sich erneut an. Bereits hinzugefügte Ergebnisse werden nicht doppelt übernommen.",
+  "Wenn Sie dies weiterhin sehen, können Sie mit einer leeren Akte beginnen und Ihre Daten aus einer Sicherungsdatei zurückholen (Daten, dann Aus einer Sicherung wiederherstellen)."
 ]

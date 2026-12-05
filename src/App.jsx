@@ -5308,12 +5308,12 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           <p className="text-sm mb-3">
             {connect.linked
               ? `Each time you open ${APP_INFO.name}, it checks ${connect.systemName} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.`
-              : "After your next lab tests, open Settings, choose Connect to your Health Record (Epic), and sign in again. Results you've already added won't be added twice."}
+              : "After your next lab tests, open Data, choose Connect to your Health Record (Epic), and sign in again. Results you've already added won't be added twice."}
           </p>
           <h3 className="text-base font-bold mb-1">Stopping sharing</h3>
           <p className="text-sm">
             {connect.linked
-              ? `To stop automatic updates, open Settings and choose Stop next to ${connect.systemName}. You can also remove ${APP_INFO.name} in MyChart's settings, often under Linked Apps and Devices.`
+              ? `To stop automatic updates, open Data and choose Stop next to ${dyn(connect.systemName)}. You can also remove ${APP_INFO.name} in MyChart's settings, often under Linked Apps and Devices.`
               : `${APP_INFO.name} doesn't keep ongoing access: each connection ends when you finish. To review apps you've allowed, look in MyChart's settings, often under Linked Apps and Devices.`}
           </p>
         </section>
@@ -9083,7 +9083,8 @@ function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
         </div>
       )}
       {note && <p className="text-sm mt-2" style={{ color: C.error }}>{note}</p>}
-      <input ref={fileRef} type="file" accept="image/*" multiple className="hidden"
+      {/* Kept on the page (not display:none) so the phone has somewhere to open its "Photo Library / Take Photo" menu from. */}
+      <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => { addFiles(e.target.files || []); e.target.value = ""; }} />
       <div className="flex flex-wrap gap-2 mt-3">
         <Button onClick={() => { if (can) onSave({ text: text.trim(), pics }); }} disabled={!can}>{initial ? "Save changes" : "Save entry"}</Button>
@@ -9898,7 +9899,7 @@ function FabryTracker() {
             portalKeyRemove(link.tag);
             setRecords((rs) => (rs[pid] ? { ...rs, [pid]: { ...rs[pid],
               portalLinks: (rs[pid].portalLinks || []).filter((l) => l.tag !== link.tag) } } : rs));
-            setToast({ text: `Automatic updates from ${link.systemName} have ended. To keep getting new results, connect again in Settings.` });
+            setToast({ text: `Automatic updates from ${dyn(link.systemName)} have ended. To keep getting new results, connect again under Data.` });
           }
         }
       } finally {
@@ -10997,7 +10998,7 @@ function FabryTracker() {
           <p className="text-base mb-3">Close the app and open it again, or tap Try again.</p>
           <p className="text-base mb-4">
             If you keep seeing this, you can start with an empty record and bring your information back from a backup file
-            (Settings, then Restore from a backup).
+            (Data, then Restore from a backup).
           </p>
           <div className="flex gap-2 flex-wrap">
             <Button onClick={() => window.location.reload()}>Try again</Button>
@@ -12168,8 +12169,7 @@ function FabryTracker() {
               return (
                 <div>
                   <p className="text-sm mb-2" style={{ color: C.muted }}>
-                    {data.trials.items.length} trials ({label ? label.toLowerCase() : "all"}) from {data.trials.source},
-                    updated {fmtDate(toT(data.trials.fetched))}.
+                    {`${data.trials.items.length} trials (${dyn(tr(label || "All trials") === (label || "All trials") ? (label || "All trials").toLowerCase() : tr(label || "All trials"))}) from ${dyn(data.trials.source)}, updated ${fmtDate(toT(data.trials.fetched))}.`}
                   </p>
                   <p className="text-sm mb-2" style={{ color: C.muted }}>Check "Reviewed" on a study to take it off your list. The app won't alert you about it again.</p>
                   {data.trials.items.length > 3 && (
