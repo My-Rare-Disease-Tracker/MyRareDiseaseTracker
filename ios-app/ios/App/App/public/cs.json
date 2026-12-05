@@ -3707,5 +3707,17 @@
   "(eGFR je {0} nebo více)",
   "(není spojeno s žádným současným lékem)",
   "Znovu sbalit",
-  "({0} vysazeno)"
+  "({0} vysazeno)",
+  "Návštěvy očního lékaře",
+  "Návštěva očního lékaře",
+  "Zadejte název nemocnice nebo kliniky, jejíž MyChart používáte, nebo její stát.",
+  "Například: UAB, Mayo Clinic, Texas",
+  "Odpovídá {0} zdravotnických zařízení. Zadejte větší část názvu, aby se seznam zúžil.",
+  "Nevidíte to své? V seznamu jsou jen zařízení, která používají MyChart od Epicu. Výsledky můžete dál přidávat na kartě Přidat.",
+  "Chcete-li automatické aktualizace zastavit, otevřete Data a zvolte Zastavit vedle {0}. My Rare Disease Tracker můžete také odebrat v nastavení MyChart, často v části Propojené aplikace a zařízení.",
+  "Automatické aktualizace z {0} skončily. Chcete-li dál dostávat nové výsledky, připojte se znovu v části Data.",
+  "{0} hodnocení ({1}) z {2}, aktualizováno {3}.",
+  "Hodnocení bolesti a únavy od {0} do {1}",
+  "Po dalších laboratorních testech otevřete Data, zvolte Připojit zdravotní záznam (Epic) a znovu se přihlaste. Výsledky, které už máte přidané, se nepřidají dvakrát.",
+  "Pokud se to bude opakovat, můžete začít s prázdným záznamem a své informace vrátit ze souboru zálohy (Data, pak Obnovit ze zálohy)."
 ]

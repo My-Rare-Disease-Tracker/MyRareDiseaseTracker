@@ -4,3 +4,4 @@
 "NSHealthShareUsageDescription" = "如果您选择连接 Apple“健康”，App 会读取您的血压、静息心率、体重和身高，并添加到此 iPhone 上的记录中。不会发送给我们或任何其他人。";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker 只读取 Apple“健康”中的数据，绝不会写入、更改或删除“健康”中的任何内容。";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "如果您选择连接健康记录，本应用会读取您的医院发送到“健康”App 的化验结果和生命体征，并把您确认的结果添加到这部 iPhone 上的记录中。不会向我们或任何人发送任何内容。";
+"NSCameraUsageDescription" = "仅当您选择为“思考与表达”中的条目拍照时才会使用相机。照片保存在这部 iPhone 上您的记录中。不会向我们或任何其他人发送任何内容。";

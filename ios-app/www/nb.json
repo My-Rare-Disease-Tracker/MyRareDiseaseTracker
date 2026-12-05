@@ -3707,5 +3707,17 @@
   "(eGFR er {0} eller høyere)",
   "(ikke knyttet til en medisin du bruker nå)",
   "Slå sammen igjen",
-  "({0} stoppet)"
+  "({0} stoppet)",
+  "Øyelegebesøk",
+  "Øyelegebesøk",
+  "Skriv navnet på sykehuset eller klinikken du bruker MyChart hos, eller delstaten.",
+  "For eksempel: UAB, Mayo Clinic, Texas",
+  "{0} helsesystemer passer. Skriv mer av navnet for å korte ned listen.",
+  "Ser du ikke ditt? Bare helsesystemer som bruker Epics MyChart er oppført. Du kan fortsatt legge til resultatene dine på fanen Legg til.",
+  "For å stoppe automatiske oppdateringer åpner du Data og velger Stopp ved siden av {0}. Du kan også fjerne My Rare Disease Tracker i innstillingene i MyChart, ofte under Tilknyttede apper og enheter.",
+  "Automatiske oppdateringer fra {0} er avsluttet. For å fortsette å få nye resultater kobler du til på nytt under Data.",
+  "{0} studier ({1}) fra {2}, oppdatert {3}.",
+  "Skårer for smerte og utmattelse fra {0} til {1}",
+  "Etter de neste blodprøvene dine åpner du Data, velger Koble til helsejournalen din (Epic) og logger inn på nytt. Resultater du allerede har lagt til, blir ikke lagt til to ganger.",
+  "Hvis du fortsetter å se dette, kan du starte med en tom journal og hente inn opplysningene igjen fra en sikkerhetskopi (Data, så Gjenopprett fra en sikkerhetskopi)."
 ]

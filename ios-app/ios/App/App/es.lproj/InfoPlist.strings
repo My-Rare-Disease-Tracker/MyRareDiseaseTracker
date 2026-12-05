@@ -4,3 +4,4 @@
 "NSHealthShareUsageDescription" = "Si decide conectar Salud de Apple, la app lee su presión arterial, frecuencia cardiaca en reposo, peso y estatura y los agrega a su registro en este iPhone. No se envía nada a nosotros ni a nadie más.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker solo lee datos de Salud de Apple. Nunca escribe, cambia ni borra nada en Salud de Apple.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "Si decide conectar Registros de salud, la app lee los resultados de laboratorio y los signos vitales que su hospital envió a la app Salud, y agrega a su registro en este iPhone los que usted apruebe. No se envía nada a nosotros ni a nadie más.";
+"NSCameraUsageDescription" = "La cámara se usa solo cuando usted elige tomar una foto para una entrada de Reflexiones y expresiones. La foto se guarda en su registro en este iPhone. No se envía nada a nosotros ni a nadie más.";
