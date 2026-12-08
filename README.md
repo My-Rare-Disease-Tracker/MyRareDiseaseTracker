@@ -49,6 +49,20 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## Blood pressure medicine classes under Treatments (December 2026, iPhone build 43, Android versionCode 332)
+
+- **Every condition** now offers a "Blood pressure medicines" group under Treatments (`BP_MEDS` in
+  `src/conditions.js`): ACE inhibitor, angiotensin receptor blocker, calcium channel blocker, beta blocker, alpha-1
+  blocker, diuretic, mineralocorticoid blocker, central alpha-2 agonist and vasodilator.
+- Choosing a class shows a "Which one? (optional)" list of examples (`examples` on the medicine), with "Other (type
+  the name)". The one picked is saved as the treatment's name (`customName`), the same way a statin's is, and shows
+  as "Beta blocker: Metoprolol" in the list and "Metoprolol" on the graph.
+- All of them are marked on the Blood pressure graph. ACE inhibitors and ARBs are also still marked on eGFR, UACR and
+  UPCR. Diuretics and mineralocorticoid blockers keep the ids they had as IgA nephropathy medicines.
+- **SGLT2 inhibitors (dapagliflozin, empagliflozin) are no longer marked on the Blood pressure graph**, only on eGFR,
+  UACR and UPCR. Saved treatments are not changed; only where they are drawn.
+- 16 new strings in all 15 languages. Rebuilt beta, iPhone and Android files.
+
 ## Diastolic blood pressure on the Blood pressure graph (December 2026, iPhone build 42, Android versionCode 331)
 
 - **Every condition** now has both blood pressure numbers in Vitals: the top number (systolic, `sbp`) and the bottom

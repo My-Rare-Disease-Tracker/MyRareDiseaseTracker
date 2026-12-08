@@ -3755,5 +3755,21 @@
   "Oben (mmHg)",
   "Unten (mmHg)",
   "Blutdruck {0}/{1}",
-  "Blutdruck im Zeitverlauf, {0} Ergebnisse"
+  "Blutdruck im Zeitverlauf, {0} Ergebnisse",
+  "Blutdruckmedikamente",
+  "Welches? (optional)",
+  "Nicht ausgewählt",
+  "Anderes (Namen eingeben)",
+  "Kalziumkanalblocker (z. B. Amlodipin, Nifedipin, Diltiazem)",
+  "Betablocker (z. B. Metoprolol, Carvedilol, Atenolol)",
+  "Alpha-1-Blocker (z. B. Doxazosin, Prazosin, Terazosin)",
+  "Zentraler Alpha-2-Agonist (z. B. Clonidin, Guanfacin, Methyldopa)",
+  "Vasodilatator (z. B. Hydralazin, Minoxidil)",
+  "Kalziumkanalblocker",
+  "Betablocker",
+  "Alpha-1-Blocker",
+  "Zentraler Alpha-2-Agonist",
+  "Vasodilatator",
+  "Angiotensin-Rezeptorblocker",
+  "Alpha-2-Agonist"
 ]

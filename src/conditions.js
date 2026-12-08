@@ -271,6 +271,9 @@ export const MED_EVENT_GROUPS = SGLT2_ADDS_UTI ? [
 // Medicine groups added for the new conditions. `charts` are the graphs a medicine in the group is marked on.
 // `specific` groups are the condition's own therapies (never reclassified by name).
 export const MED_GROUPS_EXTRA = [
+  // Blood pressure medicines, offered for every condition (see BP_MEDS). ACE inhibitors and ARBs (in App.jsx) are in
+  // this group too, and are also marked on the kidney graphs.
+  { id: "bp", label: "Blood pressure medicines", charts: ["sbp", "dbp"] },
   { id: "giMeds", label: "Stomach and bowel", charts: ["events"] },
   { id: "edemaMeds", label: "Swelling and edema", charts: ["edema"] },
   { id: "cyst", label: "Cystinosis therapies", specific: true, charts: ["wbcCystine", "egfr", "heightCm", "weight"] },
@@ -313,6 +316,24 @@ export const MED_GROUPS_EXTRA = [
 
 // Medicines added for the new conditions (Fabry's are in App.jsx). `infusion` marks enzyme therapies given by infusion.
 export const MEDS_EXTRA = [
+  // Blood pressure medicines by class, for every condition. `examples` are offered in a "Which one?" list once the
+  // class is chosen; the one picked is saved as the treatment's name (customName), like a statin's. They are marked
+  // on the Blood pressure graph (and any other graph in `charts` that the condition has).
+  { id: "ccb", group: "bp", name: "Calcium channel blocker (e.g. amlodipine, nifedipine, diltiazem)", short: "CCB", className: "Calcium channel blocker", color: "#AD1457",
+    examples: ["Amlodipine", "Nifedipine", "Diltiazem", "Verapamil", "Felodipine", "Nicardipine", "Isradipine"] },
+  { id: "betaBlocker", group: "bp", name: "Beta blocker (e.g. metoprolol, carvedilol, atenolol)", short: "Beta blocker", className: "Beta blocker", color: "#1D5FA8",
+    examples: ["Metoprolol", "Carvedilol", "Atenolol", "Bisoprolol", "Labetalol", "Nebivolol", "Propranolol", "Nadolol"] },
+  { id: "alphaBlocker", group: "bp", name: "Alpha-1 blocker (e.g. doxazosin, prazosin, terazosin)", short: "Alpha-1 blocker", className: "Alpha-1 blocker", color: "#827717",
+    examples: ["Doxazosin", "Prazosin", "Terazosin"] },
+  // These two were IgA nephropathy medicines first, and keep their ids, names and the blood tests they are marked on.
+  { id: "diuretic", group: "bp", name: "Diuretic (furosemide, torsemide, chlorthalidone, hydrochlorothiazide)", short: "Diuretic", className: "Diuretic", color: "#455A64", charts: ["sbp", "dbp", "sodium", "potassium"], opens: ["sodium", "potassium"],
+    examples: ["Hydrochlorothiazide", "Chlorthalidone", "Indapamide", "Metolazone", "Furosemide", "Torsemide", "Bumetanide", "Amiloride", "Triamterene"] },
+  { id: "mra", group: "bp", name: "Mineralocorticoid blocker (spironolactone, eplerenone, finerenone)", short: "MRA", className: "Mineralocorticoid blocker", color: "#283593", charts: ["sbp", "dbp", "potassium"], opens: ["potassium"],
+    examples: ["Spironolactone", "Eplerenone", "Finerenone"] },
+  { id: "alpha2", group: "bp", name: "Central alpha-2 agonist (e.g. clonidine, guanfacine, methyldopa)", short: "Alpha-2 agonist", className: "Central alpha-2 agonist", color: "#5D4037",
+    examples: ["Clonidine", "Guanfacine", "Methyldopa"] },
+  { id: "vasodilator", group: "bp", name: "Vasodilator (e.g. hydralazine, minoxidil)", short: "Vasodilator", className: "Vasodilator", color: "#00796B",
+    examples: ["Hydralazine", "Minoxidil"] },
   // Fabry: stomach and bowel
   { id: "linaclotide", group: "giMeds", name: "Linaclotide (Linzess)", short: "Linzess", color: "#00796B" },
   // Fabry: swelling and edema
@@ -412,8 +433,6 @@ export const MEDS_EXTRA = [
     { id: "steroid", group: "iganOther", name: "Corticosteroid (prednisone, methylprednisolone)", short: "Steroid", className: "Corticosteroid", color: "#B5651D", charts: ["glucose", "hba1c", "sbp", "dbp", "weight"], opens: [] },
     { id: "mycophenolate", group: "iganOther", name: "Mycophenolate (CellCept, Myfortic)", short: "Mycophenolate", color: "#A04000", charts: ["wbc", "plt", "ast", "alt", "medDiarrhea"], opens: ["wbc", "plt", "ast", "alt", "medDiarrhea"] },
     { id: "hcq", group: "iganOther", name: "Hydroxychloroquine (Plaquenil)", short: "Plaquenil", color: "#5D4037", charts: [], opens: ["eyeVisits"] },
-    { id: "mra", group: "iganOther", name: "Mineralocorticoid blocker (spironolactone, eplerenone, finerenone)", short: "MRA", className: "Mineralocorticoid blocker", color: "#283593", charts: ["potassium"], opens: ["potassium"] },
-    { id: "diuretic", group: "iganOther", name: "Diuretic (furosemide, torsemide, chlorthalidone, hydrochlorothiazide)", short: "Diuretic", className: "Diuretic", color: "#455A64", charts: ["sodium", "potassium"], opens: ["sodium", "potassium"] },
     { id: "fishOil", group: "iganOther", name: "Fish oil (omega-3)", short: "Fish oil", color: "#00796B", charts: [], opens: [] },
   ] : []),
   // Shared: premedications before an enzyme infusion (Fabry, Gaucher, Pompe)
@@ -1496,6 +1515,14 @@ for (const c of CONDITIONS) {
       charts: cat.charts.filter((k) => !vitals.includes(k)),
     })).filter((cat) => cat.charts.length),
   ];
+}
+
+// Every condition offers the blood pressure medicine classes under Treatments, just before "Other medicine".
+export const BP_MEDS = ["acei", "arb", "ccb", "betaBlocker", "alphaBlocker", "diuretic", "mra", "alpha2", "vasodilator"];
+for (const c of CONDITIONS) {
+  const add = BP_MEDS.filter((id) => !c.meds.includes(id));
+  const at = c.meds.indexOf("custom");
+  c.meds = at < 0 ? [...c.meds, ...add] : [...c.meds.slice(0, at), ...add, ...c.meds.slice(at)];
 }
 
 export const CONDITION_IDS = CONDITIONS.map((c) => c.id);

@@ -3755,5 +3755,21 @@
   "Horní (mmHg)",
   "Dolní (mmHg)",
   "Krevní tlak {0}/{1}",
-  "Krevní tlak v čase, výsledků: {0}"
+  "Krevní tlak v čase, výsledků: {0}",
+  "Léky na krevní tlak",
+  "Který? (nepovinné)",
+  "Nevybráno",
+  "Jiný (zadejte název)",
+  "Blokátor kalciových kanálů (např. amlodipin, nifedipin, diltiazem)",
+  "Betablokátor (např. metoprolol, karvedilol, atenolol)",
+  "Alfa-1 blokátor (např. doxazosin, prazosin, terazosin)",
+  "Centrální alfa-2 agonista (např. klonidin, guanfacin, methyldopa)",
+  "Vazodilatátor (např. hydralazin, minoxidil)",
+  "Blokátor kalciových kanálů",
+  "Betablokátor",
+  "Alfa-1 blokátor",
+  "Centrální alfa-2 agonista",
+  "Vazodilatátor",
+  "Blokátor receptoru pro angiotenzin",
+  "Alfa-2 agonista"
 ]

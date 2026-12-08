@@ -3755,5 +3755,21 @@
   "Massima (mmHg)",
   "Minima (mmHg)",
   "Pressione arteriosa {0}/{1}",
-  "Pressione arteriosa nel tempo, {0} risultati"
+  "Pressione arteriosa nel tempo, {0} risultati",
+  "Farmaci per la pressione arteriosa",
+  "Quale? (facoltativo)",
+  "Non scelto",
+  "Altro (scrivere il nome)",
+  "Calcio-antagonista (es. amlodipina, nifedipina, diltiazem)",
+  "Beta-bloccante (es. metoprololo, carvedilolo, atenololo)",
+  "Alfa-1 bloccante (es. doxazosina, prazosina, terazosina)",
+  "Alfa-2 agonista centrale (es. clonidina, guanfacina, metildopa)",
+  "Vasodilatatore (es. idralazina, minoxidil)",
+  "Calcio-antagonista",
+  "Beta-bloccante",
+  "Alfa-1 bloccante",
+  "Alfa-2 agonista centrale",
+  "Vasodilatatore",
+  "Antagonista del recettore dell’angiotensina",
+  "Alfa-2 agonista"
 ]
