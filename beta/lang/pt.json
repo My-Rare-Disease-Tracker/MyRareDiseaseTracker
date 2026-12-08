@@ -3744,5 +3744,16 @@
   "Abrir o PDF",
   "Não foi possível abrir o PDF. Procure-o no app Arquivos.",
   "PDF salvo em Arquivos",
-  "PDF salvo em Downloads"
+  "PDF salvo em Downloads",
+  "Mostrar o valor de baixo (diastólica)",
+  "O valor de baixo (diastólica) está oculto.",
+  "Valor de cima (sistólica)",
+  "Valor de baixo (diastólica)",
+  "Digite o valor de cima, o de baixo ou os dois.",
+  "A pressão arterial é escrita com dois valores, como 120/80. O valor de cima (sistólica, pontos cheios) é a pressão nas artérias quando o coração bate. O valor de baixo (diastólica, pontos vazados) é a pressão entre os batimentos.",
+  "As linhas tracejadas marcam 90 e 130 mmHg para o valor de cima e 80 mmHg para o valor de baixo. Você pode ocultar o valor de baixo em Opções do gráfico.",
+  "Cima (mmHg)",
+  "Baixo (mmHg)",
+  "Pressão arterial {0}/{1}",
+  "Pressão arterial ao longo do tempo, {0} resultados"
 ]

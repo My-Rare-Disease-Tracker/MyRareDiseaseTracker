@@ -49,6 +49,22 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## Diastolic blood pressure on the Blood pressure graph (December 2026, iPhone build 42, Android versionCode 331)
+
+- **Every condition** now has both blood pressure numbers in Vitals: the top number (systolic, `sbp`) and the bottom
+  number (diastolic, `dbp`). Both are separate fields under Add, as before for the trackers that already had `dbp`.
+  Apple Health brings in the bottom number for every condition now too.
+- **One Blood pressure graph** on Trends draws both numbers (`BloodPressureChart`): the top number as a dark line with
+  solid dots, the bottom number in the condition's accent color with open dots, so the two can be told apart without
+  color. The latest reading shows as 120/80. Dashed lines at 90 and 130 (top) and 80 (bottom).
+- **Graph options** has "Show the bottom number (diastolic)". Unticking it is saved in the record as
+  `chartMeds.sbp.noDbp` (a new optional field; nothing saved is changed or removed). Reset graph to default turns it
+  back on.
+- The graph's table (View table or add results) lists both numbers for each date; either can be left empty.
+- Treatments linked to either number are marked on the one graph. There is no separate Diastolic graph any more; its
+  results are all on the Blood pressure graph.
+- 11 new strings in all 15 languages. Rebuilt beta, iPhone and Android files.
+
 ## Tour, PDF export, AI questions and Reviewed items (December 2026, iPhone build 14, Android versionCode 330)
 
 - **Tour:** four new steps on the Data tab: importing a PDF lab report, Epic MyChart (left out where the Data tab

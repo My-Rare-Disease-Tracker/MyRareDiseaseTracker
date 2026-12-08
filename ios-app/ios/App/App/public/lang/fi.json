@@ -3744,5 +3744,16 @@
   "Avaa PDF",
   "PDF:ää ei voitu avata. Etsi se Tiedostot-appista.",
   "PDF tallennettu Tiedostoihin",
-  "PDF tallennettu Latauksiin"
+  "PDF tallennettu Latauksiin",
+  "Näytä alapaine (diastolinen)",
+  "Alapaine (diastolinen) on piilotettu.",
+  "Yläpaine (systolinen)",
+  "Alapaine (diastolinen)",
+  "Anna yläpaine, alapaine tai molemmat.",
+  "Verenpaine kirjoitetaan kahtena lukuna, esimerkiksi 120/80. Yläpaine (systolinen, täytetyt pisteet) on valtimoiden paine sydämen lyödessä. Alapaine (diastolinen, avoimet pisteet) on paine sydämenlyöntien välillä.",
+  "Katkoviivat merkitsevät yläpaineelle 90 ja 130 mmHg ja alapaineelle 80 mmHg. Voit piilottaa alapaineen kohdassa Kaavion asetukset.",
+  "Yläpaine (mmHg)",
+  "Alapaine (mmHg)",
+  "Verenpaine {0}/{1}",
+  "Verenpaine ajan mittaan, {0} tulosta"
 ]

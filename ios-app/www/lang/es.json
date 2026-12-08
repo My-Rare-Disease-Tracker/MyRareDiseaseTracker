@@ -3744,5 +3744,16 @@
   "Abrir el PDF",
   "No se pudo abrir el PDF. Búsquelo en la app Archivos.",
   "PDF guardado en Archivos",
-  "PDF guardado en Descargas"
+  "PDF guardado en Descargas",
+  "Mostrar el número de abajo (diastólica)",
+  "El número de abajo (diastólica) está oculto.",
+  "Número de arriba (sistólica)",
+  "Número de abajo (diastólica)",
+  "Escriba el número de arriba, el de abajo o ambos.",
+  "La presión arterial se escribe con dos números, como 120/80. El número de arriba (sistólica, puntos rellenos) es la presión en las arterias cuando el corazón late. El número de abajo (diastólica, puntos huecos) es la presión entre latidos.",
+  "Las líneas discontinuas marcan 90 y 130 mmHg para el número de arriba y 80 mmHg para el de abajo. Puede ocultar el número de abajo en Opciones del gráfico.",
+  "Arriba (mmHg)",
+  "Abajo (mmHg)",
+  "Presión arterial {0}/{1}",
+  "Presión arterial a lo largo del tiempo, {0} resultados"
 ]

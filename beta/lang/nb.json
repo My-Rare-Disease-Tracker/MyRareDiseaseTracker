@@ -3744,5 +3744,16 @@
   "Åpne PDF-en",
   "PDF-en kunne ikke åpnes. Se etter den i Filer-appen.",
   "PDF lagret i Filer",
-  "PDF lagret i Nedlastinger"
+  "PDF lagret i Nedlastinger",
+  "Vis nedre tall (diastolisk)",
+  "Nedre tall (diastolisk) er skjult.",
+  "Øvre tall (systolisk)",
+  "Nedre tall (diastolisk)",
+  "Skriv inn øvre tall, nedre tall eller begge.",
+  "Blodtrykket skrives som to tall, for eksempel 120/80. Øvre tall (systolisk, fylte prikker) er trykket i arteriene når hjertet slår. Nedre tall (diastolisk, åpne prikker) er trykket mellom hjerteslagene.",
+  "De stiplede linjene markerer 90 og 130 mmHg for øvre tall og 80 mmHg for nedre tall. Du kan skjule nedre tall under Diagramvalg.",
+  "Øvre (mmHg)",
+  "Nedre (mmHg)",
+  "Blodtrykk {0}/{1}",
+  "Blodtrykk over tid, {0} resultater"
 ]

@@ -754,7 +754,7 @@ function chartHasData(cond, k, data) {
   return grp ? (data.events || []).some((e) => grp.types.includes(e.type))
     : k === "egfr" ? any(["creatinine"]) : k === "stoneProcs" ? any(["stoneProc"]) : k === "eyeVisits" ? any(["eyeVisit", "eyeNotes"])
     : k === "vaccines" ? any(["vaccine"]) : k === "bmi" ? any(["weight"]) : k === "symptoms" ? any(["pain", "fatigue"])
-    : HEARING_CHARTS.includes(k) ? any(HEARING_IDS) : any([k]);
+    : HEARING_CHARTS.includes(k) ? any(HEARING_IDS) : k === "sbp" ? any(["sbp", "dbp"]) : any([k]);
 }
 const MED_LINKED = { id: "medLinked", label: "Linked to your medicines", medLinked: true };
 // The sections and charts to show for a record. Most are always there. Two kinds come and go:
@@ -1516,7 +1516,7 @@ function ChartSummary({ sentences }) {
         <button type="button" onClick={() => setOptsOpen((o) => !o)} aria-expanded={optsOpen} data-graph-options-button className="text-sm underline"
           style={{ color: C.accent, minHeight: 32, marginInlineStart: sentences.length ? 20 : 0 }}>{optsOpen ? "Hide graph options" : "Graph options"}</button>
       )}
-      {optsLink && <ChartOptionsNote meds={opts.meds} cfg={opts.cfg} shown={opts.shown} by={opts.by} />}
+      {optsLink && <ChartOptionsNote chartId={opts.chartId} meds={opts.meds} cfg={opts.cfg} shown={opts.shown} by={opts.by} />}
       {optsLink && optsOpen && <ChartOptions {...opts} />}
       {open && sentences.length > 0 && (
         <div className="mt-1 p-3 rounded-lg text-sm" style={{ background: C.subtle, border: `1px solid ${C.line}`, color: C.ink }}>
@@ -1532,9 +1532,10 @@ function ChartSummary({ sentences }) {
   );
 }
 
-// Line chart over time. series: [{ key, name, color, points: [{ t, v, ...extra }] }]
+// Line chart over time. series: [{ key, name, color, hollow, points: [{ t, v, ...extra }] }] (hollow: open dots, so two
+// lines can be told apart without their colors)
 // tipExtra(point) adds lines to the box shown when a point is tapped (like the premedications before an infusion).
-function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain, yTicks, refY, meds = [], formatValue, label, tickLabel, dotsOnly, invert, title, tipExtra }) {
+function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain, yTicks, refY, meds = [], formatValue, label, tickLabel, dotsOnly, invert, title, tipExtra, legend }) {
   const marks = medMarks(meds);
   // Only the results inside the dates shown are drawn (the dates can be narrowed under "Graph options").
   const series = allSeries.map((s) => ({ ...s, points: s.points.filter((p) => p.t >= domain[0] && p.t <= domain[1]) }));
@@ -1631,7 +1632,9 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
                     strokeLinejoin="round" strokeLinecap="round" />
                 )}
                 <g className="fx-dots">
-                  {pts.map((p) => <circle key={p.t} cx={x(p.t)} cy={y(p.v)} r={dotsOnly ? 6 : 3} style={{ fill: s.color }} />)}
+                  {pts.map((p) => (s.hollow
+                    ? <circle key={p.t} cx={x(p.t)} cy={y(p.v)} r={dotsOnly ? 6 : 3.5} strokeWidth={2} style={{ fill: C.surface, stroke: s.color }} />
+                    : <circle key={p.t} cx={x(p.t)} cy={y(p.v)} r={dotsOnly ? 6 : 3} style={{ fill: s.color }} />))}
                 </g>
               </g>
             );
@@ -1640,7 +1643,7 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
             <g pointerEvents="none">
               <line x1={x(hoverT)} x2={x(hoverT)} y1={pad.top} y2={pad.top + plotH} style={{ stroke: C.guide }} />
               {hovered.map(({ s, p }) => (
-                <circle key={s.key} cx={x(p.t)} cy={y(p.v)} r={5} style={{ fill: s.color, stroke: C.surface }} strokeWidth={2} />
+                <circle key={s.key} cx={x(p.t)} cy={y(p.v)} r={5} style={s.hollow ? { fill: C.surface, stroke: s.color } : { fill: s.color, stroke: C.surface }} strokeWidth={2} />
               ))}
             </g>
           )}
@@ -1662,6 +1665,7 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
         </Tip>
       )}
     </div>
+    {legend}
     {noneShown && <p className="text-sm mt-1" data-no-results-shown style={{ color: C.muted }}>No results in the dates shown.</p>}
     <ChartSummary sentences={summary} />
     </>
@@ -1904,7 +1908,9 @@ const cleanChartMeds = (v) => {
       const day = (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
       out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), noStops: Boolean(c.noStops),
         range: [...CHART_RANGES, ...COUNT_RANGES].some((r) => r.id && r.id === c.range) ? c.range : "", from: day(c.from), to: day(c.to),
-        by: c.by === "week" || c.by === "year" ? c.by : "" };
+        by: c.by === "week" || c.by === "year" ? c.by : "",
+        // noDbp (added in 3.30): the Blood pressure graph doesn't draw the bottom number (diastolic).
+        ...(c.noDbp ? { noDbp: true } : {}) };
     });
   }
   return out;
@@ -1941,11 +1947,12 @@ function applyChartMeds(meds, cfg) {
   return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.noStops ? { ...m, noStops: true } : m));
 }
 // One line under a chart's links when its treatment filter is hiding something, so a hidden treatment isn't forgotten.
-function ChartOptionsNote({ meds, cfg, shown, by }) {
+function ChartOptionsNote({ chartId, meds, cfg, shown, by }) {
   const hidden = ((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)).length;
   const noStops = Boolean(cfg && cfg.noStops) && meds.length > 0;
   const counted = by === "week" || by === "year" ? by : "";
-  if (!hidden && !noStops && !shown && !counted) return null;
+  const noDbp = chartId === "sbp" && Boolean(cfg && cfg.noDbp);
+  if (!hidden && !noStops && !shown && !counted && !noDbp) return null;
   return (
     <p className="text-sm" data-graph-options-note style={{ color: C.muted }}>
       {shown && <span>{`Showing ${fmtDate(shown.from)} to ${fmtDate(shown.to)}.`}</span>}
@@ -1955,6 +1962,8 @@ function ChartOptionsNote({ meds, cfg, shown, by }) {
       {hidden > 0 && <span>{`Treatments shown on this graph: ${meds.length - hidden} of ${meds.length}.`}</span>}
       {hidden > 0 && noStops ? " " : ""}
       {noStops && <span>Stop dates are hidden.</span>}
+      {noDbp && (shown || counted || hidden > 0 || noStops) ? " " : ""}
+      {noDbp && <span>The bottom number (diastolic) is hidden.</span>}
     </p>
   );
 }
@@ -1970,8 +1979,11 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
   const weekly = by === "week";
   const kept = ranges.some((r) => r.id === (cfg && cfg.range)) ? cfg.range : "";
   const range = weekly ? "" : kept, from = (cfg && cfg.from) || "", to = (cfg && cfg.to) || "";
-  const set = (patch) => onChange({ hide: [...hide], noStops, range: kept, from, to, by, ...patch });
-  const changed = hide.size > 0 || noStops || Boolean(range) || Boolean(by);
+  // The Blood pressure graph can leave out the bottom number (diastolic).
+  const bp = chartId === "sbp";
+  const noDbp = bp && Boolean(cfg && cfg.noDbp);
+  const set = (patch) => onChange({ hide: [...hide], noStops, range: kept, from, to, by, ...(noDbp ? { noDbp } : {}), ...patch });
+  const changed = hide.size > 0 || noStops || Boolean(range) || Boolean(by) || noDbp;
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
   const head = "text-sm font-bold mb-1";
@@ -2009,8 +2021,16 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
           )}
         </div>
       )}
+      {bp && (
+        <div className={canRange ? "mt-3 pt-2" : ""} style={canRange ? part : undefined} data-graph-dbp>
+          <label className={row}>
+            <input type="checkbox" style={box} checked={!noDbp} data-graph-dbp-box onChange={(e) => set({ noDbp: !e.target.checked })} />
+            <span>Show the bottom number (diastolic)</span>
+          </label>
+        </div>
+      )}
       {meds.length > 0 && (
-        <div className={canRange ? "mt-3 pt-2" : ""} style={canRange ? part : undefined}>
+        <div className={canRange || bp ? "mt-3 pt-2" : ""} style={canRange || bp ? part : undefined}>
           <p className={head}>Treatments shown on this graph</p>
           {meds.map((m) => {
             const d = medInfo(effectiveMed(m));
@@ -2670,6 +2690,64 @@ function MetricChart({ metric, entries, meds, domain, units, onTable }) {
       )}
       {metric.note && <p className="text-xs mt-2" style={{ color: C.muted }}>{metric.note}</p>}
       {onTable && <TableButton count={points.length} onClick={onTable} add />}
+    </section>
+  );
+}
+
+// The Blood pressure graph: the top number (systolic, solid dots) and the bottom number (diastolic, open dots) on one
+// graph. The bottom number's line can be hidden under "Graph options" (showDbp false).
+function BloodPressureChart({ entries, meds, domain, units, showDbp = true, onTable }) {
+  const [infoBtn, infoBubble] = useInfo("bp");
+  const sm = metricById("sbp");
+  const dm = metricById("dbp");
+  const unit = units.unit(sm);
+  const pts = (id) => entries.filter((e) => hasVal(e[id])).map((e) => ({ t: toT(e.date), v: units.show(id, e[id]) })).sort((a, b) => a.t - b.t);
+  const top = pts("sbp");
+  const bottom = pts("dbp");
+  const series = [
+    { key: "sbp", name: "Top number (systolic)", color: C.ink, points: top },
+    ...(showDbp ? [{ key: "dbp", name: "Bottom number (diastolic)", color: C.accent, hollow: true, points: bottom }] : []),
+  ].filter((x) => x.points.length);
+  // The latest reading, as top/bottom when both were measured on that day.
+  const days = entries.filter((e) => hasVal(e.sbp) || (showDbp && hasVal(e.dbp))).sort((a, b) => a.date.localeCompare(b.date));
+  const last = days[days.length - 1];
+  const latest = !last ? "" : showDbp && hasVal(last.sbp) && hasVal(last.dbp) ? `${units.show("sbp", last.sbp)}/${units.show("dbp", last.dbp)}`
+    : hasVal(last.sbp) ? String(units.show("sbp", last.sbp)) : String(units.show("dbp", last.dbp));
+  const refs = [units.ref(sm), ...(showDbp ? [units.ref(dm)] : [])].flatMap((r) => (Array.isArray(r) ? r : r ? [r] : []));
+  const count = new Set(series.flatMap((x) => x.points.map((p) => p.t))).size;
+  return (
+    <section className="p-4 mb-3 rounded-lg" data-bp-chart style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+      <div className="flex items-baseline justify-between mb-2">
+        <h3 className="text-base font-bold" style={{ color: C.ink }}>Blood pressure{infoBtn}</h3>
+        {latest && (
+          <div className="text-right">
+            <span className="text-xl font-bold" style={{ color: C.ink }}>{latest}</span>
+            <span className="text-sm ml-1" style={{ color: C.muted }}>{unit}</span>
+          </div>
+        )}
+      </div>
+      {infoBubble}
+      {!series.length ? (
+        <p className="text-sm py-4" style={{ color: C.muted }}>
+          {!showDbp && bottom.length ? "The bottom number (diastolic) is hidden." : "No results yet. Add one under \"Add\"."}
+        </p>
+      ) : (
+          <TimeChart domain={domain} refY={refs} series={series} meds={meds} formatValue={(v) => `${v} ${tr(unit)}`}
+            title="Blood pressure" label={`Blood pressure over time, ${count} results`} legend={series.length > 1 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm" data-bp-legend style={{ color: C.ink }}>
+                {series.map((x) => (
+                  <span key={x.key} className="inline-flex items-center gap-2">
+                    <svg width="22" height="10" aria-hidden="true" style={{ overflow: "visible" }}>
+                      <line x1="0" x2="22" y1="5" y2="5" strokeWidth="2" style={{ stroke: x.color }} />
+                      <circle cx="11" cy="5" r={3.5} strokeWidth="2" style={x.hollow ? { fill: C.surface, stroke: x.color } : { fill: x.color, stroke: x.color }} />
+                    </svg>
+                    {x.name}
+                  </span>
+                ))}
+              </div>
+            )} />
+      )}
+      {onTable && <TableButton count={count} onClick={onTable} add />}
     </section>
   );
 }
@@ -8059,7 +8137,7 @@ function DataTableDialog({ title, note, columns, rows, add, onClose }) {
         }
       }
       if (f.type === "text" && f.required && !String(val || "").trim()) { setErr(`Enter ${f.label.toLowerCase()}.`); return; }
-      if (f.validate) { const msg = f.validate(val); if (msg) { setErr(msg); return; } }
+      if (f.validate) { const msg = f.validate(val, v); if (msg) { setErr(msg); return; } }
     }
     row.edit.onSave(v);
     setEditing(null);
@@ -9368,6 +9446,9 @@ function FabryTracker() {
   // While a medicine with liveVaccine is being taken, a vaccination also asks whether it was a live vaccine.
   const askLiveVaccine = (data.meds || []).some((m) => medTaken(m) && (MEDS.find((x) => x.id === effectiveMed(m).med) || {}).liveVaccine);
   const shownCharts = shownCategories.flatMap((c) => c.charts);
+  // The graphs a treatment is marked on, by name. Both blood pressure numbers are on one graph, named Blood pressure.
+  const graphNames = (ks) => [...new Set(ks.filter((k) => shownCharts.includes(k))
+    .map((k) => (k === "sbp" || k === "dbp" ? "Blood pressure" : chartName(k))))].map((n) => tr(n)).join(", ");
   const medChoices = cond.meds.filter((id) => infusion.on || (MEDS.find((m) => m.id === id) || {}).group !== "premeds");
   const [medForm, setMedForm] = useState({ med: cond.meds[0], start: today(), stop: "", startDose: "", customName: "", charts: [] });
   // A different condition offers different treatments, so the form starts from that condition's first one.
@@ -10755,6 +10836,29 @@ function FabryTracker() {
     if (!table) return null;
     const dateField = (v) => ({ name: "date", label: "Date", type: "date", value: v });
     const tag = (e) => entrySource(e, true) || (isSample(e) ? "Sample" : "");
+    if (table.kind === "bp") {
+      // Both blood pressure numbers, one row for each date. Either number can be left empty.
+      const sm = metricById("sbp");
+      const dm = metricById("dbp");
+      const unit = units.unit(sm);
+      const fields = (e) => [dateField(e ? e.date : today()),
+        { name: "sbp", label: `${sm.label} (${unit})`, type: "number", required: false, value: e && hasVal(e.sbp) ? String(units.show("sbp", e.sbp)) : "" },
+        { name: "dbp", label: `${dm.label} (${unit})`, type: "number", required: false, value: e && hasVal(e.dbp) ? String(units.show("dbp", e.dbp)) : "",
+          validate: (val, all) => (!hasVal(val) && !hasVal(all.sbp) ? "Enter the top number, the bottom number or both." : "") }];
+      const values = (v) => ({ sbp: hasVal(v.sbp) ? units.store("sbp", v.sbp) : "", dbp: hasVal(v.dbp) ? units.store("dbp", v.dbp) : "" });
+      const shown = (e, id) => (hasVal(e[id]) ? String(units.show(id, e[id])) : "–");
+      return {
+        add: { fields: fields(null), onSave: (v) => addValues(values(v), v.date, "Blood pressure") },
+        title: "Blood pressure",
+        columns: [{ key: "value", label: `Top (${unit})` }, { key: "dbp", label: `Bottom (${unit})` }, { key: "src", label: "", muted: true }],
+        rows: data.entries.filter((e) => hasVal(e.sbp) || hasVal(e.dbp)).map((e) => ({
+          id: e.id, date: e.date, label: `Blood pressure ${shown(e, "sbp")}/${shown(e, "dbp")}`,
+          cells: { value: shown(e, "sbp"), dbp: shown(e, "dbp"), src: tag(e) },
+          edit: { fields: fields(e), onSave: (v) => correctValues(e.id, values(v), v.date, "Blood pressure") },
+          onDelete: () => deleteValues(e.id, ["sbp", "dbp"], "Blood pressure"),
+        })),
+      };
+    }
     if (table.kind === "metric") {
       const m = metricById(table.id);
       if (!m) return null;
@@ -11565,6 +11669,8 @@ function FabryTracker() {
                   {isOpen && (
                     <div className="fx-fade">
                       {c.charts.map((k, ci) => {
+                        // The bottom blood pressure number is drawn on the Blood pressure graph with the top number.
+                        if (k === "dbp" && c.charts.includes("sbp")) return null;
                         const isMarker = ci === 0 && c.id === (cond.categories.find((x) => x.id !== "vitals") || {}).id;
                         // A chart with no results yet is one line until it has some, unless the person opens it.
                         // (The tour points at the first chart, so that one stays open while the tour runs.)
@@ -11583,7 +11689,7 @@ function FabryTracker() {
                                 className="fx-press w-full flex items-center justify-between gap-3 p-3 mb-2 rounded-lg text-left focus:outline-none focus:ring-2"
                                 style={{ background: C.surface, border: `1px solid ${C.line}` }}>
                                 <span className="text-base">
-                                  <span className="font-bold" style={{ color: C.ink }}>{mK ? metricLabel(cond, mK) : chartName(k)}</span>{" "}
+                                  <span className="font-bold" style={{ color: C.ink }}>{k === "sbp" ? "Blood pressure" : mK ? metricLabel(cond, mK) : chartName(k)}</span>{" "}
                                   <span style={{ color: C.muted }}>
                                     {park.why === "egfr" ? `(eGFR is ${park.n} or above)`
                                       : park.names.length ? `(${dyn(park.names.map((n) => tr(n)).join(", "))} stopped)` : "(not linked to a current medicine)"}
@@ -11601,7 +11707,7 @@ function FabryTracker() {
                                 className="fx-press w-full flex items-center justify-between gap-3 p-3 mb-2 rounded-lg text-left focus:outline-none focus:ring-2"
                                 style={{ background: C.surface, border: `1px solid ${C.line}` }}>
                                 <span className="text-base">
-                                  <span className="font-bold" style={{ color: C.ink }}>{mK ? metricLabel(cond, mK) : chartName(k)}</span>{" "}
+                                  <span className="font-bold" style={{ color: C.ink }}>{k === "sbp" ? "Blood pressure" : mK ? metricLabel(cond, mK) : chartName(k)}</span>{" "}
                                   <span style={{ color: C.muted }}>(No results yet)</span>
                                 </span>
                                 <span className="text-lg" aria-hidden="true" style={{ color: C.muted }}>▸</span>
@@ -11619,7 +11725,8 @@ function FabryTracker() {
                         // The heart rate chart also marks the day a pacemaker or ICD was placed.
                         const deviceMark = k === "hr" && cond.cardiacDevice && data.profile.device === "yes" && /^\d{4}-\d{2}-\d{2}$/.test(data.profile.deviceDate || "")
                           ? [{ id: "cardiac-device", med: "cardiacDevice", start: data.profile.deviceDate, startDose: "", doses: [], device: true }] : [];
-                        const chartMeds = [...medsFor(k, sortedMeds), ...deviceMark];
+                        // The Blood pressure graph marks treatments linked to either number.
+                        const chartMeds = [...(k === "sbp" ? sortedMeds.filter((m) => chartsForMed(m).some((x) => x === "sbp" || x === "dbp")) : medsFor(k, sortedMeds)), ...deviceMark];
                         const medCfg = (data.chartMeds || {})[k];
                         const shownMeds = applyChartMeds(chartMeds, medCfg);
                         // The dates this graph shows: the usual ones, or the dates chosen under "Graph options". Graphs of counts
@@ -11665,6 +11772,10 @@ function FabryTracker() {
                             meds={shownMeds} types={types} title={grp.chartTitle} daily={grp.daily}
                             onTable={() => setTable({ kind: "events", id: k })} />;
                         }
+                        if (k === "sbp") {
+                          return <BloodPressureChart key={k} entries={data.entries} meds={shownMeds} domain={domain} units={units}
+                            showDbp={!(medCfg && medCfg.noDbp)} onTable={() => setTable({ kind: "bp" })} />;
+                        }
                         const m = metricById(k);
                         return m ? <MetricChart key={k} metric={{ ...m, label: metricLabel(cond, m) }} entries={data.entries}
                           meds={shownMeds} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
@@ -11679,7 +11790,7 @@ function FabryTracker() {
                               {isMarker ? <div data-tour="marker">{chart}</div> : chart}
                             </ChartWideOpen.Provider>
                             {hideAgain}
-                            {wide && wideChart === k && <WideChart title={mK ? metricLabel(cond, mK) : chartName(k)} onClose={() => setWideChart("")}>{chart}</WideChart>}
+                            {wide && wideChart === k && <WideChart title={k === "sbp" ? "Blood pressure" : mK ? metricLabel(cond, mK) : chartName(k)} onClose={() => setWideChart("")}>{chart}</WideChart>}
                           </Fragment>
                         );
                       })}
@@ -11873,7 +11984,7 @@ function FabryTracker() {
                   <div className="mb-3">
                     <span className="block text-sm mb-2" style={{ color: C.muted }}>Show this medicine on these graphs</span>
                     <div className="grid grid-cols-2 gap-2">
-                      {CHART_OPTIONS.filter((c) => shownCharts.includes(c.id)).map((c) => {
+                      {CHART_OPTIONS.filter((c) => shownCharts.includes(c.id) && c.id !== "dbp").map((c) => {
                         const on = medForm.charts.includes(c.id);
                         return (
                           <label key={c.id} className="flex items-center gap-2 text-sm px-2 py-2 rounded-md"
@@ -11883,7 +11994,7 @@ function FabryTracker() {
                                 ...medForm,
                                 charts: on ? medForm.charts.filter((x) => x !== c.id) : [...medForm.charts, c.id],
                               })} />
-                            {chartName(c.id)}
+                            {c.id === "sbp" ? "Blood pressure" : chartName(c.id)}
                           </label>
                         );
                       })}
@@ -11900,13 +12011,13 @@ function FabryTracker() {
                     <p className="text-sm mb-3 p-2 rounded-md" role="status"
                       style={{ color: C.ink, background: C.accentSoft, border: `1px solid ${C.accent}` }}>
                       <span className="font-bold">{r.recognized.label}</span> is {kind}. It will be saved as {kind}
-                      {r.startDose ? ` (${r.startDose})` : ""} and shown on: {chartsForMed({ med: r.med }).filter((k) => shownCharts.includes(k)).map((k) => tr(chartName(k))).join(", ")}.
+                      {r.startDose ? ` (${r.startDose})` : ""} and shown on: {graphNames(chartsForMed({ med: r.med }))}.
                     </p>
                   );
                 }
                 return medForm.med !== "custom" ? (
                   <p className="text-sm mb-3" style={{ color: C.muted }}>
-                    Shown on: {chartsForMed({ med: medForm.med }).filter((k) => shownCharts.includes(k)).map((k) => tr(chartName(k))).join(", ") || "no graphs"}
+                    Shown on: {graphNames(chartsForMed({ med: medForm.med })) || "no graphs"}
                   </p>
                 ) : null;
               })()}
@@ -11950,7 +12061,7 @@ function FabryTracker() {
                         {m.stop ? `, stopped ${fmtDate(toT(m.stop))}` : ", ongoing"}
                       </div>
                       <div className="text-xs mt-1" style={{ color: C.muted }}>
-                        Shown on: {chartsForMed(m).filter((k) => shownCharts.includes(k)).map((k) => tr(chartName(k))).join(", ") || "no graphs"}
+                        Shown on: {graphNames(chartsForMed(m)) || "no graphs"}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1 ml-3">

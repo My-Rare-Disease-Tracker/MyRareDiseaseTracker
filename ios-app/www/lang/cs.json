@@ -3744,5 +3744,16 @@
   "Otevřít PDF",
   "PDF se nepodařilo otevřít. Najděte ho v aplikaci Soubory.",
   "PDF uloženo v Souborech",
-  "PDF uloženo ve Stažených souborech"
+  "PDF uloženo ve Stažených souborech",
+  "Zobrazit dolní hodnotu (diastolický)",
+  "Dolní hodnota (diastolický) je skrytá.",
+  "Horní hodnota (systolický)",
+  "Dolní hodnota (diastolický)",
+  "Zadejte horní hodnotu, dolní hodnotu nebo obě.",
+  "Krevní tlak se zapisuje dvěma čísly, například 120/80. Horní hodnota (systolický, plné tečky) je tlak ve vašich tepnách, když srdce bije. Dolní hodnota (diastolický, prázdné tečky) je tlak mezi údery srdce.",
+  "Přerušované čáry označují 90 a 130 mmHg pro horní hodnotu a 80 mmHg pro dolní hodnotu. Dolní hodnotu můžete skrýt v Možnostech grafu.",
+  "Horní (mmHg)",
+  "Dolní (mmHg)",
+  "Krevní tlak {0}/{1}",
+  "Krevní tlak v čase, výsledků: {0}"
 ]

@@ -3744,5 +3744,16 @@
   "Apri il PDF",
   "Non è stato possibile aprire il PDF. Lo cerchi nell'app File.",
   "PDF salvato in File",
-  "PDF salvato in Download"
+  "PDF salvato in Download",
+  "Mostra la minima (diastolica)",
+  "La minima (diastolica) è nascosta.",
+  "Massima (sistolica)",
+  "Minima (diastolica)",
+  "Inserisca la massima, la minima o entrambe.",
+  "La pressione arteriosa si scrive con due numeri, per esempio 120/80. La massima (sistolica, punti pieni) è la pressione nelle arterie quando il cuore batte. La minima (diastolica, punti vuoti) è la pressione tra un battito e l’altro.",
+  "Le linee tratteggiate segnano 90 e 130 mmHg per la massima e 80 mmHg per la minima. Può nascondere la minima in Opzioni del grafico.",
+  "Massima (mmHg)",
+  "Minima (mmHg)",
+  "Pressione arteriosa {0}/{1}",
+  "Pressione arteriosa nel tempo, {0} risultati"
 ]
