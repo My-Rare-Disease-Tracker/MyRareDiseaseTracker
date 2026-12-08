@@ -6,6 +6,7 @@ import Security
 import WatchConnectivity
 import AuthenticationServices
 import UserNotifications
+import QuickLook
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -37,6 +38,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NativeHttpPlugin())
         bridge?.registerPluginInstance(PortalKeyPlugin())
         bridge?.registerPluginInstance(NudgePlugin())
+        bridge?.registerPluginInstance(FileExportPlugin())
         WatchLink.shared.start()
     }
 }
@@ -712,5 +714,78 @@ public class NudgePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             call.resolve()
         }
+    }
+}
+
+
+// Saving an exported file (the charts PDF), used by src/App.jsx through src/native.js.
+// The file is saved in the app's Documents folder, which the Files app shows as On My iPhone > My RDT
+// (UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace in Info.plist). Then it opens right away in Apple's
+// preview, which has a Share button for sending, printing or saving it somewhere else. Nothing leaves the phone
+// unless the patient shares it.
+@objc(FileExportPlugin)
+public class FileExportPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSource {
+    public let identifier = "FileExportPlugin"
+    public let jsName = "FileExport"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+    ]
+    private var previewURL: URL?
+
+    private func documents() -> URL {
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    // Only a plain file name (no folders), so a file can only ever land in the app's own Documents folder.
+    private func safeName(_ raw: String?) -> String? {
+        guard let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name.count <= 120,
+              !name.contains("/"), !name.contains("\\"), !name.hasPrefix(".") else { return nil }
+        return name
+    }
+
+    // { name, data (base64), open (true to show it right away) } -> { name, folder }
+    @objc func save(_ call: CAPPluginCall) {
+        guard let name = safeName(call.getString("name")),
+              let b64 = call.getString("data"), let bytes = Data(base64Encoded: b64) else {
+            call.reject("Bad file", "failed"); return
+        }
+        let url = documents().appendingPathComponent(name)
+        do {
+            try bytes.write(to: url, options: [.atomic, .completeFileProtection])
+        } catch {
+            call.reject("The file couldn't be saved", "failed"); return
+        }
+        if call.getBool("open") ?? true { present(url) }
+        call.resolve(["name": name, "folder": "On My iPhone"])
+    }
+
+    // { name } -> opens a file saved earlier, if it is still there.
+    @objc func open(_ call: CAPPluginCall) {
+        guard let name = safeName(call.getString("name")) else { call.reject("Bad file", "failed"); return }
+        let url = documents().appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: url.path) else { call.reject("Not found", "missing"); return }
+        present(url)
+        call.resolve()
+    }
+
+    private func present(_ url: URL) {
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else { return }
+            self.previewURL = url
+            let preview = QLPreviewController()
+            preview.dataSource = self
+            var top: UIViewController = vc
+            while let shown = top.presentedViewController { top = shown }
+            top.present(preview, animated: true)
+        }
+    }
+
+    public func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
+        return previewURL == nil ? 0 : 1
+    }
+
+    public func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+        return (previewURL ?? documents()) as NSURL
     }
 }

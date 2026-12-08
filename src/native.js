@@ -19,6 +19,13 @@ const prefs = (method, options = {}) => {
   return c.nativePromise("Preferences", method, options);
 };
 
+// Every save on iPhone also records when it was made (a "stamp", in milliseconds), both in the page's storage and in
+// the permanent copy. iOS writes the page's storage to disk a moment after a save, so if the app is closed (or iOS
+// stops it) right after a change, the page can come back holding the older value while the permanent copy has the
+// newer one. The stamps say which copy is newer, so the newer one is always kept.
+const STAMP = "__rdt_t__:";
+const isStamp = (key) => String(key).startsWith(STAMP);
+
 function mirrorLocalStorage() {
   let ls;
   try { ls = window.localStorage; } catch (e) { return; }
@@ -27,11 +34,19 @@ function mirrorLocalStorage() {
   const set = proto.setItem, remove = proto.removeItem, clear = proto.clear;
   proto.setItem = function (key, value) {
     set.call(this, key, value);
-    if (this === ls) prefs("set", { key: String(key), value: String(value) }).catch(() => {});
+    if (this === ls && !isStamp(key)) {
+      const t = String(Date.now());
+      try { set.call(ls, STAMP + key, t); } catch (e) { /* storage full: the value itself was still saved */ }
+      // The value first, then its stamp, so a stamp never points to a value the permanent copy doesn't have.
+      prefs("set", { key: String(key), value: String(value) }).then(() => prefs("set", { key: STAMP + key, value: t })).catch(() => {});
+    }
   };
   proto.removeItem = function (key) {
     remove.call(this, key);
-    if (this === ls) prefs("remove", { key: String(key) }).catch(() => {});
+    if (this === ls && !isStamp(key)) {
+      remove.call(ls, STAMP + key);
+      prefs("remove", { key: String(key) }).then(() => prefs("remove", { key: STAMP + key })).catch(() => {});
+    }
   };
   proto.clear = function () {
     clear.call(this);
@@ -41,26 +56,45 @@ function mirrorLocalStorage() {
 
 // Brings the two copies together when the app opens:
 // - keys the permanent copy has but the page lost are put back (then the page reloads once, so it reads them);
-// - keys the page has but the permanent copy lacks (for example, saved by an earlier version) are copied over.
+// - keys where the permanent copy is newer than the page's (by their stamps) are put back the same way;
+// - keys the page has but the permanent copy lacks or holds an older value of (for example, saved by an earlier
+//   version) are copied over.
 async function reconcile() {
   let ls;
   try { ls = window.localStorage; } catch (e) { return; }
   if (!ls) return;
   const { keys = [] } = await prefs("keys");
+  const inPrefs = new Set(keys);
+  const stampOf = async (key) => {
+    if (!inPrefs.has(STAMP + key)) return 0;
+    const { value } = await prefs("get", { key: STAMP + key });
+    return Number(value) || 0;
+  };
+  const prefStamps = {};
   let restored = 0;
   for (const key of keys) {
-    if (ls.getItem(key) !== null) continue;
+    if (isStamp(key)) continue;
+    const pageValue = ls.getItem(key);
+    const pt = (prefStamps[key] = await stampOf(key));
+    const lt = Number(ls.getItem(STAMP + key)) || 0;
+    if (pageValue !== null && !(pt > lt)) continue;
     const { value } = await prefs("get", { key });
-    if (value !== null && value !== undefined) {
-      window.Storage.prototype.setItem.call(ls, key, value);
-      restored++;
-    }
+    if (value === null || value === undefined || value === pageValue) continue;
+    window.Storage.prototype.setItem.call(ls, key, value);
+    if (pt) { try { window.Storage.prototype.setItem.call(ls, STAMP + key, String(pt)); } catch (e) { /* full */ } }
+    restored++;
   }
-  // Then refresh the permanent copy from the page (in the background), so the two never drift apart.
+  // Then refresh the permanent copy from the page (in the background), so the two never drift apart. A key whose
+  // permanent copy is newer was just put back above, so the page's value is the same.
   (async () => {
     for (const key of Object.keys(ls)) {
+      if (isStamp(key)) continue;
       const value = ls.getItem(key);
-      if (value !== null) await prefs("set", { key, value }).catch(() => {});
+      if (value === null) continue;
+      const lt = Number(ls.getItem(STAMP + key)) || 0;
+      if ((prefStamps[key] || 0) > lt) continue;
+      await prefs("set", { key, value }).catch(() => {});
+      if (lt) await prefs("set", { key: STAMP + key, value: String(lt) }).catch(() => {});
     }
   })();
   const flag = "__rdt_restored__";
@@ -302,6 +336,39 @@ export async function saveBinaryInApp(bytes, filename, mime) {
       return true;
     }
   }
+  return false;
+}
+
+// Saves the charts PDF and opens it straight away, with a Share button.
+// - iPhone: FileExportPlugin (SceneDelegate.swift) saves it in Files (On My iPhone > My RDT) and opens Apple's preview.
+// - Android: Exporter.saveAndOpenBase64 (MainActivity) saves it in Downloads and opens the phone's PDF viewer.
+// Returns "opened", "saved" (saved but couldn't be opened), "failed", or "" when this app version can't do it
+// (the caller then falls back to saveBinaryInApp).
+const toBase64 = (bytes) => {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+export async function savePdfAndOpen(bytes, filename) {
+  if (ANDROID_APP && window.AndroidExport && typeof window.AndroidExport.saveAndOpenBase64 === "function") {
+    try { return String(window.AndroidExport.saveAndOpenBase64(toBase64(bytes), filename, "application/pdf") || "failed"); }
+    catch (e) { return "failed"; }
+  }
+  if (IOS_APP) {
+    // If this didn't work (for example, an older iPhone build without FileExport), the share sheet is used instead.
+    try { await prefsLike("FileExport", "save", { name: filename, data: toBase64(bytes), open: true }); return "opened"; }
+    catch (e) { return ""; }
+  }
+  return "";
+}
+// Opens a PDF saved by savePdfAndOpen again. Returns true if it opened.
+export async function openSavedPdf(filename) {
+  try {
+    if (ANDROID_APP && window.AndroidExport && typeof window.AndroidExport.openLast === "function") {
+      return window.AndroidExport.openLast() === "opened";
+    }
+    if (IOS_APP) { await prefsLike("FileExport", "open", { name: filename }); return true; }
+  } catch (e) { /* gone */ }
   return false;
 }
 
