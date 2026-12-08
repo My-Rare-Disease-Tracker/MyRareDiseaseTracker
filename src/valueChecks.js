@@ -50,6 +50,15 @@ export const USUAL = {
   wbc: [0.3, 150],
   sodium: [100, 180],
   inr: [0.5, 15],
+  c3: [1, 500],
+  c4: [0.5, 200],
+  igg4: [0.1, 6000],
+  ldh: [20, 30000],
+  hapto: [0, 1000],
+  tkv: [50, 20000],
+  uCystine: [0, 6000],
+  uPh: [4, 9.5],
+  uOsm: [20, 1500],
 };
 
 // Tighter spans for adults (from age 18), where a child's value can't be right.

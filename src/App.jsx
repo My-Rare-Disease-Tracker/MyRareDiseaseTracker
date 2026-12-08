@@ -6702,6 +6702,8 @@ function testingHint(mode, ownerSex, rel, cond) {
 }
 
 // How the condition is inherited, for the "How it's inherited" explainer.
+// A condition's short name at the start of a sentence. A name like "aHUS" keeps its small first letter.
+const capFirst = (s) => (/^[a-z][A-Z]/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));
 function inheritanceText(mode, cond) {
   const c = cond.short;
   if (mode === "xl") return [
@@ -6713,7 +6715,7 @@ function inheritanceText(mode, cond) {
     "A carrier mother has a 1 in 2 chance of passing it to each child: sons who inherit it are affected, and daughters who inherit it are carriers. An affected man's daughters are all carriers, and his sons are not affected.",
   ];
   if (mode === "ar") return [
-    `${c.charAt(0).toUpperCase() + c.slice(1)} happens when a person inherits a variant from both parents. Parents with one variant are carriers.`
+    `${capFirst(c)} happens when a person inherits a variant from both parents. Parents with one variant are carriers.`
       + ` ${(cond.carrier && cond.carrier.info) || "Carriers usually have no symptoms."}`,
     "When both parents are carriers, each child has a 1 in 4 chance of having it, a 1 in 2 chance of being a carrier, and a 1 in 4 chance of neither.",
   ];
@@ -6721,7 +6723,7 @@ function inheritanceText(mode, cond) {
     `One copy of the variant is enough to cause ${c}. Each child of a person with it has a 1 in 2 chance of inheriting it.`,
     cond.newCases || "Sometimes it starts new in a person, with neither parent affected.",
   ];
-  return [`${c.charAt(0).toUpperCase() + c.slice(1)} can be inherited in more than one way, depending on the type. Add the type in Profile to see notes for your family.`];
+  return [`${capFirst(c)} can be inherited in more than one way, depending on the type. Add the type in Profile to see notes for your family.`];
 }
 
 // Pedigree-style symbol: square for male, circle for female, diamond if not known.
@@ -7727,6 +7729,11 @@ function ConditionProfileFields({ def, value, onChange }) {
       <input type="number" inputMode="numeric" min={0} max={120} className={inputCls} style={inputStyle} value={v[f.id] || ""}
         onChange={(e) => set(f.id, e.target.value === "" ? "" : String(Math.max(0, Math.min(120, Math.round(Number(e.target.value) || 0)))))} />
     </Field>
+  ) : f.kind === "text" ? (
+    <Field key={f.id} label={f.label}>
+      <input type="text" className={inputCls} style={inputStyle} maxLength={40} autoComplete="off" data-no-translate value={v[f.id] || ""}
+        onChange={(e) => set(f.id, e.target.value.slice(0, 40))} />
+    </Field>
   ) : f.kind === "yesno" ? (
     <div key={f.id}>
       <Field label={f.label}>
@@ -7961,7 +7968,7 @@ function FamilyTree({ family, owner, ownerSex, cond, mode, onChange, onStartReco
     <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }} aria-labelledby="family-testing">
       <h3 id="family-testing" className="text-base font-bold mb-1">Family testing</h3>
       <p className="text-sm mb-2" style={{ color: C.muted }}>
-        {cond.short.charAt(0).toUpperCase() + cond.short.slice(1)} is passed down through families, and relatives can
+        {capFirst(cond.short)} is passed down through families, and relatives can
         have it, or carry it, without knowing. Keep track of who has been tested in {owner === "your" ? "your" : `${owner}`} family.
         First names or initials are enough.
       </p>
@@ -10248,7 +10255,7 @@ function FabryTracker() {
   }, [people, loaded, startOver]);
 
   const activePerson = people.list.find((p) => p.id === people.active) || people.list[0];
-  const condNameOf = (id) => { const c = condOf(records[id]); return c.short.charAt(0).toUpperCase() + c.short.slice(1); };
+  const condNameOf = (id) => { const c = condOf(records[id]); return capFirst(c.short); };
   const family = people.list.length > 1;
 
   // ----- Save the Trends page as a PDF -----
