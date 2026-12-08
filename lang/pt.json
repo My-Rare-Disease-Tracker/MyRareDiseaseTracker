@@ -4061,5 +4061,8 @@
   "Unidade de BUN",
   "Unidade de albumina",
   "Unidade de glicose",
-  "Unidade de bilirrubina"
+  "Unidade de bilirrubina",
+  "“Se um paciente com estes resultados fosse ao médico, que perguntas deveria fazer?”",
+  "“Você poderia explicar a função renal desta pessoa em termos fáceis de entender?”",
+  "A IA não fica sabendo de quem são estes resultados. Pergunte com suas próprias palavras o que quiser entender, como o que uma mudança pode significar ou o que perguntar à sua equipe de saúde sobre isso."
 ]

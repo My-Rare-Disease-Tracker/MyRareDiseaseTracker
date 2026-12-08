@@ -12777,10 +12777,15 @@ function FabryTracker() {
                 AI (CSV), then copy and paste it into the AI assistant of your choice and ask it questions, such as:
               </p>
               <ul className="text-sm mb-2 pl-5" style={{ listStyle: "disc" }}>
-                <li>“What questions should I ask my doctor at my next visit?”</li>
+                <li>“If a patient with these results went to a doctor, what questions should they ask?”</li>
                 {/* Only for conditions whose charts include kidney function (not Gaucher, Pompe or MPS). */}
-                {cond.categories.some((c) => c.id === "kidney") && <li>“Can you explain my kidney function in plain and simple language?”</li>}
+                {cond.categories.some((c) => c.id === "kidney") && <li>“Could you explain this person's kidney function in easy-to-understand terms?”</li>}
               </ul>
+              {/* The spreadsheet for AI has no name, so the questions speak of "a patient" and "this person". */}
+              <p className="text-sm mb-2" data-ai-own-questions>
+                The AI isn't told whose results these are. Ask it in your own words about anything you want to understand,
+                such as what a change might mean or what to ask your care team about it.
+              </p>
               <p className="text-sm mb-2" data-ai-left-out>
                 The spreadsheet for AI is made to leave out information that identifies a person. It has no name, birth
                 date, gene variant or notes. Age is given in years, and each date is replaced by the number of days since
