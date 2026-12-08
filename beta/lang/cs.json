@@ -3797,5 +3797,7 @@
   "podle potřeby",
   "Grafy ukazují celkovou dávku za celý den. Například 100 mg užívaných 3krát denně se zobrazí jako 300 mg/den.",
   "např. {0} mg",
-  "Nová dávka (nechte prázdné, pokud dávka zůstává stejná)"
+  "Nová dávka (nechte prázdné, pokud dávka zůstává stejná)",
+  "Zobrazit jen data zahájení (změny dávky se nezobrazí)",
+  "Změny dávky a data vysazení jsou skryté."
 ]

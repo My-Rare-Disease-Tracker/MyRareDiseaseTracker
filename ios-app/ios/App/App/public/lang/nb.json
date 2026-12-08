@@ -3797,5 +3797,7 @@
   "ved behov",
   "Diagrammene viser den totale dosen for hele dagen. For eksempel vises 100 mg tatt 3 ganger daglig som 300 mg/dag.",
   "f.eks. {0} mg",
-  "Ny dose (la stå tomt for å beholde samme dose)"
+  "Ny dose (la stå tomt for å beholde samme dose)",
+  "Vis bare startdatoer (doseendringer vises ikke)",
+  "Doseendringer og stoppdatoer er skjult."
 ]

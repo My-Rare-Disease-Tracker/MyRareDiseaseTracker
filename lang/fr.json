@@ -3797,5 +3797,7 @@
   "si besoin",
   "Les graphiques montrent la dose totale de la journée. Par exemple, 100 mg pris 3 fois par jour s’affichent comme 300 mg/jour.",
   "p. ex. {0} mg",
-  "Nouvelle dose (laisser vide pour garder la même dose)"
+  "Nouvelle dose (laisser vide pour garder la même dose)",
+  "Afficher uniquement les dates de début (les changements de dose ne sont pas affichés)",
+  "Les changements de dose et les dates d’arrêt sont masqués."
 ]

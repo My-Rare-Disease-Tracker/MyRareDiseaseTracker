@@ -1861,11 +1861,12 @@ function medMarks(meds) {
     const out = [{ id: `${m.id}s`, date: m.start, text: withDose(m.startDose, m.startFreq), color: d.color, width: 1.5, dash: null, row: i }];
     // A pacemaker or ICD (on the heart rate chart) is one line on the day it was placed.
     if (raw.device) out[0].placed = true;
-    (m.doses || []).forEach((dc) => out.push({
+    // "Start dates only" (the chart's treatment filter) leaves out dose changes and the day a treatment was stopped.
+    if (!raw.startOnly) (m.doses || []).forEach((dc) => out.push({
       id: dc.id, date: dc.date, text: withDose(dc.dose, dc.freq), color: d.color, width: 1, dash: "1 3", row: i,
     }));
     // "No stop dates" (the chart's treatment filter) leaves out the day a treatment was stopped.
-    if (m.stop && !raw.noStops) out.push({ id: `${m.id}e`, date: m.stop, text: `${d.short} stop`, color: d.color, width: 1.5, dash: "3 3", row: i });
+    if (m.stop && !raw.noStops && !raw.startOnly) out.push({ id: `${m.id}e`, date: m.stop, text: `${d.short} stop`, color: d.color, width: 1.5, dash: "3 3", row: i });
     return out
       .filter((mk) => typeof mk.date === "string" && mk.date.length >= 7)
       .map((mk) => ({ ...mk, t: toT(mk.date), monthKey: mk.date.slice(0, 7) }));
@@ -1967,6 +1968,8 @@ const cleanChartMeds = (v) => {
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || !c || typeof c !== "object") return;
       const day = (x) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
       out[k] = { hide: (Array.isArray(c.hide) ? c.hide : []).filter((x) => typeof x === "string" && x.length <= 64).slice(0, 100), noStops: Boolean(c.noStops),
+        // startOnly (added in 3.30): only the day each treatment started is marked (no dose changes or stop dates).
+        ...(c.startOnly ? { startOnly: true } : {}),
         range: [...CHART_RANGES, ...COUNT_RANGES].some((r) => r.id && r.id === c.range) ? c.range : "", from: day(c.from), to: day(c.to),
         by: c.by === "week" || c.by === "year" ? c.by : "",
         // noDbp (added in 3.30): the Blood pressure graph doesn't draw the bottom number (diastolic).
@@ -2004,12 +2007,13 @@ function ReviewedBox({ checked, onChange }) {
 function applyChartMeds(meds, cfg) {
   if (!meds.length || !cfg) return meds;
   const hide = new Set(cfg.hide || []);
-  return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.noStops ? { ...m, noStops: true } : m));
+  return meds.filter((m) => !hide.has(m.id)).map((m) => (cfg.startOnly ? { ...m, startOnly: true } : cfg.noStops ? { ...m, noStops: true } : m));
 }
 // One line under a chart's links when its treatment filter is hiding something, so a hidden treatment isn't forgotten.
 function ChartOptionsNote({ chartId, meds, cfg, shown, by }) {
   const hidden = ((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)).length;
-  const noStops = Boolean(cfg && cfg.noStops) && meds.length > 0;
+  const startOnly = Boolean(cfg && cfg.startOnly) && meds.length > 0;
+  const noStops = (startOnly || Boolean(cfg && cfg.noStops)) && meds.length > 0;
   const counted = by === "week" || by === "year" ? by : "";
   const noDbp = chartId === "sbp" && Boolean(cfg && cfg.noDbp);
   if (!hidden && !noStops && !shown && !counted && !noDbp) return null;
@@ -2021,7 +2025,7 @@ function ChartOptionsNote({ chartId, meds, cfg, shown, by }) {
       {(shown || counted) && (hidden > 0 || noStops) ? " " : ""}
       {hidden > 0 && <span>{`Treatments shown on this graph: ${meds.length - hidden} of ${meds.length}.`}</span>}
       {hidden > 0 && noStops ? " " : ""}
-      {noStops && <span>Stop dates are hidden.</span>}
+      {noStops && <span>{startOnly ? "Dose changes and stop dates are hidden." : "Stop dates are hidden."}</span>}
       {noDbp && (shown || counted || hidden > 0 || noStops) ? " " : ""}
       {noDbp && <span>The bottom number (diastolic) is hidden.</span>}
     </p>
@@ -2031,7 +2035,8 @@ function ChartOptionsNote({ chartId, meds, cfg, shown, by }) {
 // canRange: "dates" for a line graph, "counts" for a graph of counts (which can also be added up by week, month or year).
 function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
   const hide = new Set(((cfg && cfg.hide) || []).filter((id) => meds.some((m) => m.id === id)));
-  const noStops = Boolean(cfg && cfg.noStops);
+  const startOnly = Boolean(cfg && cfg.startOnly);
+  const noStops = !startOnly && Boolean(cfg && cfg.noStops);
   const ranges = canRange === "counts" ? COUNT_RANGES : CHART_RANGES;
   const by = canRange === "counts" && cfg && (cfg.by === "week" || cfg.by === "year") ? cfg.by : "";
   // Counting by week is only for the last 12 months, so the dates can't be changed while it is chosen. The dates chosen
@@ -2042,8 +2047,8 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
   // The Blood pressure graph can leave out the bottom number (diastolic).
   const bp = chartId === "sbp";
   const noDbp = bp && Boolean(cfg && cfg.noDbp);
-  const set = (patch) => onChange({ hide: [...hide], noStops, range: kept, from, to, by, ...(noDbp ? { noDbp } : {}), ...patch });
-  const changed = hide.size > 0 || noStops || Boolean(range) || Boolean(by) || noDbp;
+  const set = (patch) => onChange({ hide: [...hide], noStops, startOnly, range: kept, from, to, by, ...(noDbp ? { noDbp } : {}), ...patch });
+  const changed = hide.size > 0 || noStops || startOnly || Boolean(range) || Boolean(by) || noDbp;
   const row = "flex items-center gap-3 py-1 text-sm cursor-pointer";
   const box = { width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" };
   const head = "text-sm font-bold mb-1";
@@ -2106,20 +2111,24 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
           })}
           <p className={head + " mt-2 pt-2"} style={part}>Treatment dates shown on this graph</p>
           <label className={row}>
-            <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops} onChange={() => set({ noStops: false })} />
+            <input type="radio" name={`marks-${chartId}`} style={box} checked={!noStops && !startOnly} onChange={() => set({ noStops: false, startOnly: false })} />
             <span>Show start, dose change and stop dates</span>
           </label>
           <label className={row}>
-            <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true })} />
+            <input type="radio" name={`marks-${chartId}`} style={box} checked={noStops} onChange={() => set({ noStops: true, startOnly: false })} />
             <span>Show start and dose change dates only</span>
           </label>
-          {(hide.size > 0 || noStops) && (
-            <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => set({ hide: [], noStops: false })}>Show all treatments</button>
+          <label className={row}>
+            <input type="radio" name={`marks-${chartId}`} style={box} checked={startOnly} data-graph-start-only onChange={() => set({ noStops: false, startOnly: true })} />
+            <span>Show start dates only (dose changes are not shown)</span>
+          </label>
+          {(hide.size > 0 || noStops || startOnly) && (
+            <button type="button" className="text-sm underline mt-1" style={{ color: C.accent, minHeight: 32 }} onClick={() => set({ hide: [], noStops: false, startOnly: false })}>Show all treatments</button>
           )}
         </div>
       )}
       <div className="mt-3 pt-3" style={part} data-graph-reset>
-        <Button kind="secondary" disabled={!changed} onClick={() => onChange({ hide: [], noStops: false, range: "", from: "", to: "", by: "" })}>Reset graph to default</Button>
+        <Button kind="secondary" disabled={!changed} onClick={() => onChange({ hide: [], noStops: false, startOnly: false, range: "", from: "", to: "", by: "" })}>Reset graph to default</Button>
       </div>
     </div>
   );

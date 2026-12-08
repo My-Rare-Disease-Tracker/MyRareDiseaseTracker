@@ -3797,5 +3797,7 @@
   "as needed",
   "Graphs show the total dose for the whole day. For example, 100 mg taken 3 times a day shows as 300 mg/day.",
   "e.g. {0} mg",
-  "New dose (leave blank to keep the same dose)"
+  "New dose (leave blank to keep the same dose)",
+  "Show start dates only (dose changes are not shown)",
+  "Dose changes and stop dates are hidden."
 ]
