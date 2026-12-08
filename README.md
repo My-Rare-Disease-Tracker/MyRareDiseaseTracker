@@ -49,6 +49,17 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## Treatment labels above the graph (December 2026, iPhone build 45, Android versionCode 334)
+
+- Treatment names on a graph used to be written over the results, and could run into each other. They now sit in a
+  band of their own above the graph (`layoutMarks` in `src/App.jsx`), each on its own row where needed, and each
+  treatment's vertical line runs up out of the graph to meet its label. Nothing is written over the results.
+- The card grows by one row (13 points) for each row of labels, up to 6 rows. In the wide view, which has a fixed
+  height, the graph gives up the room instead. Labels past the last row show only their line (as before); "Graph
+  options" can hide treatments.
+- A label sits to the right of its line, or to the left when there is no room to the right on any row.
+- Line graphs and bar graphs (events) both use it. No new wording.
+
 ## How often a medicine is taken, and the total dose for the day (December 2026, iPhone build 44, Android versionCode 333)
 
 - **"How often? (optional)"** is a new choice under every dose box on the Treatments tab: when a treatment is added,
