@@ -11,6 +11,7 @@ import { checkPassword } from "./passwords.js";
 import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
+import { FREQS as DOSE_FREQS, freqById, cleanFreq, dayDose } from "./dose.js";
 import { LAB_MAP } from "./labRules.js";
 import { findLabs } from "./labText.js";
 import { planImport, groupForSaving } from "./importPlan.js";
@@ -1023,8 +1024,8 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
     // A trial drug's name or study number is typed by the person, so the AI copy uses the plain name.
     const d = forAI && listed && listed.trial ? listed : medInfo(m);
     const taken = period && m.start <= period.to && (!m.stop || m.stop >= period.from);
-    if (keep(m.start, m.id) || taken) rows.push([m.start, "Treatment started", d.name, m.startDose || "", "", ""]);
-    (m.doses || []).filter((dc) => keep(dc.date, dc.id)).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, dc.dose, "", ""]));
+    if (keep(m.start, m.id) || taken) rows.push([m.start, "Treatment started", d.name, fullDose(m.startDose, m.startFreq), "", ""]);
+    (m.doses || []).filter((dc) => keep(dc.date, dc.id)).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, fullDose(dc.dose, dc.freq), "", ""]));
     if (m.stop && keep(m.stop)) rows.push([m.stop, "Treatment stopped", d.name, "", "", ""]);
   });
   // Where the symptom and event log begins, so no events before it isn't read as no symptoms.
@@ -1802,16 +1803,41 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
 
 // Treatment start, dose-change and stop markers for a chart.
 // Treatment start, dose-change and stop markers for a chart. Every marker carries its dose.
+// A dose as it is shown on the graphs: the total for the whole day ("300 mg/day") when the dose and how often it is
+// taken give one; otherwise the dose as typed, with how often after it (see src/dose.js).
+function graphDose(dose, freq) {
+  const r = dayDose(dose, freq);
+  if (r.perDay || !r.freq) return r.text;
+  return r.text ? `${r.text} ${tr(r.freq)}` : tr(r.freq);
+}
+// A dose in words, as entered: "100 mg, 3 times a day".
+const fullDose = (dose, freq) => {
+  const f = freqById(freq);
+  return [String(dose || "").trim(), f ? tr(f.label.toLowerCase()) : ""].filter(Boolean).join(", ");
+};
+// "How often?" under a dose box. The explanation shows where a starting dose is entered.
+const DAY_TOTAL_NOTE = "Graphs show the total dose for the whole day. For example, 100 mg taken 3 times a day shows as 300 mg/day.";
+function FreqSelect({ value, onChange, note }) {
+  return (
+    <Field label="How often? (optional)">
+      <select className={inputCls} style={inputStyle} value={cleanFreq(value)} data-freq-select onChange={(e) => onChange(e.target.value)}>
+        <option value="">Not chosen</option>
+        {DOSE_FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+      </select>
+      {note && <span className="block text-sm mt-1" data-day-total-note style={{ color: C.muted }}>{DAY_TOTAL_NOTE}</span>}
+    </Field>
+  );
+}
 function medMarks(meds) {
   return meds.flatMap((raw, i) => {
     const m = effectiveMed(raw);
     const d = medInfo(m);
-    const withDose = (dose) => nameWithDose(d.short, dose);
-    const out = [{ id: `${m.id}s`, date: m.start, text: withDose(m.startDose), color: d.color, width: 1.5, dash: null, row: i }];
+    const withDose = (dose, freq) => nameWithDose(d.short, graphDose(dose, freq));
+    const out = [{ id: `${m.id}s`, date: m.start, text: withDose(m.startDose, m.startFreq), color: d.color, width: 1.5, dash: null, row: i }];
     // A pacemaker or ICD (on the heart rate chart) is one line on the day it was placed.
     if (raw.device) out[0].placed = true;
     (m.doses || []).forEach((dc) => out.push({
-      id: dc.id, date: dc.date, text: withDose(dc.dose), color: d.color, width: 1, dash: "1 3", row: i,
+      id: dc.id, date: dc.date, text: withDose(dc.dose, dc.freq), color: d.color, width: 1, dash: "1 3", row: i,
     }));
     // "No stop dates" (the chart's treatment filter) leaves out the day a treatment was stopped.
     if (m.stop && !raw.noStops) out.push({ id: `${m.id}e`, date: m.stop, text: `${d.short} stop`, color: d.color, width: 1.5, dash: "3 3", row: i });
@@ -2075,9 +2101,15 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
 }
 
 // The dose a medicine was at on a given day: the latest dose change on or before it, else the starting dose.
-function doseOn(m, t) {
+// doseAt gives the dose as typed and how often; doseOn gives it the way the graphs show it (the total for the day).
+function doseAt(m, t) {
   const changes = (m.doses || []).filter((dc) => toT(dc.date) <= t).sort((a, b) => toT(a.date) - toT(b.date));
-  return changes.length ? changes[changes.length - 1].dose : (m.startDose || "");
+  const last = changes[changes.length - 1];
+  return last ? { dose: last.dose || "", freq: last.freq || "" } : { dose: m.startDose || "", freq: m.startFreq || "" };
+}
+function doseOn(m, t) {
+  const now = doseAt(m, t);
+  return graphDose(now.dose, now.freq);
 }
 
 // Medicines being taken on a given day, each with its dose that day.
@@ -6296,7 +6328,7 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
                   if (v !== "off" || id !== "trials") onNotify({ [id]: v });
                 }}>
                 <option value="off">Silenced</option>
-                {FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                {DOSE_FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
               </select>
             </Field>
           ))}
@@ -6756,10 +6788,12 @@ function sanitizeRecord(p) {
     start: m.start,
     stop: isDate(m.stop) ? m.stop : "",
     startDose: str(m.startDose),
+    // How often it is taken (added in 3.30; see src/dose.js). Left out when not chosen.
+    ...(cleanFreq(m.startFreq) ? { startFreq: m.startFreq } : {}),
     customName: str(m.customName),
     charts: Array.isArray(m.charts) ? m.charts.filter((c) => CHART_OPTIONS.some((o) => o.id === c)) : [],
     doses: (Array.isArray(m.doses) ? m.doses : []).slice(0, 500).filter((d) => d && isDate(d.date))
-      .map((d) => ({ id: idStr(d.id) || uid(), date: d.date, dose: str(d.dose) })),
+      .map((d) => ({ id: idStr(d.id) || uid(), date: d.date, dose: str(d.dose), ...(cleanFreq(d.freq) ? { freq: d.freq } : {}) })),
   }));
   const events = (Array.isArray(p.events) ? p.events : []).slice(0, 50000)
     .filter((e) => e && isDate(e.date) && GI.some((g) => g.id === e.type))
@@ -10214,7 +10248,7 @@ function FabryTracker() {
       ].filter(Boolean);
       const now = Date.now();
       const treatments = sortedMeds.map(effectiveMed).filter((m) => !m.stop || toT(m.stop) >= now)
-        .map((m) => [tr(medInfo(m).name), doseOn(m, now), m.start ? `${tr("Started")} ${dateFmt(toT(m.start))}` : ""].filter(Boolean).join(" · "));
+        .map((m) => [tr(medInfo(m).name), fullDose(doseAt(m, now).dose, doseAt(m, now).freq), m.start ? `${tr("Started")} ${dateFmt(toT(m.start))}` : ""].filter(Boolean).join(" · "));
       const bytes = await makeTrendsPdf(trendsRef.current, {
         paper: region === "us" ? "letter" : "a4",
         logo: await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = LOGO_EMBLEM; }),
@@ -10561,6 +10595,7 @@ function FabryTracker() {
     const r = resolveMedForm(medForm);
     const rec = { id: uid(), med: r.med, start: medForm.start, stop: medForm.stop, startDose: r.startDose, doses: [] };
     if (r.customName) rec.customName = r.customName;
+    if (cleanFreq(medForm.startFreq)) rec.startFreq = medForm.startFreq;
     if (r.med === "custom") rec.charts = medForm.charts;
     // Starting an infusion therapy after answering "not on infusions" puts the infusion reaction log back.
     const startsInfusions = Boolean((MEDS.find((m) => m.id === r.med) || {}).infusion);
@@ -10571,11 +10606,18 @@ function FabryTracker() {
 
   const addDose = (medId) => {
     const f = doseForms[medId] || {};
-    if (!f.date || !f.dose) return;
+    const med = data.meds.find((m) => m.id === medId);
+    if (!f.date || !med) return;
+    // The dose it was at just before this change. "How often" stays the same unless another is chosen, and a change
+    // in how often alone keeps the dose that was typed before.
+    const was = doseAt(med, toT(f.date));
+    const freq = cleanFreq(f.freq ?? was.freq);
+    const dose = (f.dose || "").trim() || (freq !== was.freq ? was.dose : "");
+    if (!dose && !freq) return;
     setData((d) => ({
       ...d,
       meds: d.meds.map((m) => m.id === medId
-        ? { ...m, doses: [...(m.doses || []), { id: uid(), date: f.date, dose: f.dose.trim() }] }
+        ? { ...m, doses: [...(m.doses || []), { id: uid(), date: f.date, dose, ...(freq ? { freq } : {}) }] }
         : m),
     }));
     setDoseForms((s) => ({ ...s, [medId]: { date: today(), dose: "" } }));
@@ -11818,6 +11860,7 @@ function FabryTracker() {
               lines mark when a treatment stopped. Dashed horizontal lines mark commonly used thresholds. Review
               your results with your care team.
             </p>
+            <p className="text-xs mt-2" data-day-total-note style={{ color: C.muted }}>{DAY_TOTAL_NOTE}</p>
           </div>
         )}
 
@@ -12064,6 +12107,7 @@ function FabryTracker() {
                     acei: "e.g. Lisinopril 5 mg daily", arb: "e.g. Losartan 25 mg daily" }[medForm.med] || "e.g. 10 mg daily"}
                   value={medForm.startDose} onChange={(e) => setMedForm({ ...medForm, startDose: e.target.value })} />
               </Field>
+              <FreqSelect value={medForm.startFreq} onChange={(v) => setMedForm({ ...medForm, startFreq: v })} note />
               <Field label="Stop date (leave blank if still taking)">
                 <input type="date" className={inputCls} style={inputStyle} value={medForm.stop}
                   onChange={(e) => setMedForm({ ...medForm, stop: e.target.value })} />
@@ -12091,6 +12135,7 @@ function FabryTracker() {
                       <div className="font-bold">{d.drug ? <><span>{d.className}</span>{": "}<span data-no-translate>{d.drug}</span></> : d.name}</div>
                       <div className="text-sm" style={{ color: C.muted }}>
                         Started {fmtDate(toT(m.start))}{m.startDose ? ` at ${m.startDose}` : ""}
+                        {freqById(m.startFreq) && <>{", "}<span data-med-freq>{freqById(m.startFreq).label.toLowerCase()}</span></>}
                         {m.stop ? `, stopped ${fmtDate(toT(m.stop))}` : ", ongoing"}
                       </div>
                       <div className="text-xs mt-1" style={{ color: C.muted }}>
@@ -12099,7 +12144,7 @@ function FabryTracker() {
                     </div>
                     <div className="flex flex-col items-end gap-1 ml-3">
                       <button className="text-sm underline" style={{ color: C.accent }}
-                        onClick={() => setEditMed({ id: m.id, start: m.start, stop: m.stop || "", startDose: m.startDose || "", customName: m.customName || "" })}>
+                        onClick={() => setEditMed({ id: m.id, start: m.start, stop: m.stop || "", startDose: m.startDose || "", startFreq: m.startFreq || "", customName: m.customName || "" })}>
                         Edit
                       </button>
                       <button className="text-sm underline" style={{ color: C.muted }}
@@ -12130,6 +12175,7 @@ function FabryTracker() {
                           <input className={inputCls} style={inputStyle} value={editMed.startDose}
                             onChange={(e) => setEditMed({ ...editMed, startDose: e.target.value })} />
                         </Field>
+                        <FreqSelect value={editMed.startFreq} onChange={(v) => setEditMed({ ...editMed, startFreq: v })} />
                         <Field label="Stop date (leave blank if still taking)">
                           <input type="date" className={inputCls} style={inputStyle} value={editMed.stop}
                             onChange={(e) => setEditMed({ ...editMed, stop: e.target.value })} />
@@ -12138,7 +12184,7 @@ function FabryTracker() {
                         <div className="flex flex-wrap gap-2">
                           <Button disabled={!editMed.start || badStop || (m.med === "custom" && !editMed.customName.trim())}
                             onClick={() => {
-                              correctMed(m.id, { start: editMed.start, stop: editMed.stop, startDose: editMed.startDose.trim(),
+                              correctMed(m.id, { start: editMed.start, stop: editMed.stop, startDose: editMed.startDose.trim(), startFreq: cleanFreq(editMed.startFreq),
                                 ...(named ? { customName: editMed.customName.trim() } : {}) });
                               setEditMed(null);
                             }}>
@@ -12164,9 +12210,10 @@ function FabryTracker() {
                               <input className={inputCls} style={inputStyle} value={editDose.dose}
                                 onChange={(e) => setEditDose({ ...editDose, dose: e.target.value })} />
                             </Field>
+                            <FreqSelect value={editDose.freq} onChange={(v) => setEditDose({ ...editDose, freq: v })} />
                             <div className="flex flex-wrap gap-2">
-                              <Button disabled={!editDose.date || !editDose.dose.trim()}
-                                onClick={() => { correctDose(m.id, dc.id, { date: editDose.date, dose: editDose.dose.trim() }); setEditDose(null); }}>
+                              <Button disabled={!editDose.date || (!editDose.dose.trim() && !cleanFreq(editDose.freq))}
+                                onClick={() => { correctDose(m.id, dc.id, { date: editDose.date, dose: editDose.dose.trim(), freq: cleanFreq(editDose.freq) }); setEditDose(null); }}>
                                 Save correction
                               </Button>
                               <Button kind="secondary" onClick={() => setEditDose(null)}>Cancel</Button>
@@ -12178,15 +12225,16 @@ function FabryTracker() {
                           <span>
                             <span style={{ color: C.muted }}>{fmtDate(toT(dc.date))}: </span>
                             changed to {dc.dose}
+                            {freqById(dc.freq) && <>{dc.dose ? ", " : " "}<span data-med-freq>{freqById(dc.freq).label.toLowerCase()}</span></>}
                           </span>
                           <span className="whitespace-nowrap">
                             <button className="underline ml-3" style={{ color: C.accent }}
                               aria-label={`Edit dose change on ${fmtDate(toT(dc.date))}`}
-                              onClick={() => setEditDose({ id: dc.id, date: dc.date, dose: dc.dose })}>Edit</button>
+                              onClick={() => setEditDose({ id: dc.id, date: dc.date, dose: dc.dose, freq: dc.freq || "" })}>Edit</button>
                             <button className="underline ml-3" style={{ color: C.muted }}
                               aria-label={`Delete dose change on ${fmtDate(toT(dc.date))}`}
                               onClick={() => confirmDelete("Are you sure you would like to delete this dose change?",
-                                `${d.short}: changed to ${dc.dose} on ${fmtDate(toT(dc.date))}`, () => deleteDose(m.id, dc))}>Delete</button>
+                                `${d.short}: changed to ${fullDose(dc.dose, dc.freq)} on ${fmtDate(toT(dc.date))}`, () => deleteDose(m.id, dc))}>Delete</button>
                           </span>
                         </li>
                       )))}
@@ -12217,14 +12265,24 @@ function FabryTracker() {
                             <input type="date" className={inputCls} style={inputStyle} value={f.date}
                               onChange={(e) => setF({ date: e.target.value })} />
                           </Field>
-                          <Field label="New dose">
-                            <input className={inputCls} style={inputStyle} placeholder="e.g. 10 mg daily" value={f.dose}
+                          <Field label="New dose (leave blank to keep the same dose)">
+                            <input className={inputCls} style={inputStyle} placeholder="e.g. 10 mg" value={f.dose}
                               onChange={(e) => setF({ dose: e.target.value })} />
                           </Field>
-                          <div className="flex gap-2">
-                            <Button onClick={() => addDose(m.id)} disabled={!f.date || !f.dose}>Save dose change</Button>
-                            <Button kind="secondary" onClick={() => setOpenDose("")}>Cancel</Button>
-                          </div>
+                          {(() => {
+                            // "How often" starts at what it is now. Changing only that is a dose change too (the total for the day changes).
+                            const was = doseAt(m, f.date ? toT(f.date) : Date.now());
+                            const freq = cleanFreq(f.freq ?? was.freq);
+                            return (
+                              <>
+                                <FreqSelect value={freq} onChange={(v) => setF({ freq: v })} note />
+                                <div className="flex gap-2">
+                                  <Button onClick={() => addDose(m.id)} disabled={!f.date || (!(f.dose || "").trim() && freq === was.freq)}>Save dose change</Button>
+                                  <Button kind="secondary" onClick={() => setOpenDose("")}>Cancel</Button>
+                                </div>
+                              </>
+                            );
+                          })()}
                         </>
                       ) : (
                         <>
