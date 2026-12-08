@@ -49,6 +49,25 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## How often a medicine is taken, and the total dose for the day (December 2026, iPhone build 44, Android versionCode 333)
+
+- **"How often? (optional)"** is a new choice under every dose box on the Treatments tab: when a treatment is added,
+  when its dose is changed, and when either is corrected. The choices (`FREQS` in `src/dose.js`) run from once a day
+  to 6 times a day, plus every other day, once a week, every 2 weeks, once a month and as needed.
+- It is saved next to the dose text: `startFreq` on the treatment and `freq` on each dose change (new optional
+  fields; nothing saved before is changed).
+- **A change in how often is a dose change.** In "Log a dose change", "How often" starts at what it is now; choosing
+  another and leaving the dose box empty saves a dose change with the same dose.
+- **Graphs show the total for the whole day** (`dayDose` in `src/dose.js`): 100 mg twice a day shows as
+  "200 mg/day", and after a change to 3 times a day, "300 mg/day". This is used for the treatment marks, the box shown
+  when a point is tapped, the treatment list above the charts and the spoken summaries. A note under the charts and
+  under "How often?" explains it.
+- Doses typed before this ("10 mg daily", "3.125 mg twice daily", "500 mg every 6 hours") are read the same way, so
+  they show as "10 mg/day", "6.25 mg/day" and "2000 mg/day". When there is no clear daily total (weekly or as-needed
+  medicines, infusions, more than one amount, or no unit like mg), the dose is shown as typed.
+- The Treatments list and the spreadsheet export keep the dose as entered, with how often after it.
+- Tests: `node test/dose.test.mjs`. 26 new strings in all 15 languages. Rebuilt beta, iPhone and Android files.
+
 ## Blood pressure medicine classes under Treatments (December 2026, iPhone build 43, Android versionCode 332)
 
 - **Every condition** now offers a "Blood pressure medicines" group under Treatments (`BP_MEDS` in
