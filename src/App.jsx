@@ -1301,45 +1301,60 @@ function timeTicks(t0, t1, maxTicks) {
 
 const labelWidth = (text) => String(text).length * 5.9 + 4;
 
-// Gives each treatment label its own row so labels never overlap. Labels that would run
-// off the right edge sit to the left of their line. If there is no room at all, only the line shows.
-function layoutMarks(marks, left, right, plotH) {
-  const maxRows = Math.max(1, Math.floor((plotH - 4) / 12));
-  const rows = [];
-  return [...marks].sort((a, b) => a.x - b.x).map((m) => {
+// Treatment labels sit in their own band above the graph, so they never cover the results or each other. Each label
+// is on a row of its own choosing, next to the top of its treatment's line, which runs up out of the graph to meet it.
+// Labels are placed from the right-hand side of the graph to the left, each on the lowest row with room, so a label
+// further left steps up a row and its line doesn't run through the labels below it. A label that would run off the
+// right edge (or has no room to the right on any row) sits to the left of its line. If there are more labels than rows, the ones left over show only the line.
+// Returns { marks: [{ ...mark, text, lx (where the label starts), row (0 is the row nearest the graph, -1 for none) }],
+// band: the height the labels need above the graph }.
+const MARK_ROW = 13;
+function layoutMarks(marks, left, right, maxRows) {
+  const rows = []; // for each row, the stretches taken: [start, end]
+  const lines = []; // for each row, where a line from a label higher up passes through
+  const avail = right - left;
+  const free = (r, a, b) => (rows[r] || []).every(([s0, e0]) => b < s0 - 4 || a > e0 + 4) && (lines[r] || []).every((lx) => lx < a - 3 || lx > b + 3);
+  const laid = [...marks].sort((a, b) => b.x - a.x).map((m) => {
     let text = m.text;
     let w = labelWidth(text);
-    const avail = right - left;
-    if (w > avail) {
-      text = `${text.slice(0, Math.max(1, Math.floor((avail - 10) / 5.9)))}…`;
+    if (w > avail - 6) {
+      text = `${text.slice(0, Math.max(1, Math.floor((avail - 16) / 5.9)))}…`;
       w = labelWidth(text);
     }
-    // Beside the line if possible (right side first), otherwise as close as fits inside the chart.
-    let start = m.x + 4;
-    if (start + w > right) start = m.x - 4 - w;
-    if (start < left) start = Math.max(left, Math.min(m.x + 4, right - w));
-    const end = start + w;
-    let row = rows.findIndex((r) => r.every(([s0, e0]) => end < s0 - 3 || start > e0 + 3));
-    if (row === -1 && rows.length < maxRows) { row = rows.length; rows.push([]); }
-    if (row !== -1) rows[row].push([start, end]);
-    return { ...m, text, lx: start + 2, row };
+    // To the right of its line if it fits, otherwise to the left, otherwise as close as fits inside the graph.
+    const spots = [m.x + 3, m.x - 3 - w].filter((a) => a >= left - 1 && a + w <= right + 1);
+    if (!spots.length) spots.push(Math.max(left, Math.min(m.x + 3, right - w)));
+    // The first spot is tried on every row before the next one, so a label only sits to the left of its line when
+    // it can't sit to the right of it on any row.
+    for (const start of spots) {
+      for (let r = 0; r < maxRows; r++) {
+        if (!free(r, start, start + w)) continue;
+        (rows[r] = rows[r] || []).push([start, start + w]);
+        for (let below = 0; below < r; below++) (lines[below] = lines[below] || []).push(m.x);
+        return { ...m, text, lx: start + 2, row: r };
+      }
+    }
+    return { ...m, text, lx: m.x, row: -1 };
   });
+  return { marks: laid, band: rows.length * MARK_ROW };
 }
 
-// A vertical treatment marker with its label.
-function MarkLine({ top, bottom, mark }) {
+// A vertical treatment marker and its label. The line runs from the bottom of the graph up to its label. All the lines
+// are drawn first and the labels after them (part), so no line is drawn over a label.
+function MarkLine({ top, bottom, mark, part }) {
   const { x } = mark;
+  const base = top - 5 - mark.row * MARK_ROW; // the line the label's letters sit on
+  if (part === "label") {
+    return mark.row >= 0 ? (
+      <text x={mark.lx} y={base} textAnchor="start" data-mark-label
+        style={{ fill: mark.color, stroke: C.surface }} fontSize={10} fontWeight={700} strokeWidth={3} paintOrder="stroke">
+        {mark.text}
+      </text>
+    ) : null;
+  }
   return (
-    <g>
-      <line x1={x} x2={x} y1={top} y2={bottom} style={{ stroke: mark.color }} strokeWidth={mark.width}
-        strokeDasharray={mark.dash || undefined} />
-      {mark.row >= 0 && (
-        <text x={mark.lx} y={top + 11 + mark.row * 12} textAnchor="start"
-          style={{ fill: mark.color, stroke: C.surface }} fontSize={10} fontWeight={700} strokeWidth={3} paintOrder="stroke">
-          {mark.text}
-        </text>
-      )}
-    </g>
+    <line x1={x} x2={x} y1={mark.row >= 0 ? base - 9 : top} y2={bottom} style={{ stroke: mark.color }} strokeWidth={mark.width}
+      strokeDasharray={mark.dash || undefined} />
   );
 }
 
@@ -1553,15 +1568,20 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
   // One reference line or several (like the top and bottom of a normal range).
   const refs = (Array.isArray(refY) ? refY : refY ? [refY] : []).filter((r) => r && isFinite(r.value));
   const big = useContext(ChartBig);
-  const height = big ? big.height : ownHeight;
   const [wrapRef, width] = useWidth();
   const [hoverT, setHoverT] = useState(null);
   const W = Math.max(width, 120);
   const pad = { top: 10, right: 14, bottom: 24, left: 42 };
   const plotW = W - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
   const [t0, t1] = domain;
   const x = (t) => pad.left + ((t - t0) / (t1 - t0 || 1)) * plotW;
+  // Treatment labels get a band of their own above the graph. The card grows to fit them; the wide view has a fixed
+  // height, so there the graph itself gives up the room (but keeps at least 90 points).
+  const laid = layoutMarks(marks.filter((m) => isFinite(m.t) && m.t >= t0 && m.t <= t1).map((m) => ({ ...m, x: x(m.t) })),
+    pad.left, W - pad.right, big ? Math.max(2, Math.floor((big.height - 124) / MARK_ROW)) : 6);
+  pad.top += laid.band;
+  const height = big ? big.height : ownHeight + laid.band;
+  const plotH = height - pad.top - pad.bottom;
 
   // With nothing inside the dates shown, the up-and-down scale comes from all the results, so the empty graph still has one.
   const values = (noneShown ? allSeries : series).flatMap((s) => s.points.map((p) => p.v)).filter((v) => isFinite(v));
@@ -1629,8 +1649,8 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
                 textAnchor="end" fontSize={10} style={{ fill: C.muted, stroke: C.surface }} strokeWidth={3} paintOrder="stroke">{r.label}</text>
             </g>
           ))}
-          {layoutMarks(marks.filter((m) => isFinite(m.t) && m.t >= t0 && m.t <= t1).map((m) => ({ ...m, x: x(m.t) })),
-            pad.left, W - pad.right, plotH).map((m) => <MarkLine key={m.id} top={pad.top} bottom={pad.top + plotH} mark={m} />)}
+          {laid.marks.map((m) => <MarkLine key={m.id} top={pad.top} bottom={pad.top + plotH} mark={m} />)}
+          {laid.marks.map((m) => <MarkLine key={`${m.id}l`} part="label" top={pad.top} bottom={pad.top + plotH} mark={m} />)}
           {series.map((s) => {
             const pts = s.points.filter((p) => isFinite(p.v)).sort((a, b) => a.t - b.t);
             if (!pts.length) return null;
@@ -1688,14 +1708,19 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
 function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label, title, view }) {
   const marks = medMarks(meds);
   const big = useContext(ChartBig);
-  const height = big ? big.height : ownHeight;
   const [wrapRef, width] = useWidth();
   const [hoverI, setHoverI] = useState(null);
   const W = Math.max(width, 120);
   const pad = { top: 10, right: 12, bottom: 24, left: 30 };
   const plotW = W - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
   const band = plotW / rows.length;
+  // Treatment labels get a band of their own above the bars (see layoutMarks).
+  const markRow = (t) => rows.findIndex((r) => t >= r.t0 && t < r.t1);
+  const laid = layoutMarks(marks.filter((m) => isFinite(m.t) && markRow(m.t) >= 0).map((m) => ({ ...m, x: pad.left + band * (markRow(m.t) + 0.5) })),
+    pad.left, W - pad.right, big ? Math.max(2, Math.floor((big.height - 124) / MARK_ROW)) : 6);
+  pad.top += laid.band;
+  const height = big ? big.height : ownHeight + laid.band;
+  const plotH = height - pad.top - pad.bottom;
   const totals = rows.map((r) => series.reduce((a, s) => a + (r[s.key] || 0), 0));
   const maxTotal = Math.max(2, ...totals);
   const step = Math.max(1, Math.ceil(maxTotal / 4));
@@ -1779,8 +1804,8 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
               </g>
             );
           })}
-          {layoutMarks(marks.filter((m) => isFinite(m.t) && rowOf(m.t) >= 0).map((m) => ({ ...m, x: cx(rowOf(m.t)) })),
-            pad.left, W - pad.right, plotH).map((m) => <MarkLine key={m.id} top={pad.top} bottom={pad.top + plotH} mark={m} />)}
+          {laid.marks.map((m) => <MarkLine key={m.id} top={pad.top} bottom={pad.top + plotH} mark={m} />)}
+          {laid.marks.map((m) => <MarkLine key={`${m.id}l`} part="label" top={pad.top} bottom={pad.top + plotH} mark={m} />)}
           <rect x={pad.left} y={pad.top} width={plotW} height={plotH} fill="transparent"
             onPointerDown={pick} onPointerMove={pick}
             onPointerLeave={(e) => { if (e.pointerType === "mouse") setHoverI(null); }} />
