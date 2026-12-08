@@ -729,11 +729,15 @@ const cleanProfileExtra = (v) => {
   return out;
 };
 // The same facts as [label, value] rows, for the exports. Only the ones that were filled in.
-const profileExtraRows = (cond, profile) => {
+// dayOf (the spreadsheet for AI only): real dates become day numbers like the Day column, and typed text (such as a
+// gene variant) is left out, so nothing in these rows identifies the person.
+const profileExtraRows = (cond, profile, dayOf = null) => {
   const v = (profile && profile.extra) || {};
   const rows = [];
   const add = (f) => {
     if (f.kind === "scores") f.parts.forEach((p) => { if (hasVal(v[p.id])) rows.push([`${f.label}: ${p.label}`, v[p.id]]); });
+    else if (dayOf && f.kind === "text") { /* left out */ }
+    else if (dayOf && f.kind === "date") { if (hasVal(v[f.id]) && /^\d{4}-\d{2}-\d{2}$/.test(v[f.id])) rows.push([f.label, `day ${dayOf(v[f.id])}`]); }
     else if (hasVal(v[f.id])) rows.push([f.label, f.kind === "yesno" ? (v[f.id] === "yes" ? "Yes" : "No") : v[f.id]]);
     if (f.then && v[f.id] === "yes") add(f.then);
   };
@@ -1086,7 +1090,7 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
       ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
       ["", "Profile", "Condition", cond.name, "", ""],
       ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
-    ...profileExtraRows(cond, data.profile).map(([label, value]) => ["", "Profile", label, value, "", ""]),
+    ...profileExtraRows(cond, data.profile, day).map(([label, value]) => ["", "Profile", label, value, "", ""]),
       ["", "Profile", "Sex", data.profile.sex || "", "", ""],
       ["", "Profile", "Export day", exportDay, "day", "The day this file was made, counted like the Day column"],
       ["", "Profile", "Age on day 0", age(first), "years", ""],
