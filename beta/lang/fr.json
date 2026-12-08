@@ -3744,5 +3744,16 @@
   "Ouvrir le PDF",
   "Le PDF n'a pas pu être ouvert. Cherchez-le dans l'app Fichiers.",
   "PDF enregistré dans Fichiers",
-  "PDF enregistré dans Téléchargements"
+  "PDF enregistré dans Téléchargements",
+  "Afficher le chiffre du bas (diastolique)",
+  "Le chiffre du bas (diastolique) est masqué.",
+  "Chiffre du haut (systolique)",
+  "Chiffre du bas (diastolique)",
+  "Saisissez le chiffre du haut, celui du bas ou les deux.",
+  "La tension artérielle s’écrit avec deux chiffres, par exemple 120/80. Le chiffre du haut (systolique, points pleins) est la pression dans vos artères quand votre cœur bat. Le chiffre du bas (diastolique, points vides) est la pression entre deux battements.",
+  "Les lignes en pointillés marquent 90 et 130 mmHg pour le chiffre du haut et 80 mmHg pour le chiffre du bas. Vous pouvez masquer le chiffre du bas dans Options du graphique.",
+  "Haut (mmHg)",
+  "Bas (mmHg)",
+  "Tension artérielle {0}/{1}",
+  "Tension artérielle au fil du temps, {0} résultats"
 ]

@@ -3744,5 +3744,16 @@
   "PDF öffnen",
   "Das PDF konnte nicht geöffnet werden. Suchen Sie es in der App Dateien.",
   "PDF in Dateien gespeichert",
-  "PDF in Downloads gespeichert"
+  "PDF in Downloads gespeichert",
+  "Unteren Wert (diastolisch) anzeigen",
+  "Der untere Wert (diastolisch) ist ausgeblendet.",
+  "Oberer Wert (systolisch)",
+  "Unterer Wert (diastolisch)",
+  "Geben Sie den oberen Wert, den unteren Wert oder beide ein.",
+  "Der Blutdruck wird mit zwei Werten angegeben, zum Beispiel 120/80. Der obere Wert (systolisch, gefüllte Punkte) ist der Druck in Ihren Arterien, wenn Ihr Herz schlägt. Der untere Wert (diastolisch, offene Punkte) ist der Druck zwischen den Herzschlägen.",
+  "Die gestrichelten Linien markieren 90 und 130 mmHg für den oberen Wert und 80 mmHg für den unteren Wert. Den unteren Wert können Sie unter Diagrammoptionen ausblenden.",
+  "Oben (mmHg)",
+  "Unten (mmHg)",
+  "Blutdruck {0}/{1}",
+  "Blutdruck im Zeitverlauf, {0} Ergebnisse"
 ]

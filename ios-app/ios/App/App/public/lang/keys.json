@@ -3744,5 +3744,16 @@
   "Open the PDF",
   "The PDF couldn't be opened. Look for it in the Files app.",
   "PDF saved in Files",
-  "PDF saved in Downloads"
+  "PDF saved in Downloads",
+  "Show the bottom number (diastolic)",
+  "The bottom number (diastolic) is hidden.",
+  "Top number (systolic)",
+  "Bottom number (diastolic)",
+  "Enter the top number, the bottom number or both.",
+  "Your blood pressure is written as two numbers, like 120/80. The top number (systolic, solid dots) is the pressure in your arteries when your heart beats. The bottom number (diastolic, open dots) is the pressure between heartbeats.",
+  "The dashed lines mark 90 and 130 mmHg for the top number and 80 mmHg for the bottom number. You can hide the bottom number under Graph options.",
+  "Top (mmHg)",
+  "Bottom (mmHg)",
+  "Blood pressure {0}/{1}",
+  "Blood pressure over time, {0} results"
 ]

@@ -1480,14 +1480,14 @@ export const CONDITIONS = [
   }] : []),
 ];
 
-// Every tracker starts with a Vitals section: systolic blood pressure, heart rate and weight. Trackers that also follow
-// the bottom blood pressure number (diastolic) keep it next to the top one. These charts move here from any other
-// section that had them, so each chart appears only once.
-const VITALS = ["sbp", "hr", "weight"];
+// Every tracker starts with a Vitals section: blood pressure (top and bottom numbers), heart rate and weight. These
+// charts move here from any other section that had them, so each chart appears only once. The top (systolic) and
+// bottom (diastolic) numbers are entered as two fields under Add, and drawn together on one Blood pressure graph on
+// Trends (the "sbp" chart; the bottom number's line can be hidden under "Graph options").
+const VITALS = ["sbp", "dbp", "hr", "weight"];
 for (const c of CONDITIONS) {
-  const had = c.categories.flatMap((cat) => cat.charts);
   // vitalsExtra: more charts for this condition's Vitals section (like height).
-  const vitals = [...(had.includes("dbp") ? ["sbp", "dbp", "hr", "weight"] : VITALS), ...(c.vitalsExtra || [])];
+  const vitals = [...VITALS, ...(c.vitalsExtra || [])];
   c.categories = [
     { id: "vitals", label: "Vitals", charts: vitals },
     ...c.categories.map((cat) => ({
