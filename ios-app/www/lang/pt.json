@@ -3755,5 +3755,21 @@
   "Cima (mmHg)",
   "Baixo (mmHg)",
   "Pressão arterial {0}/{1}",
-  "Pressão arterial ao longo do tempo, {0} resultados"
+  "Pressão arterial ao longo do tempo, {0} resultados",
+  "Medicamentos para a pressão arterial",
+  "Qual? (opcional)",
+  "Não escolhido",
+  "Outro (digite o nome)",
+  "Bloqueador dos canais de cálcio (p. ex., anlodipino, nifedipino, diltiazem)",
+  "Betabloqueador (p. ex., metoprolol, carvedilol, atenolol)",
+  "Bloqueador alfa-1 (p. ex., doxazosina, prazosina, terazosina)",
+  "Agonista alfa-2 central (p. ex., clonidina, guanfacina, metildopa)",
+  "Vasodilatador (p. ex., hidralazina, minoxidil)",
+  "Bloqueador dos canais de cálcio",
+  "Betabloqueador",
+  "Bloqueador alfa-1",
+  "Agonista alfa-2 central",
+  "Vasodilatador",
+  "Bloqueador do receptor da angiotensina",
+  "Agonista alfa-2"
 ]

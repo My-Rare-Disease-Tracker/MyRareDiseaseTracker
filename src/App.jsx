@@ -479,7 +479,8 @@ const CHART_OPTIONS = [
 
 const MED_GROUPS = [
   { id: "fabry", label: "Fabry therapies", specific: true, charts: ["egfr", "gb3", "lysoGb3", "ada", "nab", "lvmi", "ivs", "troponin", "t1", "lge", "symptoms", "events"] },
-  { id: "kidney", label: "Kidney protection", charts: ["egfr", "creatinine", "uacr", "upcr", "sbp", "dbp"] },
+  // SGLT2 inhibitors. (ACE inhibitors and ARBs are with the blood pressure medicines, and name these graphs too.)
+  { id: "kidney", label: "Kidney protection", charts: ["egfr", "creatinine", "uacr", "upcr"] },
   { id: "statin", label: "Cholesterol", charts: ["ldl"] },
   { id: "pain", label: "Nerve pain", charts: ["symptoms"] },
   ...MED_GROUPS_EXTRA,
@@ -492,8 +493,14 @@ const MEDS = [
   { id: "agalb", group: "fabry", name: "Agalsidase beta (Fabrazyme)", short: "Fabrazyme", color: hue("#1D5FA8"), infusion: true },
   { id: "pegun", group: "fabry", name: "Pegunigalsidase alfa (Elfabrio)", short: "Elfabrio", color: hue("#B0457A"), infusion: true },
   { id: "trial", group: "fabry", trial: true, name: "Clinical trial drug", short: "Trial drug", color: hue("#8E44AD") },
-  { id: "acei", group: "kidney", name: "ACE inhibitor (e.g. lisinopril, enalapril)", short: "ACEi", color: hue("#9A6200") },
-  { id: "arb", group: "kidney", name: "Angiotensin receptor blocker (e.g. losartan, valsartan, irbesartan)", short: "ARB", color: hue("#6B4FA0") },
+  // Blood pressure medicines that also protect the kidneys: marked on the Blood pressure graph and the kidney graphs.
+  // (The other blood pressure classes are in MEDS_EXTRA.) examples: the "Which one?" list under Treatments.
+  { id: "acei", group: "bp", name: "ACE inhibitor (e.g. lisinopril, enalapril)", short: "ACEi", className: "ACE inhibitor", color: hue("#9A6200"),
+    charts: ["sbp", "dbp", "egfr", "creatinine", "uacr", "upcr"],
+    examples: ["Lisinopril", "Enalapril", "Ramipril", "Benazepril", "Captopril", "Perindopril", "Quinapril", "Fosinopril"] },
+  { id: "arb", group: "bp", name: "Angiotensin receptor blocker (e.g. losartan, valsartan, irbesartan)", short: "ARB", className: "Angiotensin receptor blocker", color: hue("#6B4FA0"),
+    charts: ["sbp", "dbp", "egfr", "creatinine", "uacr", "upcr"],
+    examples: ["Losartan", "Valsartan", "Irbesartan", "Olmesartan", "Telmisartan", "Candesartan", "Azilsartan"] },
   { id: "sglt2", group: "kidney", name: "SGLT2 inhibitor (dapagliflozin, empagliflozin)", short: "SGLT2i", className: "SGLT2 inhibitor", color: hue("#1F7A5A") },
   { id: "statin", group: "statin", name: "Statin (atorvastatin, rosuvastatin and others)", short: "Statin", className: "Statin", color: hue("#7A5C2E") },
   { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#138D75") },
@@ -572,7 +579,8 @@ function medInfo(raw) {
   const d = MEDS.find((x) => x.id === m.med) || { id: m.med, group: "custom", name: m.med, short: m.med, color: C.muted };
   if (d.className) {
     const nm = (m.customName || "").trim();
-    return nm ? { ...d, name: `${d.className}: ${nm}`, short: nm.replace(/\s*\(.*\)$/, "") } : { ...d, name: d.className };
+    // drug: the medicine's own name, shown next to its class (each is translated, or left alone, on its own).
+    return nm ? { ...d, name: `${d.className}: ${nm}`, drug: nm, short: nm.replace(/\s*\(.*\)$/, "") } : { ...d, name: d.className };
   }
   if (d.trial) {
     const nm = (m.customName || "").trim();
@@ -618,7 +626,8 @@ function resolveMedForm(f) {
   const fromName = f.med === "custom" ? classifyDrug(f.customName) : null;
   const fromDose = fromName ? null : classifyDrug(f.startDose);
   const c = fromName || fromDose;
-  if (!c) return { med: f.med, customName: f.med === "custom" ? f.customName.trim() : "", startDose: f.startDose.trim(), recognized: null };
+  // A medicine class keeps the name picked from its "Which one?" list (or typed there).
+  if (!c) return { med: f.med, customName: f.med === "custom" || base.examples ? f.customName.trim() : "", startDose: f.startDose.trim(), recognized: null };
   const dose = fromName ? (f.startDose.trim() || c.dose) : c.dose;
   return { med: c.cls, customName: c.label, startDose: dose, recognized: c };
 }
@@ -11956,7 +11965,7 @@ function FabryTracker() {
             <div className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label="Treatment">
                 <select className={inputCls} style={inputStyle} value={medForm.med}
-                  onChange={(e) => setMedForm({ ...medForm, med: e.target.value })}>
+                  onChange={(e) => setMedForm({ ...medForm, med: e.target.value, customName: "", other: false })}>
                   {MED_GROUPS.filter((g) => medChoices.some((id) => (MEDS.find((m) => m.id === id) || {}).group === g.id))
                     .sort((a, b) => medChoices.findIndex((id) => MEDS.find((m) => m.id === id).group === a.id)
                       - medChoices.findIndex((id) => MEDS.find((m) => m.id === id).group === b.id))
@@ -11974,6 +11983,30 @@ function FabryTracker() {
                     value={medForm.customName} onChange={(e) => setMedForm({ ...medForm, customName: e.target.value })} />
                 </Field>
               )}
+              {(() => {
+                // A medicine class (like beta blockers) offers a list of examples; the one picked is saved as its name.
+                const ex = (MEDS.find((m) => m.id === medForm.med) || {}).examples;
+                if (!ex) return null;
+                const pick = medForm.other ? "other" : ex.includes(medForm.customName) ? medForm.customName : "";
+                return (
+                  <div data-med-examples>
+                    <Field label="Which one? (optional)">
+                      <select className={inputCls} style={inputStyle} value={pick} data-med-example-select
+                        onChange={(e) => setMedForm({ ...medForm, other: e.target.value === "other", customName: e.target.value === "other" ? "" : e.target.value })}>
+                        <option value="">Not chosen</option>
+                        {ex.map((n) => <option key={n} value={n} data-no-translate>{n}</option>)}
+                        <option value="other">Other (type the name)</option>
+                      </select>
+                    </Field>
+                    {medForm.other && (
+                      <Field label="Medicine name">
+                        <input className={inputCls} style={inputStyle} data-no-translate value={medForm.customName}
+                          onChange={(e) => setMedForm({ ...medForm, customName: e.target.value })} />
+                      </Field>
+                    )}
+                  </div>
+                );
+              })()}
               {medForm.med === "custom" && (
                 <>
                   <Field label="Medicine name">
@@ -12055,7 +12088,7 @@ function FabryTracker() {
                 <div key={m.id} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
                   <div className="flex justify-between items-start">
                     <div className="pl-3" style={{ borderLeft: `3px solid ${d.color}` }}>
-                      <div className="font-bold">{d.name}</div>
+                      <div className="font-bold">{d.drug ? <><span>{d.className}</span>{": "}<span data-no-translate>{d.drug}</span></> : d.name}</div>
                       <div className="text-sm" style={{ color: C.muted }}>
                         Started {fmtDate(toT(m.start))}{m.startDose ? ` at ${m.startDose}` : ""}
                         {m.stop ? `, stopped ${fmtDate(toT(m.stop))}` : ", ongoing"}

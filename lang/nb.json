@@ -3755,5 +3755,21 @@
   "Øvre (mmHg)",
   "Nedre (mmHg)",
   "Blodtrykk {0}/{1}",
-  "Blodtrykk over tid, {0} resultater"
+  "Blodtrykk over tid, {0} resultater",
+  "Blodtrykksmedisiner",
+  "Hvilken? (valgfritt)",
+  "Ikke valgt",
+  "Annet (skriv inn navnet)",
+  "Kalsiumkanalblokker (f.eks. amlodipin, nifedipin, diltiazem)",
+  "Betablokker (f.eks. metoprolol, karvedilol, atenolol)",
+  "Alfa-1-blokker (f.eks. doksazosin, prazosin, terazosin)",
+  "Sentral alfa-2-agonist (f.eks. klonidin, guanfacin, metyldopa)",
+  "Vasodilator (f.eks. hydralazin, minoksidil)",
+  "Kalsiumkanalblokker",
+  "Betablokker",
+  "Alfa-1-blokker",
+  "Sentral alfa-2-agonist",
+  "Vasodilator",
+  "Angiotensinreseptorblokker",
+  "Alfa-2-agonist"
 ]

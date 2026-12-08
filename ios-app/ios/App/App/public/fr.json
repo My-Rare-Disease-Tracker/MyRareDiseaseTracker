@@ -3755,5 +3755,21 @@
   "Haut (mmHg)",
   "Bas (mmHg)",
   "Tension artérielle {0}/{1}",
-  "Tension artérielle au fil du temps, {0} résultats"
+  "Tension artérielle au fil du temps, {0} résultats",
+  "Médicaments pour la tension artérielle",
+  "Lequel ? (facultatif)",
+  "Non choisi",
+  "Autre (saisir le nom)",
+  "Inhibiteur calcique (p. ex. amlodipine, nifédipine, diltiazem)",
+  "Bêtabloquant (p. ex. métoprolol, carvédilol, aténolol)",
+  "Alpha-1 bloquant (p. ex. doxazosine, prazosine, térazosine)",
+  "Agoniste alpha-2 central (p. ex. clonidine, guanfacine, méthyldopa)",
+  "Vasodilatateur (p. ex. hydralazine, minoxidil)",
+  "Inhibiteur calcique",
+  "Bêtabloquant",
+  "Alpha-1 bloquant",
+  "Agoniste alpha-2 central",
+  "Vasodilatateur",
+  "Antagoniste des récepteurs de l’angiotensine",
+  "Agoniste alpha-2"
 ]

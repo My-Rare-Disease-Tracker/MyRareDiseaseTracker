@@ -3755,5 +3755,21 @@
   "高壓 (mmHg)",
   "低壓 (mmHg)",
   "血壓 {0}/{1}",
-  "血壓隨時間變化，{0} 筆結果"
+  "血壓隨時間變化，{0} 筆結果",
+  "降血壓藥",
+  "哪一種？（選填）",
+  "未選擇",
+  "其他（請輸入名稱）",
+  "鈣離子通道阻斷劑（如 amlodipine、nifedipine、diltiazem）",
+  "乙型阻斷劑（如 metoprolol、carvedilol、atenolol）",
+  "甲一型阻斷劑（如 doxazosin、prazosin、terazosin）",
+  "中樞性甲二型促效劑（如 clonidine、guanfacine、methyldopa）",
+  "血管擴張劑（如 hydralazine、minoxidil）",
+  "鈣離子通道阻斷劑",
+  "乙型阻斷劑",
+  "甲一型阻斷劑",
+  "中樞性甲二型促效劑",
+  "血管擴張劑",
+  "血管張力素受體阻斷劑",
+  "甲二型促效劑"
 ]

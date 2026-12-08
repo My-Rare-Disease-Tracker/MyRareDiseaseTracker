@@ -3755,5 +3755,21 @@
   "Yläpaine (mmHg)",
   "Alapaine (mmHg)",
   "Verenpaine {0}/{1}",
-  "Verenpaine ajan mittaan, {0} tulosta"
+  "Verenpaine ajan mittaan, {0} tulosta",
+  "Verenpainelääkkeet",
+  "Mikä? (valinnainen)",
+  "Ei valittu",
+  "Muu (kirjoita nimi)",
+  "Kalsiumkanavan salpaaja (esim. amlodipiini, nifedipiini, diltiatseemi)",
+  "Beetasalpaaja (esim. metoprololi, karvediloli, atenololi)",
+  "Alfa-1-salpaaja (esim. doksatsosiini, pratsosiini, teratsosiini)",
+  "Keskushermostoon vaikuttava alfa-2-agonisti (esim. klonidiini, guanfasiini, metyylidopa)",
+  "Verisuonia laajentava lääke (esim. hydralatsiini, minoksidiili)",
+  "Kalsiumkanavan salpaaja",
+  "Beetasalpaaja",
+  "Alfa-1-salpaaja",
+  "Keskushermostoon vaikuttava alfa-2-agonisti",
+  "Verisuonia laajentava lääke",
+  "Angiotensiinireseptorin salpaaja",
+  "Alfa-2-agonisti"
 ]

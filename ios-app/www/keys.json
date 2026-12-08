@@ -3755,5 +3755,21 @@
   "Top (mmHg)",
   "Bottom (mmHg)",
   "Blood pressure {0}/{1}",
-  "Blood pressure over time, {0} results"
+  "Blood pressure over time, {0} results",
+  "Blood pressure medicines",
+  "Which one? (optional)",
+  "Not chosen",
+  "Other (type the name)",
+  "Calcium channel blocker (e.g. amlodipine, nifedipine, diltiazem)",
+  "Beta blocker (e.g. metoprolol, carvedilol, atenolol)",
+  "Alpha-1 blocker (e.g. doxazosin, prazosin, terazosin)",
+  "Central alpha-2 agonist (e.g. clonidine, guanfacine, methyldopa)",
+  "Vasodilator (e.g. hydralazine, minoxidil)",
+  "Calcium channel blocker",
+  "Beta blocker",
+  "Alpha-1 blocker",
+  "Central alpha-2 agonist",
+  "Vasodilator",
+  "Angiotensin receptor blocker",
+  "Alpha-2 agonist"
 ]
