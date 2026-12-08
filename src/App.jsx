@@ -8,7 +8,7 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
+import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { LAB_MAP } from "./labRules.js";
@@ -1910,14 +1910,19 @@ const cleanChartMeds = (v) => {
   return out;
 };
 // Studies marked "Reviewed" on the Learn tab: they leave the lists, and the person isn't alerted about them again.
-// Kept in the record as reviewed: { trials: [NCT ids], pubs: [{ id (the PubMed number), title, source, date }] }.
+// Kept in the record as reviewed: { trials: [NCT ids], pubs: [{ id (the PubMed number), title, source, date }],
+// pubIds: [PubMed numbers] }. pubs keeps the titles of the newest 300 for "Show reviewed articles"; pubIds (added in
+// 3.30) keeps every reviewed article's number, so an article stays off the lists for good, however many are reviewed.
 const cleanReviewed = (v) => {
   const o = v && typeof v === "object" ? v : {};
   const text = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
+  const pubs = (Array.isArray(o.pubs) ? o.pubs : []).filter((x) => x && /^\d{1,12}$/.test(x.id)).slice(-300)
+    .map((x) => ({ id: x.id, title: text(x.title, 400), source: text(x.source, 200), date: text(x.date, 40) }));
   return {
     trials: [...new Set((Array.isArray(o.trials) ? o.trials : []).filter((x) => /^NCT\d{8}$/.test(x)))].slice(-3000),
-    pubs: (Array.isArray(o.pubs) ? o.pubs : []).filter((x) => x && /^\d{1,12}$/.test(x.id)).slice(-300)
-      .map((x) => ({ id: x.id, title: text(x.title, 400), source: text(x.source, 200), date: text(x.date, 40) })),
+    pubs,
+    pubIds: [...new Set([...(Array.isArray(o.pubIds) ? o.pubIds : []).filter((x) => typeof x === "string" && /^\d{1,12}$/.test(x)),
+      ...pubs.map((x) => x.id)])].slice(-10000),
   };
 };
 // The "Reviewed" check box on every study and article on the Learn tab.
@@ -3736,7 +3741,7 @@ function HealthRecordsCard({ onOpen }) {
   useEffect(() => { healthRecordsAvailable().then(setCan); }, []);
   if (!IOS_APP || !can) return null;
   return (
-    <div className="mt-3" data-health-records>
+    <div className="mt-3" data-health-records data-tour="data-health-records">
       <p className="text-sm mb-2" style={{ color: C.muted }}>
         If your hospital or clinic is connected in the Health app on this iPhone, bring in your lab results and vital signs from there. Only if you choose to.
       </p>
@@ -5466,9 +5471,37 @@ const ALL_TOUR_STEPS = [
   },
   {
     tab: "data",
+    target: "data-import",
+    title: "Import from a PDF lab report",
+    body: "Tap Data at the bottom of the screen, then Import records, then Choose PDF files. Pick a lab report saved on this phone (for example, one you downloaded from your patient portal). The app reads the results on this phone. You check each one before anything is saved.",
+  },
+  {
+    tab: "data",
+    target: "data-epic",
+    only: "epic",
+    title: "Import from Epic MyChart",
+    body: "Tap Connect to your Health Record (Epic), find your hospital or clinic, and sign in to MyChart. Your lab results and vital signs come straight to this phone, and you check them before they are saved. After that, the app looks for new results each time you open it and asks you before adding them.",
+  },
+  {
+    tab: "data",
+    target: "data-apple-health",
+    only: "appleHealth",
+    title: "Import vital signs from Apple Health",
+    body: "Tap Connect Apple Health to bring in your blood pressure, resting heart rate, weight and height from the Health app. Your iPhone asks which ones you want to share. Tap Update from Apple Health anytime to bring in newer ones.",
+  },
+  {
+    tab: "data",
+    target: "data-health-records",
+    fallback: "data-apple-health",
+    only: "appleHealth",
+    title: "Import health records from Apple Health",
+    body: "If your hospital or clinic is connected in the Health app (Health Records), tap Connect Health Records to bring in your lab results and vital signs from there. As with every import, you check them before they are saved.",
+  },
+  {
+    tab: "data",
     target: "profile-backup",
     title: "Back up and export",
-    body: "Your record is kept only on this phone, so save a locked backup now and then. You can also export a spreadsheet for your care team, or connect your MyChart to bring in lab results.",
+    body: "Your record is kept only on this phone, so save a locked backup now and then. You can also export a spreadsheet for your care team.",
   },
   {
     tab: "data",
@@ -5476,7 +5509,7 @@ const ALL_TOUR_STEPS = [
     fallback: "profile-backup",
     top: true,
     title: "Export your results",
-    body: "Tap Export charts (PDF) for a copy of your charts to print or bring to appointments. Tap Export spreadsheet (CSV) for a file of all your results, which is easiest to share with your care team. Neither file can be locked, so only send them to people you trust.",
+    body: "Tap Export charts (PDF) for a copy of your charts to print or bring to appointments. It is saved on this phone (in the Files app on iPhone, in Downloads on Android) and opens right away, so you can share it. Tap Export spreadsheet (CSV) for a file of all your results, which is easiest to share with your care team. Neither file can be locked, so only send them to people you trust.",
   },
   {
     tab: "data",
@@ -5533,9 +5566,11 @@ function TourMedChart() {
   );
 }
 
-function Tour({ onClose, onSample, hasEntries, onTab, quickLog = true }) {
-  // Conditions without a quick log (like Alport syndrome) skip that step.
-  const TOUR_STEPS = ALL_TOUR_STEPS.filter((st) => quickLog || st.target !== "quicklog");
+function Tour({ onClose, onSample, hasEntries, onTab, quickLog = true, epic = true }) {
+  // Conditions without a quick log (like Alport syndrome) skip that step. The Epic step is left out where the Data tab
+  // doesn't offer Epic (European units), and the Apple Health steps everywhere but the iPhone app.
+  const TOUR_STEPS = ALL_TOUR_STEPS.filter((st) => (quickLog || st.target !== "quicklog")
+    && (st.only !== "epic" || epic) && (st.only !== "appleHealth" || IOS_APP));
   const [i, setI] = useState(0);
   const [rect, setRect] = useState(null);
   const [vw, setVw] = useState(() => window.innerWidth);
@@ -10061,10 +10096,12 @@ function FabryTracker() {
   // ----- Save the Trends page as a PDF -----
   const trendsRef = useRef(null);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfSaved, setPdfSaved] = useState(null); // { filename, where: "ios" | "android" | "share", opened } after a save in the app
   const saveTrendsPdf = async () => {
     if (pdfBusy) return;
     setPdfBusy(true);
     setExportAsk("");
+    setPdfSaved(null);
     const fromTab = tab;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if (tab !== "trends") { setTab("trends"); await wait(250); }
@@ -10098,7 +10135,20 @@ function FabryTracker() {
         made: dateFmt(now),
       });
       const filename = `My-RDT-Trends-${today()}.pdf`;
-      let done = NATIVE_APP ? await saveBinaryInApp(bytes, filename, "application/pdf") : false;
+      // In the phone apps the PDF is saved (iPhone: Files, On My iPhone > My RDT; Android: Downloads) and opened right
+      // away with a Share button. If this app version can't, the older way (share sheet or Downloads) is used.
+      let done = false;
+      if (NATIVE_APP) {
+        const r = await savePdfAndOpen(bytes, filename);
+        if (r === "opened" || r === "saved") {
+          setPdfSaved({ filename, where: IOS_APP ? "ios" : "android", opened: r === "opened" });
+          setToast({ text: IOS_APP ? "PDF saved in Files" : "PDF saved in Downloads" });
+          return;
+        }
+        if (r === "failed") throw new Error("not saved");
+        done = await saveBinaryInApp(bytes, filename, "application/pdf");
+        if (done) setPdfSaved({ filename, where: IOS_APP ? "share" : "android", opened: false });
+      }
       if (!done && !NATIVE_APP) {
         const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
         const a = document.createElement("a");
@@ -10531,7 +10581,7 @@ function FabryTracker() {
   // Studies and articles marked "Reviewed" (see cleanReviewed). Trials reviewed before this was kept in one place are counted too.
   const reviewedTrials = new Set([...((data.reviewed && data.reviewed.trials) || []), ...((data.trialAlerts && data.trialAlerts.reviewed) || [])]);
   const reviewedPubs = (data.reviewed && data.reviewed.pubs) || [];
-  const reviewedPubIds = new Set(reviewedPubs.map((x) => x.id));
+  const reviewedPubIds = new Set([...reviewedPubs.map((x) => x.id), ...((data.reviewed && data.reviewed.pubIds) || [])]);
   const markTrial = (d, nct, on) => {
     const cur = new Set([...((d.reviewed && d.reviewed.trials) || []), ...((d.trialAlerts && d.trialAlerts.reviewed) || [])]);
     if (on) cur.add(nct); else cur.delete(nct);
@@ -10548,7 +10598,10 @@ function FabryTracker() {
     const ids = new Set(articles.map((a) => a.id));
     const r = cleanReviewed(d.reviewed);
     const kept = r.pubs.filter((x) => !ids.has(x.id));
-    const next = { ...d, reviewed: { ...r, pubs: on ? [...kept, ...articles.map((a) => ({ id: a.id, title: a.title || "", source: a.source || "", date: a.date || "" }))].slice(-300) : kept } };
+    const keptIds = r.pubIds.filter((x) => !ids.has(x));
+    const next = { ...d, reviewed: { ...r,
+      pubs: on ? [...kept, ...articles.map((a) => ({ id: a.id, title: a.title || "", source: a.source || "", date: a.date || "" }))].slice(-300) : kept,
+      pubIds: on ? [...keptIds, ...ids].slice(-10000) : keptIds } };
     if (on && d.pubAlerts) next.pubAlerts = { ...d.pubAlerts, unread: (d.pubAlerts.unread || []).filter((x) => !ids.has(x)) };
     return next;
   };
@@ -10581,7 +10634,7 @@ function FabryTracker() {
         if (!d || condOf(d).id !== c.id) return rs;
         const prev = d.pubAlerts && d.pubAlerts.cond === c.id ? d.pubAlerts : null;
         const seen = new Set(prev ? prev.seen : []);
-        const done = new Set(((d.reviewed && d.reviewed.pubs) || []).map((x) => x.id));
+        const done = new Set([...((d.reviewed && d.reviewed.pubs) || []).map((x) => x.id), ...((d.reviewed && d.reviewed.pubIds) || [])]);
         const add = found.filter((x) => !seen.has(x.id) && !done.has(x.id));
         return { ...rs, [id]: { ...d, pubAlerts: { cond: c.id, lastCheck: new Date().toISOString(),
           seen: [...new Set([...(prev ? prev.seen : []), ...ids])].slice(-500),
@@ -12448,7 +12501,7 @@ function FabryTracker() {
         {/* Data: bringing records in, Analyze with AI, exports, restoring a backup and the stored data. */}
         {tab === "data" && (
           <div>
-            <section className="p-4 mb-5 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+            <section className="p-4 mb-5 rounded-lg" data-import-card data-tour="data-import" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h2 className="text-base font-bold mb-1">Import records</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
                 Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
@@ -12456,7 +12509,7 @@ function FabryTracker() {
               <Button onClick={openImport}>Import records</Button>
             </section>
             {region !== "eu" && (
-              <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <section className="p-4 mb-5 rounded-lg" data-tour="data-epic" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
                 <h2 className="text-base font-bold mb-1">Connect to your Health Record (Epic)</h2>
                 <p className="text-sm mb-3" style={{ color: C.muted }}>
                   Copy your lab results from Epic MyChart instead of typing them.
@@ -12467,7 +12520,7 @@ function FabryTracker() {
               </section>
             )}
             {IOS_APP && (
-              <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <section className="p-4 mb-5 rounded-lg" data-tour="data-apple-health" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
                 <h2 className="text-base font-bold mb-1">Connect to your Apple Health</h2>
                 <AppleHealthCard onOpen={() => setAppleHealth(true)} lastHealth={data.lastHealth} />
                 <HealthRecordsCard onOpen={() => setHealthRecords(true)} />
@@ -12481,8 +12534,9 @@ function FabryTracker() {
                 AI (CSV), then copy and paste it into the AI assistant of your choice and ask it questions, such as:
               </p>
               <ul className="text-sm mb-2 pl-5" style={{ listStyle: "disc" }}>
-                <li>“How am I doing?”</li>
-                <li>“What questions should I ask my doctor?”</li>
+                <li>“What questions should I ask my doctor at my next visit?”</li>
+                {/* Only for conditions whose charts include kidney function (not Gaucher, Pompe or MPS). */}
+                {cond.categories.some((c) => c.id === "kidney") && <li>“Can you explain my kidney function in plain and simple language?”</li>}
               </ul>
               <p className="text-sm mb-2" data-ai-left-out>
                 The spreadsheet for AI is made to leave out information that identifies a person. It has no name, birth
@@ -12580,9 +12634,57 @@ function FabryTracker() {
                   Anyone who gets this file can read the health information in it. Only send it to people you trust, like
                   your care team, and delete it from your phone or computer when you're done.
                 </p>
+                {IOS_APP && (
+                  <p className="text-sm mb-3" data-pdf-where>
+                    Tap Save PDF. The PDF is saved in the Files app (On My iPhone, then My RDT) and opens right away, so you
+                    can look at it and tap Share to send or print it.
+                  </p>
+                )}
+                {ANDROID_APP && (
+                  <p className="text-sm mb-3" data-pdf-where>
+                    Tap Save PDF. The PDF is saved in your phone's Downloads folder and opens right away, so you can look at
+                    it and share or print it.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={saveTrendsPdf}>Save PDF</Button>
                   <Button kind="secondary" onClick={() => setExportAsk("")}>Cancel</Button>
+                </div>
+              </div>
+            )}
+            {pdfSaved && exportAsk !== "pdf" && (
+              <div className="fx-fade p-3 mb-4 rounded-md" role="status" data-pdf-saved style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                {pdfSaved.where === "ios" && (
+                  <>
+                    <p className="text-sm font-bold mb-1">Your PDF is saved in the Files app.</p>
+                    <p className="text-sm mb-2">
+                      {pdfSaved.opened ? "It opened so you can look at it. To send, print or save a copy somewhere else, tap the Share button (the square with an arrow pointing up). Tap Done to come back here. " : ""}
+                      {`To find it later: open the Files app, tap Browse, then On My iPhone, then My RDT. It is called ${dyn(pdfSaved.filename)}.`}
+                    </p>
+                  </>
+                )}
+                {pdfSaved.where === "android" && (
+                  <>
+                    <p className="text-sm font-bold mb-1">Your PDF is saved in your phone's Downloads folder.</p>
+                    <p className="text-sm mb-2">
+                      {pdfSaved.opened ? "It opened in your phone's PDF viewer. Use its Share button to send or print it. " : ""}
+                      {`To find it later: open your phone's Files app (or Downloads) and look for ${dyn(pdfSaved.filename)}.`}
+                    </p>
+                  </>
+                )}
+                {pdfSaved.where === "share" && (
+                  <p className="text-sm mb-2">
+                    To keep the PDF, tap Save to Files in the list that opened, choose a folder and tap Save. To open it later,
+                    go to the Files app and look in that folder.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {(pdfSaved.where === "ios" || (pdfSaved.where === "android" && pdfSaved.opened)) && (
+                    <Button onClick={async () => { if (!(await openSavedPdf(pdfSaved.filename))) setToast({ text: "The PDF couldn't be opened. Look for it in the Files app." }); }}>
+                      Open the PDF
+                    </Button>
+                  )}
+                  <Button kind="secondary" onClick={() => setPdfSaved(null)}>Close</Button>
                 </div>
               </div>
             )}
@@ -12735,7 +12837,7 @@ function FabryTracker() {
         onClose={() => setShowPeople(false)} />}
       {tourOn && <Tour onClose={() => { endTour(); setTab("trends"); }} onSample={loadSample} hasEntries={data.entries.length > 0}
         onTab={(t) => setTab((cur) => (cur === t ? cur : t))}
-        quickLog={hasQuickLog(cond)} />}
+        quickLog={hasQuickLog(cond)} epic={region !== "eu"} />}
       {IOS_APP && watchVoice.length > 0 && !watchLater && (
         <WatchReviewDialog key={watchVoice.map((v) => v.id).join("|")} items={watchVoice} records={records} people={people.list}
           units={units} onSave={saveWatchVoice} onLater={() => setWatchLater(true)} />

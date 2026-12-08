@@ -49,6 +49,27 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## Tour, PDF export, AI questions and Reviewed items (December 2026, iPhone build 14, Android versionCode 330)
+
+- **Tour:** four new steps on the Data tab: importing a PDF lab report, Epic MyChart (left out where the Data tab
+  doesn't offer Epic, with European units), Apple Health vital signs and Apple Health Records (both iPhone app only).
+- **Charts PDF in the phone apps:** saved and opened straight away, with a Share button.
+  - iPhone: `FileExportPlugin` in `SceneDelegate.swift` saves it in the app's Documents folder, which the Files app shows
+    as On My iPhone > My RDT (`UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` in `Info.plist`), then
+    opens Apple's preview (QuickLook). If the plugin isn't there, the old share sheet is used.
+  - Android: `Exporter.saveAndOpenBase64` in `MainActivity` saves it in Downloads and opens the phone's PDF viewer
+    (or the share list if there is none).
+  - The Data tab then says where the file is and how to find it later, with an Open the PDF button.
+- **Analyze with AI questions:** "How am I doing?" removed; "What questions should I ask my doctor at my next visit?";
+  "Can you explain my kidney function in plain and simple language?" only for conditions with a Kidney chart group
+  (not Gaucher, Pompe or MPS).
+- **Reviewed trials and articles stay reviewed:**
+  - iPhone: iOS writes the page's storage to disk a moment after a save, so closing the app right after a change could
+    bring back the older record; the app's permanent copy (Capacitor Preferences) was then overwritten with it. Every
+    save now carries a time stamp in both copies (`__rdt_t__:<key>`), and the newer copy wins when the app opens.
+  - Reviewed articles: `reviewed.pubIds` (new, additive) keeps every reviewed PubMed number; `reviewed.pubs` still keeps
+    the titles of the newest 300 for "Show reviewed articles". Before, an article dropped out after 300 and came back.
+
 ## Importing records (beta, December 2026)
 
 The first setup now has a second step, **Add your records**, and the same page opens any time from **Import records**
