@@ -49,6 +49,25 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## 19 more kidney conditions, beta only (December 2026, iPhone build 47, Android versionCode 336)
+
+- Added to the beta build only, each marked "Not released: beta testing only", the same way IgA nephropathy is
+  (inside the `BETA` lists in `src/conditions.js`, with `released: false`). None of it is in the released app:
+  IgG4-related disease, Dent disease, ADPKD, ARPKD, C3 glomerulonephritis (C3 glomerulopathy), C1q nephropathy,
+  fibrillary glomerulonephritis, atypical hemolytic uremic syndrome (aHUS), cystinuria, nephrogenic diabetes insipidus,
+  ADTKD-MUC1, ADTKD-REN, membranoproliferative glomerulonephritis (MPGN), branchio-oto-renal syndrome,
+  Townes-Brocks syndrome, nail-patella syndrome, Lowe syndrome, MYH9-related disease and Barakat (HDR) syndrome.
+- The released ADTKD condition is unchanged. ADTKD-MUC1 and ADTKD-REN are separate beta entries with their own
+  tracking (REN adds hemoglobin, potassium, sodium, uric acid, fludrocortisone and anemia medicine).
+- New beta-only tests: complement C3 and C4, IgG4, LDH, haptoglobin, total kidney volume, urine cystine, urine pH and
+  urine osmolality (with value checks in `src/valueChecks.js`). New beta-only event: bleeding episode. New beta-only
+  treatments: inebilizumab, tolvaptan, pegcetacoplan, eculizumab, tiopronin, penicillamine, indomethacin,
+  fludrocortisone, eltrombopag, rituximab, azathioprine, tacrolimus or cyclosporine, anemia medicine, calcium supplement.
+- A profile box can now be plain text (`kind: "text"`, used by aHUS for "Gene variant or antibody found"). Short
+  names that begin with a lower-case letter then a capital (aHUS) keep their spelling at the start of a sentence.
+- Nothing saved changes: every field is new and optional. 262 new strings in all 15 languages. Rebuilt beta, iPhone
+  and Android files.
+
 ## "Start dates only" under Graph options (December 2026, iPhone build 46, Android versionCode 335)
 
 - "Treatment dates shown on this graph" has a third choice: "Show start dates only (dose changes are not shown)".
