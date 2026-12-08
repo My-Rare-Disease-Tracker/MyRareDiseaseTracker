@@ -49,6 +49,13 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
+## "Start dates only" under Graph options (December 2026, iPhone build 46, Android versionCode 335)
+
+- "Treatment dates shown on this graph" has a third choice: "Show start dates only (dose changes are not shown)".
+  It marks only the day each treatment started: no dose changes and no stop dates. Saved for that graph as
+  `chartMeds[chartId].startOnly` (a new optional field). "Reset graph to default" and "Show all treatments" turn it off.
+- 2 new strings in all 15 languages. Rebuilt beta, iPhone and Android files.
+
 ## Treatment labels above the graph (December 2026, iPhone build 45, Android versionCode 334)
 
 - Treatment names on a graph used to be written over the results, and could run into each other. They now sit in a

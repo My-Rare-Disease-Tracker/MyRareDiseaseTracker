@@ -3797,5 +3797,7 @@
   "bei Bedarf",
   "Die Diagramme zeigen die Gesamtdosis für den ganzen Tag. Zum Beispiel werden 100 mg, 3-mal täglich eingenommen, als 300 mg/Tag angezeigt.",
   "z. B. {0} mg",
-  "Neue Dosis (leer lassen, um die gleiche Dosis beizubehalten)"
+  "Neue Dosis (leer lassen, um die gleiche Dosis beizubehalten)",
+  "Nur Startdaten anzeigen (Dosisänderungen werden nicht angezeigt)",
+  "Dosisänderungen und Absetzdaten sind ausgeblendet."
 ]

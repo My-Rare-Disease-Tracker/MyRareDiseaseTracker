@@ -3797,5 +3797,7 @@
   "tarvittaessa",
   "Kaaviot näyttävät koko päivän kokonaisannoksen. Esimerkiksi 100 mg kolme kertaa päivässä otettuna näkyy muodossa 300 mg/vrk.",
   "esim. {0} mg",
-  "Uusi annos (jätä tyhjäksi, jos annos pysyy samana)"
+  "Uusi annos (jätä tyhjäksi, jos annos pysyy samana)",
+  "Näytä vain aloituspäivät (annosmuutoksia ei näytetä)",
+  "Annosmuutokset ja lopetuspäivät on piilotettu."
 ]
