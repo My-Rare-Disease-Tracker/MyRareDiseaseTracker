@@ -49,7 +49,7 @@ GitHub or to anyone else. The Learn tab sends only the chosen topic when it sear
 - The page includes a content security policy that only allows it to contact ClinicalTrials.gov, PubMed and
   Google Fonts.
 
-## Diastolic blood pressure on the Blood pressure graph (December 2026, iPhone build 15, Android versionCode 331)
+## Diastolic blood pressure on the Blood pressure graph (December 2026, iPhone build 42, Android versionCode 331)
 
 - **Every condition** now has both blood pressure numbers in Vitals: the top number (systolic, `sbp`) and the bottom
   number (diastolic, `dbp`). Both are separate fields under Add, as before for the trackers that already had `dbp`.
