@@ -4061,5 +4061,8 @@
   "Enhet for BUN",
   "Enhet for albumin",
   "Enhet for glukose",
-  "Enhet for bilirubin"
+  "Enhet for bilirubin",
+  "«Hvis en pasient med disse resultatene gikk til lege, hvilke spørsmål burde vedkommende stille?»",
+  "«Kan du forklare nyrefunksjonen til denne personen på en lettfattelig måte?»",
+  "KI-en får ikke vite hvem resultatene tilhører. Spør den med egne ord om det du vil forstå, for eksempel hva en endring kan bety eller hva du bør spørre behandlingsteamet ditt om."
 ]
