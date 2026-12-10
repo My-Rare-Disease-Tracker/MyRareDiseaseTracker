@@ -184,13 +184,22 @@ export async function makeTrendsPdf(root, info) {
   ctx.fillStyle = MUTED;
   (info.lines || []).forEach((s) => wrap(s, CW).forEach((l) => { text(l, M, y); y += 30; }));
   y += 8;
-  if (info.treatments && info.treatments.length) {
+  // The medication list: what is being taken now, then what was stopped.
+  const medGroups = [[tr("Current treatments"), info.treatments || []], [tr("Stopped"), info.stoppedTreatments || []]].filter((g) => g[1].length);
+  if (medGroups.length) {
     ctx.fillStyle = INK;
-    setFont(24, 700);
-    text(tr("Current treatments"), M, y + 6);
-    y += 40;
-    setFont(22, 400);
-    info.treatments.forEach((s) => wrap(`• ${s}`, CW).forEach((l) => { room(30); ctx.fillStyle = INK; setFont(22, 400); text(l, M, y); y += 30; }));
+    setFont(26, 700);
+    text(tr("Medication list"), M, y + 6);
+    y += 42;
+    medGroups.forEach(([title, list]) => {
+      room(70);
+      ctx.fillStyle = INK;
+      setFont(22, 700);
+      text(title, M, y + 4);
+      y += 34;
+      list.forEach((s) => wrap(`• ${s}`, CW).forEach((l) => { room(30); ctx.fillStyle = INK; setFont(22, 400); text(l, M, y); y += 30; }));
+      y += 10;
+    });
   }
   y += 16;
   ctx.fillStyle = LINE;

@@ -4064,5 +4064,14 @@
   "Jednotka: bilirubin",
   "„Kdyby pacient s těmito výsledky šel k lékaři, jaké otázky by měl položit?“",
   "„Mohl bys vysvětlit funkci ledvin této osoby srozumitelně?“",
-  "AI se nedozví, čí jsou tyto výsledky. Zeptejte se jí vlastními slovy na cokoli, čemu chcete porozumět, například co může znamenat nějaká změna nebo na co se k tomu zeptat svého zdravotnického týmu."
+  "AI se nedozví, čí jsou tyto výsledky. Zeptejte se jí vlastními slovy na cokoli, čemu chcete porozumět, například co může znamenat nějaká změna nebo na co se k tomu zeptat svého zdravotnického týmu.",
+  "Lék přidán",
+  "Pouze pro záznam (nezobrazuje se v žádném grafu)",
+  "Datum zahájení (nepovinné, ale doporučené)",
+  "Bez data zahájení je tento lék ve vašem seznamu léků, ale není vyznačen ve vašich grafech.",
+  "Seznam léků",
+  "Zapsáno pouze pro záznam",
+  "Bez data zahájení",
+  "Není vyznačeno v grafech (bez data zahájení)",
+  "{0}, se změnami dávky."
 ]
