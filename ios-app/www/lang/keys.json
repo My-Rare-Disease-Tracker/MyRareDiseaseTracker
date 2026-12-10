@@ -4064,5 +4064,14 @@
   "Unit for Bilirubin",
   "“If a patient with these results went to a doctor, what questions should they ask?”",
   "“Could you explain this person's kidney function in easy-to-understand terms?”",
-  "The AI isn't told whose results these are. Ask it in your own words about anything you want to understand, such as what a change might mean or what to ask your care team about it."
+  "The AI isn't told whose results these are. Ask it in your own words about anything you want to understand, such as what a change might mean or what to ask your care team about it.",
+  "Medication added",
+  "Document for history only (not shown on a graph)",
+  "Start date (optional, but recommended)",
+  "Without a start date, this medicine is in your medication list but is not marked on your graphs.",
+  "Medication list",
+  "Documented for history only",
+  "No start date",
+  "Not marked on graphs (no start date)",
+  "{0}, with its dose changes."
 ]

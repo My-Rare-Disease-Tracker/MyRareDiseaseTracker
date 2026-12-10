@@ -4064,5 +4064,14 @@
   "Unidad de bilirrubina",
   "«Si un paciente con estos resultados fuera al médico, ¿qué preguntas debería hacer?»",
   "«¿Podrías explicar la función renal de esta persona en términos fáciles de entender?»",
-  "A la IA no se le dice de quién son estos resultados. Pregúntele con sus propias palabras lo que quiera entender, por ejemplo qué podría significar un cambio o qué preguntarle a su equipo de atención al respecto."
+  "A la IA no se le dice de quién son estos resultados. Pregúntele con sus propias palabras lo que quiera entender, por ejemplo qué podría significar un cambio o qué preguntarle a su equipo de atención al respecto.",
+  "Medicamento añadido",
+  "Solo para el historial (no se muestra en ninguna gráfica)",
+  "Fecha de inicio (opcional, pero recomendada)",
+  "Sin fecha de inicio, este medicamento aparece en su lista de medicamentos, pero no se marca en sus gráficas.",
+  "Lista de medicamentos",
+  "Registrado solo para el historial",
+  "Sin fecha de inicio",
+  "No se marca en las gráficas (sin fecha de inicio)",
+  "{0}, con sus cambios de dosis."
 ]

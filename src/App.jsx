@@ -600,14 +600,15 @@ const chartsForMed = (raw) => {
   const m = effectiveMed(raw);
   const d = medInfo(m);
   // "gi" was the stomach-episode chart's name before other events existed.
-  if (d.group === "custom") return (m.charts || []).map((c) => (c === "gi" ? "events" : c));
+  if (d.group === "custom") return raw.historyOnly ? [] : (m.charts || []).map((c) => (c === "gi" ? "events" : c));
   // A medicine can name its own charts; otherwise it is marked on its group's.
   const charts = d.charts || (MED_GROUPS.find((g) => g.id === d.group) || { charts: [] }).charts;
   // Enzyme replacement therapies (Fabrazyme, Cerezyme, Lumizyme ...) are given by infusion, so they are also marked
   // on the infusion reaction graph. A clinical trial drug for one of those diseases may be an infusion too.
   return (d.infusion || (d.trial && INFUSION_GROUPS.has(d.group))) && !charts.includes("infRxn") ? [...charts, "infRxn"] : charts;
 };
-const medsFor = (chartId, meds) => meds.filter((m) => chartsForMed(m).includes(chartId));
+// A medicine saved without a start date has nothing to mark on a graph, so it is only in the medication list.
+const medsFor = (chartId, meds) => meds.filter((m) => m.start && chartsForMed(m).includes(chartId));
 // "Calcitriol" + "Calcitriol 0.25 mcg" reads as "Calcitriol 0.25 mcg", not the name twice.
 const nameWithDose = (name, dose) => {
   if (!dose) return name;
@@ -754,7 +755,8 @@ const condEventGroups = (cond) => {
 };
 // ----- Charts and quick log items that depend on medicines or on kidney function -----
 // A medicine is being taken from its start date until its stop date (if it has one). On the stop date it counts as stopped.
-const medTaken = (m, on = today()) => Boolean(m.start) && m.start <= on && (!m.stop || m.stop > on);
+// The start date is optional (added in 3.30): a medicine without one counts as taken until its stop date.
+const medTaken = (m, on = today()) => (!m.start || m.start <= on) && (!m.stop || m.stop > on);
 const takenMedIds = (meds) => new Set((meds || []).filter((m) => medTaken(m)).map((m) => effectiveMed(m).med));
 // The quick log groups to show: a group with whenMeds only while one of those medicines is being taken.
 const quickEventGroups = (cond, meds) => {
@@ -1028,7 +1030,8 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
     // A trial drug's name or study number is typed by the person, so the AI copy uses the plain name.
     const d = forAI && listed && listed.trial ? listed : medInfo(m);
     const taken = period && m.start <= period.to && (!m.stop || m.stop >= period.from);
-    if (keep(m.start, m.id) || taken) rows.push([m.start, "Treatment started", d.name, fullDose(m.startDose, m.startFreq), "", ""]);
+    if (!m.start) { if (!period || taken) rows.push(["", "Treatment", d.name, fullDose(m.startDose, m.startFreq), "", "Start date not recorded"]); }
+    else if (keep(m.start, m.id) || taken) rows.push([m.start, "Treatment started", d.name, fullDose(m.startDose, m.startFreq), "", ""]);
     (m.doses || []).filter((dc) => keep(dc.date, dc.id)).forEach((dc) => rows.push([dc.date, "Dose changed", d.name, fullDose(dc.dose, dc.freq), "", ""]));
     if (m.stop && keep(m.stop)) rows.push([m.stop, "Treatment stopped", d.name, "", "", ""]);
   });
@@ -2109,7 +2112,7 @@ function ChartOptions({ chartId, meds, cfg, onChange, canRange }) {
                   onChange={(e) => { const h = new Set(hide); if (e.target.checked) h.delete(m.id); else h.add(m.id); set({ hide: [...h] }); }} />
                 <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: d.color, flexShrink: 0 }} />
                 <span data-no-translate={m.customName ? "" : undefined}>{d.short}</span>
-                <span style={{ color: C.muted }}>{fmtDate(toT(m.start))}</span>
+                <span style={{ color: C.muted }}>{m.start ? fmtDate(toT(m.start)) : ""}</span>
               </label>
             );
           })}
@@ -2155,7 +2158,7 @@ function medsOnDate(meds, t) {
   return meds
     .filter((m) => !m.device)
     .map(effectiveMed)
-    .filter((m) => toT(m.start) <= t && (!m.stop || toT(m.stop) >= t))
+    .filter((m) => (!m.start || toT(m.start) <= t) && (!m.stop || toT(m.stop) >= t))
     .map((m) => {
       const d = medInfo(m);
       const dose = doseOn(m, t);
@@ -2961,7 +2964,7 @@ function InfusionChart({ entries, meds, onTable }) {
   // The enzyme therapy and premedications being taken during the time shown. A therapy started long before the first
   // reaction has no start line on this graph, so it's named here.
   const during = meds.map(effectiveMed)
-    .filter((m) => toT(m.start) <= domain[1] && (!m.stop || toT(m.stop) >= domain[0]))
+    .filter((m) => (!m.start || toT(m.start) <= domain[1]) && (!m.stop || toT(m.stop) >= domain[0]))
     .map((m) => {
       const d = medInfo(m);
       return { id: m.id, text: nameWithDose(d.short, doseOn(m, Math.min(domain[1], m.stop ? toT(m.stop) : Infinity))), color: d.color };
@@ -6524,12 +6527,18 @@ function Field({ label, children, info }) {
   );
 }
 
+// kind "go": bright green as soon as it can be pressed (and the usual faded look until then). The text on the green is
+// near-black, which reads at about 9:1 in the light and dark looks and every color palette.
+const GO_GREEN = "#22C55E";
+const GO_INK = "#04220F";
 function Button({ children, onClick, kind = "primary", disabled }) {
-  const style = kind === "primary"
+  const style = kind === "go" && !disabled
+    ? { background: GO_GREEN, color: GO_INK, border: `2px solid ${GO_INK}` }
+    : kind === "primary" || kind === "go"
     ? { background: C.accent, color: C.onAccent }
     : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
   return (
-    <button onClick={onClick} disabled={disabled}
+    <button onClick={onClick} disabled={disabled} data-ready={kind === "go" && !disabled ? "" : undefined}
       className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
       style={style}>
       {children}
@@ -6822,10 +6831,13 @@ function sanitizeRecord(p) {
     });
     return clean;
   });
-  const meds = p.meds.filter((m) => m && isDate(m.start) && typeof m.med === "string" && m.med.length <= 60).map((m) => ({
+  // The start date is optional (3.30), so a medicine without one is kept too.
+  const meds = p.meds.filter((m) => m && (isDate(m.start) || !m.start) && typeof m.med === "string" && m.med.length <= 60).map((m) => ({
     id: idStr(m.id) || uid(),
     med: m.med,
-    start: m.start,
+    start: isDate(m.start) ? m.start : "",
+    // "Document for history only" (3.30): an Other medicine kept in the list but not on any graph.
+    ...(m.historyOnly === true ? { historyOnly: true } : {}),
     stop: isDate(m.stop) ? m.stop : "",
     startDose: str(m.startDose),
     // How often it is taken (added in 3.30; see src/dose.js). Left out when not chosen.
@@ -9979,7 +9991,7 @@ function FabryTracker() {
   };
   // Premedications listed under Treatments as being taken today. The quick log starts with these ticked.
   const standingPremeds = multiValues(metricById("infPremeds"), data.meds
-    .filter((m) => m.start <= today() && (!m.stop || m.stop >= today())).map((m) => m.med)).join(",");
+    .filter((m) => (!m.start || m.start <= today()) && (!m.stop || m.stop >= today())).map((m) => m.med)).join(",");
 
   // Adds the days found in Apple Health (see AppleHealthDialog). One entry per day.
   const [appleHealth, setAppleHealth] = useState(false);
@@ -10292,8 +10304,12 @@ function FabryTracker() {
         p.birthDate ? `${tr("Date of birth")}: ${dateFmt(toT(p.birthDate))}` : "",
       ].filter(Boolean);
       const now = Date.now();
-      const treatments = sortedMeds.map(effectiveMed).filter((m) => !m.stop || toT(m.stop) >= now)
-        .map((m) => [tr(medInfo(m).name), fullDose(doseAt(m, now).dose, doseAt(m, now).freq), m.start ? `${tr("Started")} ${dateFmt(toT(m.start))}` : ""].filter(Boolean).join(" · "));
+      // The medication list: what is being taken now, then what was stopped (each with its last dose and its dates).
+      const medLine = (m, at) => [tr(medInfo(m).name), fullDose(doseAt(m, at).dose, doseAt(m, at).freq), m.start ? `${tr("Started")} ${dateFmt(toT(m.start))}` : "",
+        m.stop && toT(m.stop) < now ? `${tr("Stopped")} ${dateFmt(toT(m.stop))}` : ""].filter(Boolean).join(" · ");
+      const pdfMeds = sortedMeds.map(effectiveMed);
+      const treatments = pdfMeds.filter((m) => !m.stop || toT(m.stop) >= now).map((m) => medLine(m, now));
+      const stoppedTreatments = pdfMeds.filter((m) => m.stop && toT(m.stop) < now).map((m) => medLine(m, toT(m.stop)));
       const bytes = await makeTrendsPdf(trendsRef.current, {
         paper: region === "us" ? "letter" : "a4",
         logo: await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = LOGO_EMBLEM; }),
@@ -10301,6 +10317,7 @@ function FabryTracker() {
         condition: tr(cond.name),
         lines,
         treatments,
+        stoppedTreatments,
         made: dateFmt(now),
       });
       const filename = `My-RDT-Trends-${today()}.pdf`;
@@ -10580,14 +10597,15 @@ function FabryTracker() {
   const allDomain = useMemo(() => {
     const ts = [
       ...data.entries.map((e) => toT(e.date)),
-      ...data.meds.flatMap((m) => [toT(m.start), m.stop ? toT(m.stop) : null, ...(m.doses || []).map((dc) => toT(dc.date))]).filter(Boolean),
+      ...data.meds.flatMap((m) => [m.start ? toT(m.start) : null, m.stop ? toT(m.stop) : null, ...(m.doses || []).map((dc) => toT(dc.date))]).filter(Boolean),
     ];
     if (!ts.length) return [Date.now() - 365 * 864e5, Date.now()];
     const pad = 60 * 864e5;
     return [Math.min(...ts) - pad, Math.max(...ts) + pad];
   }, [data]);
 
-  const sortedMeds = [...data.meds].sort((a, b) => toT(a.start) - toT(b.start));
+  // Medicines without a start date go after the dated ones.
+  const sortedMeds = [...data.meds].sort((a, b) => (a.start ? toT(a.start) : Infinity) - (b.start ? toT(b.start) : Infinity) || 0);
   const sortedEntries = [...data.entries].sort((a, b) => toT(b.date) - toT(a.date));
   const formHasValue = METRICS.some((m) => hasVal(form[m.id]));
   const formBadTiter = METRICS.some((m) => m.kind === "titer" && hasVal(form[m.id]) && parseTiter(form[m.id]) === null);
@@ -10641,12 +10659,17 @@ function FabryTracker() {
     const rec = { id: uid(), med: r.med, start: medForm.start, stop: medForm.stop, startDose: r.startDose, doses: [] };
     if (r.customName) rec.customName = r.customName;
     if (cleanFreq(medForm.startFreq)) rec.startFreq = medForm.startFreq;
-    if (r.med === "custom") rec.charts = medForm.charts;
+    if (r.med === "custom") {
+      // "Document for history only": kept in the medication list, on no graph.
+      if (medForm.historyOnly) { rec.charts = []; rec.historyOnly = true; } else rec.charts = medForm.charts;
+    }
+    const profileBefore = data.profile;
     // Starting an infusion therapy after answering "not on infusions" puts the infusion reaction log back.
     const startsInfusions = Boolean((MEDS.find((m) => m.id === r.med) || {}).infusion);
     setData((d) => ({ ...d, meds: [...d.meds, rec],
       profile: startsInfusions && d.profile.infusions === "no" ? { ...d.profile, infusions: "" } : d.profile }));
     setMedForm({ med: medForm.med, start: today(), stop: "", startDose: "", customName: "", charts: medForm.med === "custom" ? [] : medForm.charts });
+    setToast({ text: "Medication added", undo: () => setData((d) => ({ ...d, meds: d.meds.filter((m) => m.id !== rec.id), profile: startsInfusions ? profileBefore : d.profile })) });
   };
 
   const addDose = (medId) => {
@@ -11678,7 +11701,20 @@ function FabryTracker() {
               <PenIcon /> {JOURNAL_TITLE}
             </button>
             {sortedMeds.length > 0 && (
-              <div data-tour="legend" className="mb-3 text-sm" style={{ lineHeight: 1.45 }}>
+              <div data-tour="legend" data-med-list className="mb-3">
+              {/* The medication list is folded up until it is opened, like a graph with no results. The choice is remembered. */}
+              <button onClick={() => setOpenEmpty((x) => { const n = { ...x }; if (n.medList) delete n.medList; else n.medList = true; return n; })}
+                aria-expanded={Boolean(openEmpty.medList)} aria-controls="med-list-body"
+                className="fx-press w-full flex items-center justify-between gap-3 p-3 mb-2 rounded-lg text-left focus:outline-none focus:ring-2"
+                style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+                <span className="text-base">
+                  <span className="font-bold" style={{ color: C.ink }}>Medication list</span>{" "}
+                  <span style={{ color: C.muted }}>{`(${sortedMeds.length})`}</span>
+                </span>
+                <span className="text-lg" aria-hidden="true" style={{ color: C.muted }}>{openEmpty.medList ? "▾" : "▸"}</span>
+              </button>
+              {openEmpty.medList && (
+              <div id="med-list-body" className="fx-fade px-1 text-sm" style={{ lineHeight: 1.45 }}>
                 {sortedMeds.map((raw) => {
                   const m = effectiveMed(raw);
                   const d = medInfo(m);
@@ -11688,11 +11724,14 @@ function FabryTracker() {
                       <span className="inline-block align-middle rounded-sm" style={{ width: 12, height: 3, marginRight: 6, background: d.color }} />
                       <span style={{ color: d.color }} className="font-bold">{nameWithDose(d.short, now)}</span>
                       <span style={{ color: C.muted }}>
-                        {m.stop ? `, ${fmtDate(toT(m.start))} to ${fmtDate(toT(m.stop))}` : `, from ${fmtDate(toT(m.start))}`}
+                        {m.stop ? (m.start ? `, ${fmtDate(toT(m.start))} to ${fmtDate(toT(m.stop))}` : `, stopped ${fmtDate(toT(m.stop))}`)
+                          : m.start ? `, from ${fmtDate(toT(m.start))}` : ""}
                       </span>
                     </p>
                   );
                 })}
+              </div>
+              )}
               </div>
             )}
             {sampleCount > 0 && (
@@ -11822,7 +11861,7 @@ function FabryTracker() {
                         const deviceMark = k === "hr" && cond.cardiacDevice && data.profile.device === "yes" && /^\d{4}-\d{2}-\d{2}$/.test(data.profile.deviceDate || "")
                           ? [{ id: "cardiac-device", med: "cardiacDevice", start: data.profile.deviceDate, startDose: "", doses: [], device: true }] : [];
                         // The Blood pressure graph marks treatments linked to either number.
-                        const chartMeds = [...(k === "sbp" ? sortedMeds.filter((m) => chartsForMed(m).some((x) => x === "sbp" || x === "dbp")) : medsFor(k, sortedMeds)), ...deviceMark];
+                        const chartMeds = [...(k === "sbp" ? sortedMeds.filter((m) => m.start && chartsForMed(m).some((x) => x === "sbp" || x === "dbp")) : medsFor(k, sortedMeds)), ...deviceMark];
                         const medCfg = (data.chartMeds || {})[k];
                         const shownMeds = applyChartMeds(chartMeds, medCfg);
                         // The dates this graph shows: the usual ones, or the dates chosen under "Graph options". Graphs of counts
@@ -12103,8 +12142,15 @@ function FabryTracker() {
                   </Field>
                   {!resolveMedForm(medForm).recognized && (
                   <div className="mb-3">
-                    <span className="block text-sm mb-2" style={{ color: C.muted }}>Show this medicine on these graphs</span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <span className="block text-sm mb-2" id="med-graphs-label" style={{ color: C.muted }}>Show this medicine on these graphs</span>
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="med-graphs-label">
+                      {/* First choice: a medicine that isn't linked to any graph, kept in the medication list only. */}
+                      <label className="col-span-2 flex items-center gap-2 text-sm px-2 py-2 rounded-md" data-med-history-only
+                        style={{ border: `1px solid ${medForm.historyOnly ? C.accent : C.line}`, background: medForm.historyOnly ? C.accentSoft : C.surface }}>
+                        <input type="checkbox" checked={Boolean(medForm.historyOnly)}
+                          onChange={() => setMedForm({ ...medForm, historyOnly: !medForm.historyOnly, charts: [] })} />
+                        Document for history only (not shown on a graph)
+                      </label>
                       {CHART_OPTIONS.filter((c) => shownCharts.includes(c.id) && c.id !== "dbp").map((c) => {
                         const on = medForm.charts.includes(c.id);
                         return (
@@ -12113,6 +12159,7 @@ function FabryTracker() {
                             <input type="checkbox" checked={on}
                               onChange={() => setMedForm({
                                 ...medForm,
+                                historyOnly: false,
                                 charts: on ? medForm.charts.filter((x) => x !== c.id) : [...medForm.charts, c.id],
                               })} />
                             {c.id === "sbp" ? "Blood pressure" : chartName(c.id)}
@@ -12142,10 +12189,15 @@ function FabryTracker() {
                   </p>
                 ) : null;
               })()}
-              <Field label="Start date">
-                <input type="date" className={inputCls} style={inputStyle} value={medForm.start}
+              <Field label="Start date (optional, but recommended)">
+                <input type="date" className={inputCls} style={inputStyle} value={medForm.start} data-med-start
                   onChange={(e) => setMedForm({ ...medForm, start: e.target.value })} />
               </Field>
+              {!medForm.start && (
+                <p className="text-sm mb-3 -mt-2" role="status" data-med-no-start style={{ color: C.muted }}>
+                  Without a start date, this medicine is in your medication list but is not marked on your graphs.
+                </p>
+              )}
               <Field label="Starting dose (optional)">
                 <input className={inputCls} style={inputStyle}
                   placeholder={{ statin: "e.g. Atorvastatin 20 mg daily", sglt2: "e.g. Dapagliflozin 10 mg daily",
@@ -12160,10 +12212,10 @@ function FabryTracker() {
               {medForm.stop && medForm.start && medForm.stop < medForm.start && (
                 <p className="text-sm mb-2" style={{ color: C.error }}>The stop date is before the start date.</p>
               )}
-              <Button onClick={addMed}
-                disabled={!medForm.start || (medForm.stop && medForm.stop < medForm.start)
+              <Button onClick={addMed} kind="go"
+                disabled={Boolean(medForm.stop && medForm.start && medForm.stop < medForm.start)
                   || (medForm.med === "custom" && !resolveMedForm(medForm).recognized
-                    && (!medForm.customName.trim() || medForm.charts.length === 0))}>
+                    && (!medForm.customName.trim() || (medForm.charts.length === 0 && !medForm.historyOnly)))}>
                 Add treatment
               </Button>
             </div>
@@ -12179,12 +12231,14 @@ function FabryTracker() {
                     <div className="pl-3" style={{ borderLeft: `3px solid ${d.color}` }}>
                       <div className="font-bold">{d.drug ? <><span>{d.className}</span>{": "}<span data-no-translate>{d.drug}</span></> : d.name}</div>
                       <div className="text-sm" style={{ color: C.muted }}>
-                        Started {fmtDate(toT(m.start))}{m.startDose ? ` at ${m.startDose}` : ""}
+                        {m.start ? <>Started {fmtDate(toT(m.start))}{m.startDose ? ` at ${m.startDose}` : ""}</> : <>No start date{m.startDose ? `, ${m.startDose}` : ""}</>}
                         {freqById(m.startFreq) && <>{", "}<span data-med-freq>{freqById(m.startFreq).label.toLowerCase()}</span></>}
                         {m.stop ? `, stopped ${fmtDate(toT(m.stop))}` : ", ongoing"}
                       </div>
                       <div className="text-xs mt-1" style={{ color: C.muted }}>
-                        Shown on: {graphNames(chartsForMed(m)) || "no graphs"}
+                        {m.historyOnly && m.med === "custom" && !chartsForMed(m).length ? "Documented for history only"
+                          : !m.start && graphNames(chartsForMed(m)) ? "Not marked on graphs (no start date)"
+                          : <>Shown on: {graphNames(chartsForMed(m)) || "no graphs"}</>}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1 ml-3">
@@ -12194,7 +12248,7 @@ function FabryTracker() {
                       </button>
                       <button className="text-sm underline" style={{ color: C.muted }}
                         onClick={() => confirmDelete("Are you sure you would like to delete this treatment?",
-                          `${d.name}, started ${fmtDate(toT(m.start))}, with its dose changes.`, () => deleteMed(m))}>
+                          m.start ? `${d.name}, started ${fmtDate(toT(m.start))}, with its dose changes.` : `${term(d.name)}, with its dose changes.`, () => deleteMed(m))}>
                         Delete
                       </button>
                     </div>
@@ -12212,7 +12266,7 @@ function FabryTracker() {
                               onChange={(e) => setEditMed({ ...editMed, customName: e.target.value })} />
                           </Field>
                         )}
-                        <Field label="Start date">
+                        <Field label="Start date (optional, but recommended)">
                           <input type="date" className={inputCls} style={inputStyle} value={editMed.start} max={today()}
                             onChange={(e) => setEditMed({ ...editMed, start: e.target.value })} />
                         </Field>
@@ -12227,7 +12281,7 @@ function FabryTracker() {
                         </Field>
                         {badStop && <p className="text-sm mb-2" style={{ color: C.error }}>The stop date is before the start date.</p>}
                         <div className="flex flex-wrap gap-2">
-                          <Button disabled={!editMed.start || badStop || (m.med === "custom" && !editMed.customName.trim())}
+                          <Button disabled={badStop || (m.med === "custom" && !editMed.customName.trim())}
                             onClick={() => {
                               correctMed(m.id, { start: editMed.start, stop: editMed.stop, startDose: editMed.startDose.trim(), startFreq: cleanFreq(editMed.startFreq),
                                 ...(named ? { customName: editMed.customName.trim() } : {}) });
