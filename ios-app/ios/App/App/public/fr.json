@@ -4232,5 +4232,14 @@
   "Reconnecter",
   "Arrêter",
   "Configuration des mises à jour automatiques…",
-  "À chaque ouverture, My Rare Disease Tracker recherche de nouveaux résultats auprès de {0} et vous demande de les vérifier, jusqu’à la fin de la durée que vous avez autorisée dans MyChart. Ensuite, reconnectez-vous ici. Les résultats déjà ajoutés ne seront pas ajoutés deux fois."
+  "À chaque ouverture, My Rare Disease Tracker recherche de nouveaux résultats auprès de {0} et vous demande de les vérifier, jusqu’à la fin de la durée que vous avez autorisée dans MyChart. Ensuite, reconnectez-vous ici. Les résultats déjà ajoutés ne seront pas ajoutés deux fois.",
+  "Voir le tableau et ajouter/modifier des résultats ({0})",
+  "Saisissez un score de douleur, de fatigue ou les deux.",
+  "Choisissez ce qui s'est passé.",
+  "Replier",
+  "Fatigue ({0} à {1})",
+  "Douleur ({0} à {1})",
+  "Touchez un chiffre pour noter la douleur ou la fatigue du jour, de {0} à {1}. Certaines maladies ont aussi des boutons en un geste pour des choses comme un épisode digestif, un calcul rénal ou une chute. Vous vous êtes trompé ? Touchez Annuler tout de suite, ou corrigez-le plus tard avec « Voir le tableau et ajouter/modifier des résultats » sous son graphique. Touchez le titre pour replier la saisie rapide.",
+  "Saisissez un score de {0} à {1}.",
+  "valeur"
 ]

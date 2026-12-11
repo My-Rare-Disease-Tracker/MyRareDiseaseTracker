@@ -4232,5 +4232,14 @@
   "Erneut verbinden",
   "Beenden",
   "Automatische Aktualisierungen werden eingerichtet…",
-  "Bei jedem Öffnen sucht My Rare Disease Tracker bei {0} nach neuen Ergebnissen und bittet Sie, sie zu prüfen, bis die Zeit abgelaufen ist, die Sie in MyChart erlaubt haben. Verbinden Sie sich danach hier erneut. Bereits hinzugefügte Ergebnisse werden nicht doppelt übernommen."
+  "Bei jedem Öffnen sucht My Rare Disease Tracker bei {0} nach neuen Ergebnissen und bittet Sie, sie zu prüfen, bis die Zeit abgelaufen ist, die Sie in MyChart erlaubt haben. Verbinden Sie sich danach hier erneut. Bereits hinzugefügte Ergebnisse werden nicht doppelt übernommen.",
+  "Tabelle ansehen und Ergebnisse hinzufügen/bearbeiten ({0})",
+  "Geben Sie einen Schmerzwert, einen Erschöpfungswert oder beide ein.",
+  "Wählen Sie aus, was passiert ist.",
+  "Einklappen",
+  "Erschöpfung ({0} bis {1})",
+  "Schmerzen ({0} bis {1})",
+  "Tippen Sie auf eine Zahl, um die heutigen Schmerzen oder die Erschöpfung von {0} bis {1} zu erfassen. Bei manchen Erkrankungen gibt es außerdem Ein-Tipp-Tasten, etwa für eine Magen-Darm-Episode, einen Nierenstein oder einen Sturz. Falsch getippt? Tippen Sie gleich auf „Rückgängig“ oder korrigieren Sie es später mit „Tabelle ansehen und Ergebnisse hinzufügen/bearbeiten“ unter der Grafik. Tippen Sie auf die Überschrift, um die Schnellerfassung einzuklappen.",
+  "Geben Sie einen Wert von {0} bis {1} ein.",
+  "Wert"
 ]

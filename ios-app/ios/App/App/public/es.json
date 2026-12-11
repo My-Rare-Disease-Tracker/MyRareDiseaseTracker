@@ -4232,5 +4232,14 @@
   "Conectar de nuevo",
   "Detener",
   "Configurando las actualizaciones automáticas…",
-  "Cada vez que abre My Rare Disease Tracker, la aplicación busca resultados nuevos en {0} y le pide que los revise, hasta que se acabe el tiempo que usted permitió en MyChart. Después, conecte de nuevo aquí. Los resultados que ya agregó no se agregarán dos veces."
+  "Cada vez que abre My Rare Disease Tracker, la aplicación busca resultados nuevos en {0} y le pide que los revise, hasta que se acabe el tiempo que usted permitió en MyChart. Después, conecte de nuevo aquí. Los resultados que ya agregó no se agregarán dos veces.",
+  "Ver tabla y añadir/editar resultados ({0})",
+  "Introduzca una puntuación de dolor, de cansancio o ambas.",
+  "Elija lo que pasó.",
+  "Contraer",
+  "Cansancio ({0} a {1})",
+  "Dolor ({0} a {1})",
+  "Toque un número para registrar el dolor o el cansancio de hoy, de {0} a {1}. Algunas enfermedades también tienen botones de un toque para cosas como un episodio estomacal, un cálculo renal o una caída. ¿Tocó el equivocado? Toque Deshacer enseguida, o corríjalo después con «Ver tabla y añadir/editar resultados» debajo de su gráfico. Toque el título para plegar el registro rápido.",
+  "Introduzca una puntuación de {0} a {1}.",
+  "valor"
 ]

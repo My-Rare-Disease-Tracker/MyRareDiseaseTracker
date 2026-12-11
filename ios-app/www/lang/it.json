@@ -4232,5 +4232,14 @@
   "Collega di nuovo",
   "Interrompi",
   "Configurazione degli aggiornamenti automatici…",
-  "Ogni volta che apre My Rare Disease Tracker, l'app cerca nuovi risultati presso {0} e Le chiede di controllarli, fino alla scadenza del periodo che ha consentito in MyChart. Dopo, effettui di nuovo il collegamento qui. I risultati già aggiunti non verranno duplicati."
+  "Ogni volta che apre My Rare Disease Tracker, l'app cerca nuovi risultati presso {0} e Le chiede di controllarli, fino alla scadenza del periodo che ha consentito in MyChart. Dopo, effettui di nuovo il collegamento qui. I risultati già aggiunti non verranno duplicati.",
+  "Visualizza tabella e aggiungi/modifica risultati ({0})",
+  "Inserisca un punteggio del dolore, della stanchezza o entrambi.",
+  "Scelga cosa è successo.",
+  "Comprimi",
+  "Stanchezza (da {0} a {1})",
+  "Dolore (da {0} a {1})",
+  "Tocchi un numero per registrare il dolore o la stanchezza di oggi, da {0} a {1}. Per alcune malattie ci sono anche pulsanti a un tocco per cose come un episodio gastrointestinale, un calcolo renale o una caduta. Ha toccato quello sbagliato? Tocchi subito Annulla, oppure lo corregga più tardi con «Visualizza tabella e aggiungi/modifica risultati» sotto il suo grafico. Tocchi il titolo per comprimere la registrazione rapida.",
+  "Inserisca un punteggio da {0} a {1}.",
+  "valore"
 ]

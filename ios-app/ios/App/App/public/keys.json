@@ -4232,5 +4232,14 @@
   "Connect again",
   "Stop",
   "Setting up automatic updates…",
-  "Each time you open My Rare Disease Tracker, it checks {0} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice."
+  "Each time you open My Rare Disease Tracker, it checks {0} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.",
+  "View table and add/edit results ({0})",
+  "Enter a pain score, a fatigue score or both.",
+  "Choose what happened.",
+  "Collapse",
+  "Fatigue ({0} to {1})",
+  "Pain ({0} to {1})",
+  "Tap a number to record today's pain or fatigue, from {0} to {1}. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo right away, or fix it later with \"View table and add/edit results\" under its graph. Touch the heading to fold the quick log away.",
+  "Enter a score from {0} to {1}.",
+  "value"
 ]

@@ -4232,5 +4232,14 @@
   "Koble til på nytt",
   "Stopp",
   "Setter opp automatiske oppdateringer…",
-  "Hver gang du åpner My Rare Disease Tracker, ser den etter nye resultater hos {0} og ber deg sjekke dem, til tiden du tillot i MyChart, er ute. Etter det kobler du til på nytt her. Resultater du allerede har lagt til, blir ikke lagt til to ganger."
+  "Hver gang du åpner My Rare Disease Tracker, ser den etter nye resultater hos {0} og ber deg sjekke dem, til tiden du tillot i MyChart, er ute. Etter det kobler du til på nytt her. Resultater du allerede har lagt til, blir ikke lagt til to ganger.",
+  "Vis tabell og legg til/rediger resultater ({0})",
+  "Skriv inn en smerteverdi, en utmattelsesverdi eller begge.",
+  "Velg hva som skjedde.",
+  "Skjul",
+  "Utmattelse ({0} til {1})",
+  "Smerte ({0} til {1})",
+  "Trykk på et tall for å registrere dagens smerte eller utmattelse, fra {0} til {1}. Noen sykdommer har også knapper for ting som en mageepisode, en nyrestein eller et fall. Trykket feil? Trykk Angre med en gang, eller rett det senere med «Vis tabell og legg til/rediger resultater» under grafen. Trykk på overskriften for å skjule hurtigregistreringen.",
+  "Skriv inn en verdi fra {0} til {1}.",
+  "verdi"
 ]
