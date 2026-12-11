@@ -4306,5 +4306,12 @@
   "Telefon umí přečíst laboratorní výsledky a léky v souborech PDF i na fotkách. Nic se nikam neodesílá.",
   "Fotka {0}",
   "Z fotky",
-  "Některé výsledky byly přečteny z fotky nebo naskenované stránky, kde se číslo může přečíst špatně. Každý porovnejte se svým papírem."
+  "Některé výsledky byly přečteny z fotky nebo naskenované stránky, kde se číslo může přečíst špatně. Každý porovnejte se svým papírem.",
+  "Přeneste laboratorní výsledky, životní funkce a léky z PDF, z fotky nebo ze svého zdravotního záznamu, místo abyste je vypisovali.",
+  "Po připojení aplikace při každém otevření hledá nové výsledky a požádá vás, abyste je zkontrolovali. Chcete-li to zastavit, otevřete Data, zvolte Importovat data a potom Zastavit import.",
+  "Chcete-li automatické aktualizace zastavit, otevřete Data, zvolte Importovat data a potom Zastavit import vedle {0}. My Rare Disease Tracker můžete také odebrat v nastavení MyChart, často v části Propojené aplikace a zařízení.",
+  "Zastavit import",
+  "Automatický import z Apple Health a Zdravotních záznamů",
+  "Automatický import z Apple Health",
+  "Automatický import ze Zdravotních záznamů"
 ]

@@ -4306,5 +4306,12 @@
   "Ihr Telefon kann Laborwerte und Medikamente in PDF-Dateien und auf Fotos lesen. Es wird nichts gesendet.",
   "Foto {0}",
   "Aus einem Foto",
-  "Einige Ergebnisse wurden von einem Foto oder einer gescannten Seite gelesen, wo eine Zahl falsch erkannt werden kann. Vergleichen Sie jedes mit Ihrem Papier."
+  "Einige Ergebnisse wurden von einem Foto oder einer gescannten Seite gelesen, wo eine Zahl falsch erkannt werden kann. Vergleichen Sie jedes mit Ihrem Papier.",
+  "Übernehmen Sie Laborwerte, Vitalwerte und Medikamente aus einem PDF, einem Foto oder Ihrer Gesundheitsakte, statt sie einzutippen.",
+  "Nach dem Verbinden sucht die App bei jedem Öffnen nach neuen Ergebnissen und bittet Sie, sie zu prüfen. Zum Beenden öffnen Sie „Daten“, wählen „Daten importieren“ und dann „Import beenden“.",
+  "Um die automatischen Aktualisierungen zu beenden, öffnen Sie „Daten“, wählen „Daten importieren“ und dann „Import beenden“ neben {0}. Sie können My Rare Disease Tracker auch in den MyChart-Einstellungen entfernen, oft unter „Verknüpfte Apps und Geräte“.",
+  "Import beenden",
+  "Automatischer Import aus Apple Health und Gesundheitsakten",
+  "Automatischer Import aus Apple Health",
+  "Automatischer Import aus Gesundheitsakten"
 ]

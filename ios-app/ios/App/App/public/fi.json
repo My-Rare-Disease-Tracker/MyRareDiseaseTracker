@@ -4306,5 +4306,12 @@
   "Puhelimesi voi lukea laboratoriotuloksia ja lääkkeitä PDF-tiedostoista ja kuvista. Mitään ei lähetetä minnekään.",
   "Kuva {0}",
   "Kuvasta",
-  "Osa tuloksista luettiin kuvasta tai skannatulta sivulta, jolloin numero voi lukeutua väärin. Vertaa jokaista paperiisi."
+  "Osa tuloksista luettiin kuvasta tai skannatulta sivulta, jolloin numero voi lukeutua väärin. Vertaa jokaista paperiisi.",
+  "Tuo laboratoriotulokset, elintoimintojen mittaukset ja lääkkeet PDF-tiedostosta, kuvasta tai terveystiedoistasi kirjoittamatta niitä.",
+  "Yhdistämisen jälkeen sovellus etsii uusia tuloksia aina, kun avaat sen, ja pyytää sinua tarkistamaan ne. Lopeta avaamalla Tiedot, valitsemalla Tuo tiedot ja sitten Lopeta tuonti.",
+  "Lopeta automaattiset päivitykset avaamalla Tiedot, valitsemalla Tuo tiedot ja sitten Lopeta tuonti kohdan {0} vierestä. Voit myös poistaa My Rare Disease Trackerin MyChartin asetuksista, usein kohdasta Linkitetyt sovellukset ja laitteet.",
+  "Lopeta tuonti",
+  "Tuodaan automaattisesti Apple Healthista ja Terveystietueista",
+  "Tuodaan automaattisesti Apple Healthista",
+  "Tuodaan automaattisesti Terveystietueista"
 ]

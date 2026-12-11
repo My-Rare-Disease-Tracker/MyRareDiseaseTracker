@@ -4306,5 +4306,12 @@
   "Su teléfono puede leer resultados de laboratorio y medicamentos en archivos PDF y en fotos. No se envía nada a ningún sitio.",
   "Foto {0}",
   "De una foto",
-  "Algunos resultados se leyeron de una foto o de una página escaneada, donde un número puede leerse mal. Compare cada uno con su papel."
+  "Algunos resultados se leyeron de una foto o de una página escaneada, donde un número puede leerse mal. Compare cada uno con su papel.",
+  "Traiga resultados de laboratorio, signos vitales y medicamentos desde un PDF, una foto o su expediente médico, en lugar de escribirlos.",
+  "Después de conectar, la aplicación busca resultados nuevos cada vez que la abre y le pide que los revise. Para detenerlo, abra Datos, elija Importar datos y luego Detener importación.",
+  "Para detener las actualizaciones automáticas, abra Datos, elija Importar datos y luego Detener importación junto a {0}. También puede quitar My Rare Disease Tracker en la configuración de MyChart, a menudo en Aplicaciones y dispositivos vinculados.",
+  "Detener importación",
+  "Importando automáticamente desde Apple Health y Registros de salud",
+  "Importando automáticamente desde Apple Health",
+  "Importando automáticamente desde Registros de salud"
 ]
