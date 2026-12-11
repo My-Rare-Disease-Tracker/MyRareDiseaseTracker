@@ -4868,6 +4868,38 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
 // Turned on once the Android app can read Health Connect; until then Android setup skips that step.
 const HEALTH_CONNECT_READY = false;
 // The import page: choose where results come from, then review them. `imp` is { first, stage, batch, sources }.
+// The popup shown on an import page as soon as a source has found something, so nobody has to hunt for the
+// "Check results" button: review now, or bring in more first. Nothing is saved from here.
+function FoundPopup({ lines, onReview, onMore }) {
+  const goRef = useRef(null);
+  useEffect(() => {
+    if (goRef.current) goRef.current.focus();
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); onMore(); } };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+  return (
+    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ background: C.scrim, zIndex: 60 }} data-found-popup>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="found-title" aria-describedby="found-detail"
+        className="fx-fade w-full max-w-sm rounded-lg p-5" style={{ background: C.surface, color: C.ink, boxShadow: `0 8px 30px ${C.shadow}` }}>
+        <h2 id="found-title" className="text-xl font-bold mb-2">Review imported data</h2>
+        <div id="found-detail">
+          <ul className="mb-2 text-base">
+            {lines.map((l, i) => <li key={l} className={i === 0 ? "font-bold" : ""}>{l}</li>)}
+          </ul>
+          <p className="text-base mb-4" style={{ color: C.muted }}>Nothing is saved yet. You check each one first.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button ref={goRef} onClick={onReview} data-found-review className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+            style={{ background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }}>Review now</button>
+          <button onClick={onMore} data-found-more className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+            style={{ background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>Import more first</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onHealthRecords, onApply, onMeds, onImportMeds, onClose }) {
   const [files, setFiles] = useState([]);
   const [healthOk, setHealthOk] = useState(false);
@@ -4902,6 +4934,15 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
   const choose = (list, force) => { Array.from(list || []).forEach((file) => { queue.current = queue.current.then(() => readOne(file, force)); }); };
   const reading = files.some((f) => f.state === "reading");
   const count = (from) => imp.batch.filter((c) => c.from === from).length;
+  // How many found results the person has already been told about (see FoundPopup). First setup has its own steps.
+  const [told, setTold] = useState(imp.batch.length);
+  useEffect(() => { if (imp.batch.length < told) setTold(imp.batch.length); }, [imp.batch.length]);
+  const foundNew = !imp.first && imp.stage === "home" && !reading && imp.batch.length > told;
+  const foundLines = [`Results found: ${imp.batch.length}`,
+    ...([count("pdf"), count("epic"), count("health")].filter(Boolean).length > 1 ? [
+      count("pdf") > 0 && `From lab reports: ${count("pdf")}`,
+      count("epic") > 0 && `From your patient portal: ${count("epic")}`,
+      count("health") > 0 && `From Apple Health: ${count("health")}`].filter(Boolean) : [])];
   const systems = [...new Set(imp.batch.filter((c) => c.from === "epic").map((c) => c.srcName))];
   const box = { background: C.surface, border: `1px solid ${C.line}` };
   const fileNote = (f) => {
@@ -5098,7 +5139,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
 
         {IOS_APP && healthOk && (
           <section className="p-4 mb-3 rounded-lg" style={box} data-import-health>
-            <h3 className="text-base font-bold mb-1">Connect to your Apple Health</h3>
+            <h3 className="text-base font-bold mb-1">Apple Health</h3>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.
             </p>
@@ -5107,7 +5148,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Button disabled={!imp.batch.length || reading} onClick={() => setImp({ ...imp, stage: "review" })}>
+          <Button disabled={!imp.batch.length || reading} onClick={() => { setTold(imp.batch.length); setImp({ ...imp, stage: "review" }); }}>
             {reading ? "Reading your files…" : !imp.batch.length ? "Nothing to check yet" : `Check results: ${imp.batch.length}`}
           </Button>
           <Button kind="secondary" onClick={onClose}>Close</Button>
@@ -5128,6 +5169,10 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
         </div>
       </div>
       <div key={imp.stage} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
+      {foundNew && (
+        <FoundPopup lines={foundLines} onMore={() => setTold(imp.batch.length)}
+          onReview={() => { setTold(imp.batch.length); setImp({ ...imp, stage: "review" }); }} />
+      )}
     </div>
   );
 }
@@ -5328,6 +5373,10 @@ function MedImport({ record, cond, region, graphNames, onSave, onDates, onClose 
     return next;
   }));
   const chosen = cands.filter((c) => c.on && String(c.name || "").trim());
+  // How many found medicines the person has already been told about (see FoundPopup).
+  const [told, setTold] = useState(0);
+  const foundNew = stage === "home" && !busy && cands.length > told;
+  const review = () => { setTold(cands.length); setStage("review"); };
 
   const save = () => {
     const recs = chosen.map(medRecFromCand);
@@ -5497,6 +5546,17 @@ function MedImport({ record, cond, region, graphNames, onSave, onDates, onClose 
           <Button kind="secondary" disabled={Boolean(busy)} onClick={() => pdfRef.current && pdfRef.current.click()}>Choose a PDF file</Button>
           {status("pdf")}
         </section>
+        {/* The same order as Import labs: files first, then the patient portal, then Apple Health. */}
+        {epicOk && (
+          <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-epic-card>
+            <h3 className="text-base font-bold mb-1">Patient portal (Epic MyChart)</h3>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              Sign in to MyChart to copy the medicines you take now, with when each was first ordered and any dose changes.
+            </p>
+            <Button kind="secondary" disabled={Boolean(busy)} onClick={() => setStage("epic")}>Connect to your Health Record (Epic)</Button>
+            {status("epic")}
+          </section>
+        )}
         {IOS_APP && healthOk && (
           <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-health>
             <h3 className="text-base font-bold mb-1">Apple Health</h3>
@@ -5507,18 +5567,8 @@ function MedImport({ record, cond, region, graphNames, onSave, onDates, onClose 
             {status("health")}
           </section>
         )}
-        {epicOk && (
-          <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-epic-card>
-            <h3 className="text-base font-bold mb-1">Your health record (Epic MyChart)</h3>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>
-              Sign in to MyChart to copy the medicines you take now, with when each was first ordered and any dose changes.
-            </p>
-            <Button kind="secondary" disabled={Boolean(busy)} onClick={() => setStage("epic")}>Connect to MyChart</Button>
-            {status("epic")}
-          </section>
-        )}
         <div className="flex flex-wrap gap-2 mt-4">
-          <Button disabled={!cands.length || Boolean(busy)} onClick={() => setStage("review")}>
+          <Button disabled={!cands.length || Boolean(busy)} onClick={review}>
             {busy ? "Reading…" : cands.length ? `Check medicines: ${cands.length}` : "Nothing to check yet"}
           </Button>
           <Button kind="secondary" onClick={onClose}>Close</Button>
@@ -5537,6 +5587,7 @@ function MedImport({ record, cond, region, graphNames, onSave, onDates, onClose 
         </div>
       </div>
       <div key={stage} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
+      {foundNew && <FoundPopup lines={[`Medicines found: ${cands.length}`]} onMore={() => setTold(cands.length)} onReview={review} />}
     </div>
   );
 }

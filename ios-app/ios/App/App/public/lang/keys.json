@@ -4143,5 +4143,10 @@
   "Import your lab results",
   "Tap Data at the bottom of the screen, then Import labs. Choose PDF lab reports saved on this phone, sign in to your patient portal (Epic MyChart), or connect Apple Health. You check each result before anything is saved.",
   "Import your medicines",
-  "Tap Import medications to bring in your medicines from a photo or a file. Medicines already in your list are never changed. Then add the date you started each one, so it shows on your graphs."
+  "Tap Import medications to bring in your medicines from a photo or a file. Medicines already in your list are never changed. Then add the date you started each one, so it shows on your graphs.",
+  "Review imported data",
+  "Results found: {0}",
+  "Nothing is saved yet. You check each one first.",
+  "Review now",
+  "Import more first"
 ]

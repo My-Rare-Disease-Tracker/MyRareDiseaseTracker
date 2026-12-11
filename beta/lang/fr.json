@@ -4143,5 +4143,10 @@
   "Importez vos analyses",
   "Touchez Données en bas de l'écran, puis Importer des analyses. Choisissez des comptes rendus de laboratoire en PDF enregistrés sur ce téléphone, connectez-vous à votre portail patient (Epic MyChart) ou connectez Apple Santé. Vous vérifiez chaque résultat avant tout enregistrement.",
   "Importez vos médicaments",
-  "Touchez Importer des médicaments pour ajouter vos médicaments à partir d'une photo ou d'un fichier. Les médicaments déjà dans votre liste ne sont jamais modifiés. Ajoutez ensuite la date à laquelle vous avez commencé chacun, pour qu'il apparaisse sur vos graphiques."
+  "Touchez Importer des médicaments pour ajouter vos médicaments à partir d'une photo ou d'un fichier. Les médicaments déjà dans votre liste ne sont jamais modifiés. Ajoutez ensuite la date à laquelle vous avez commencé chacun, pour qu'il apparaisse sur vos graphiques.",
+  "Vérifier les données importées",
+  "Résultats trouvés : {0}",
+  "Rien n’est encore enregistré. Vous vérifiez d’abord chaque élément.",
+  "Vérifier maintenant",
+  "Importer d’autres données d’abord"
 ]
