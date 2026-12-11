@@ -206,12 +206,14 @@ const THEMES = {
     "on-accent": "#FFFFFF", subtle: "#F5F8FA", chip: "#DCE4E9", grid: "#E6EBEF", guide: "#9AA5B1", error: "#B3261E",
     "accent-soft": "#E6F2F3", field: "#FAFBFC", invert: "#1B2B3A", "on-invert": "#FFFFFF", hero: "#0B4F57",
     "hero-text": "#A9D3D6", "hero-sub": "#7FB3B8", shadow: "rgba(27,43,58,0.15)", scrim: "rgba(14,23,29,0.45)", mix: "100%",
+    go: "#1E7A3C", "on-go": "#FFFFFF",
   },
   dark: {
     bg: "#060A12", surface: "#0E1623", ink: "#E6EDF5", muted: "#9AAEC2", line: "#22324A", accent: "#46C8E6",
     "on-accent": "#04121A", subtle: "#121C2C", chip: "#1A2740", grid: "#1A2639", guide: "#6A819A", error: "#FF8A80",
     "accent-soft": "#0E2A3A", field: "#0A111C", invert: "#E6EDF5", "on-invert": "#060A12", hero: "#03060C",
     "hero-text": "#A9D3D6", "hero-sub": "#7FB3B8", shadow: "rgba(0,0,0,0.5)", scrim: "rgba(0,0,0,0.6)", mix: "62%",
+    go: "#74AD86", "on-go": "#04121A",
   },
 };
 const vars = (t) => Object.entries(t).map(([k, v]) => `--${k}:${v};`).join("");
@@ -229,8 +231,8 @@ html,body{background:var(--bg);color:var(--ink)}
 // "Easier to see" settings: bigger text everywhere (charts too) and high contrast. Kept on this device only.
 export const TEXT_KEY = "fabry-tracker-textsize";
 export const CONTRAST_KEY = "fabry-tracker-contrast";
-const HC_LIGHT = "--muted:#14223A !important;--line:#4A5866 !important;--grid:#B4BEC8 !important;--guide:#14223A !important;--accent:#08535B !important;";
-const HC_DARK = "--muted:#E6EDF5 !important;--line:#8DA2B8 !important;--grid:#3A4C64 !important;--guide:#E6EDF5 !important;--accent:#7FE0F5 !important;";
+const HC_LIGHT = "--muted:#14223A !important;--line:#4A5866 !important;--grid:#B4BEC8 !important;--guide:#14223A !important;--accent:#08535B !important;--go:#155E2D !important;";
+const HC_DARK = "--muted:#E6EDF5 !important;--line:#8DA2B8 !important;--grid:#3A4C64 !important;--guide:#E6EDF5 !important;--accent:#7FE0F5 !important;--go:#9BD8AC !important;";
 const A11Y_CSS = `:root[data-text="large"]{font-size:112.5%}
 :root[data-text="largest"]{font-size:125%}
 :root[data-text="large"] svg text{font-size:12.5px}
@@ -290,6 +292,12 @@ const C = Object.fromEntries(Object.keys(THEMES.light).map((k) => [
 ]));
 // Data colors (treatments, symptoms) are lightened in dark mode so they stay readable.
 const hue = (hex) => `color-mix(in srgb, ${hex} var(--mix), #FFFFFF)`;
+// Colors of a 1-to-10 score button. The color deepens toward the top number. Up to 7 the number is written in the
+// normal text color on a light tint; above 7 it is white on a nearly solid color. Both keep the number easy to read
+// (contrast of at least 4.5 to 1), which white on a mid tint did not.
+const scoreTone = (rgb, depth) => (depth > 7
+  ? { background: `rgba(${rgb},${Math.min(1, 0.93 + (depth - 7) * 0.0234).toFixed(3)})`, color: "#FFFFFF" }
+  : { background: `rgba(${rgb},${0.06 + depth * 0.07})`, color: C.ink });
 
 const THEME_KEY = "fabry-tracker-theme";
 const THEME_OPTIONS = [
@@ -505,8 +513,8 @@ const MEDS = [
     examples: ["Losartan", "Valsartan", "Irbesartan", "Olmesartan", "Telmisartan", "Candesartan", "Azilsartan"] },
   { id: "sglt2", group: "kidney", name: "SGLT2 inhibitor (dapagliflozin, empagliflozin)", short: "SGLT2i", className: "SGLT2 inhibitor", color: hue("#1F7A5A") },
   { id: "statin", group: "statin", name: "Statin (atorvastatin, rosuvastatin and others)", short: "Statin", className: "Statin", color: hue("#7A5C2E") },
-  { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#138D75") },
-  { id: "pregabalin", group: "pain", name: "Pregabalin (Lyrica)", short: "Lyrica", color: hue("#2E86C1") },
+  { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#12846D") },
+  { id: "pregabalin", group: "pain", name: "Pregabalin (Lyrica)", short: "Lyrica", color: hue("#2A7AB0") },
   { id: "carbamazepine", group: "pain", name: "Carbamazepine (Tegretol or Carbatrol)", short: "Carbamazepine", color: hue("#A04000") },
   { id: "amitriptyline", group: "pain", name: "Amitriptyline (Elavil)", short: "Elavil", color: hue("#6C3483") },
   { id: "opioid", group: "pain", name: "Opioid (narcotic) pain medicine", short: "Opioid", color: hue("#7B241C") },
@@ -3177,7 +3185,7 @@ function QuickInfusion({ standing, onSave }) {
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <button key={n} onClick={() => setF({ ...f, sev: n })} aria-pressed={f.sev === n} aria-label={`Reaction ${n} out of 10`}
                 className="fx-press py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2"
-                style={{ background: `rgba(179,38,30,${0.06 + n * 0.07})`, color: n > 6 ? "#FFFFFF" : C.ink,
+                style={{ ...scoreTone("179,38,30", n),
                   boxShadow: f.sev === n ? `0 0 0 3px ${C.surface}, 0 0 0 6px ${C.accent}` : "none" }}>
                 {n}
               </button>
@@ -3426,7 +3434,7 @@ function TiterChart({ metric, entries, meds, domain, onTable }) {
 
 // Hearing charts. Like an audiogram, 0 dB is at the top and lower on the chart means more hearing loss.
 const EAR_COLORS = { L: "#1D5FA8", R: "#B3261E" }; // audiology convention: left blue, right red
-const HZ_COLORS = { 4000: "#B26A00", 8000: "#6B4FA0" };
+const HZ_COLORS = { 4000: "#A96500", 8000: "#6B4FA0" };
 const HZ_NAME = (hz) => (hz >= 1000 ? `${hz / 1000}k Hz` : `${hz} Hz`);
 function HearingChart({ kind, entries, meds, domain, onTable }) {
   const [infoBtn, infoBubble] = useInfo(kind);
@@ -6959,13 +6967,12 @@ function Field({ label, children, info }) {
   );
 }
 
-// kind "go": bright green as soon as it can be pressed (and the usual faded look until then). The text on the green is
-// near-black, which reads at about 9:1 in the light and dark looks and every color palette.
-const GO_GREEN = "#22C55E";
-const GO_INK = "#04220F";
+// kind "go": turns green with a soft halo as soon as it can be pressed (and the usual faded look until then). The
+// green is the app's own (the Green palette's): deep with white text in the light look, soft with near-black text in
+// the dark look. Both read at more than 5:1.
 function Button({ children, onClick, kind = "primary", disabled }) {
   const style = kind === "go" && !disabled
-    ? { background: GO_GREEN, color: GO_INK, border: `2px solid ${GO_INK}` }
+    ? { background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }
     : kind === "primary" || kind === "go"
     ? { background: C.accent, color: C.onAccent }
     : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
@@ -12095,7 +12102,7 @@ function FabryTracker() {
                         aria-label={row.hours ? `Log hours of ${row.name} today: ${n}` : `Log ${row.name || row.id} ${n} out of 10`}
                         aria-pressed={row.daily ? todays : undefined}
                         className={`fx-press py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 ${popped === `${row.id}-${n}` ? "fx-pop" : ""}`}
-                        style={{ background: `rgba(${row.rgb},${0.06 + depth * 0.07})`, color: depth > 6 ? "#FFFFFF" : C.ink,
+                        style={{ ...scoreTone(row.rgb, depth),
                           outline: todays ? `3px solid ${C.ink}` : undefined, outlineOffset: todays ? 1 : undefined }}>
                         {n}
                       </button>
