@@ -3867,21 +3867,43 @@ function healthRows(raw, wanted) {
   return byDate;
 }
 
-// Health systems this record updates from by itself (iPhone app), each with a Stop button.
-function PortalLinkList({ links, onStop }) {
+// Automatic updates from Apple Health (iPhone app). They turn on when the patient connects Apple Health (or Health
+// Records) and stay on until the patient chooses Stop under Data or takes the permission away in the iPhone's
+// Settings. Saved in the record as `healthAuto` and `healthRecordsAuto`: { on, since, lastCheck }. Only results dated
+// on or after `since` are looked for, because everything older was already offered when the patient connected.
+// A record that added Apple Health results before this existed counts as on, from the day it last added some.
+const healthAutoOf = (rec) => {
+  const a = rec && rec.healthAuto;
+  if (a && typeof a === "object") return a.on && a.since ? a : null;
+  return rec && rec.lastHealth && rec.lastHealth.date ? { on: true, since: rec.lastHealth.date } : null;
+};
+const healthRecordsAutoOf = (rec) => {
+  const a = rec && rec.healthRecordsAuto;
+  return a && typeof a === "object" && a.on && a.since ? a : null;
+};
+// The Apple Health measurements a condition's charts use.
+const healthWanted = (cond) => new Set(["heightCm", ...cond.categories.flatMap((c) => c.charts).filter((k) => ["sbp", "dbp", "hr", "weight"].includes(k))]);
+
+// What this record updates from by itself (iPhone app): health systems and Apple Health, each with a Stop button.
+function PortalLinkList({ links, onStop, health, healthRecords, onStopHealth, onStopHealthRecords }) {
   const list = Array.isArray(links) ? links.filter((l) => l && l.tag) : [];
-  if (!list.length) return null;
+  const rows = [
+    ...list.map((l) => ({ key: l.tag, name: l.systemName, lastCheck: l.lastCheck, stop: () => onStop(l), plain: true })),
+    ...(IOS_APP && health && onStopHealth ? [{ key: "apple-health", name: "Apple Health", lastCheck: health.lastCheck, stop: onStopHealth }] : []),
+    ...(IOS_APP && healthRecords && onStopHealthRecords ? [{ key: "health-records", name: "Health Records", lastCheck: healthRecords.lastCheck, stop: onStopHealthRecords }] : []),
+  ];
+  if (!rows.length) return null;
   return (
-    <ul className="mb-3">
-      {list.map((l) => (
-        <li key={l.tag} className="flex items-center justify-between gap-3 py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
+    <ul className="mb-3" data-auto-updates>
+      {rows.map((l) => (
+        <li key={l.key} className="flex items-center justify-between gap-3 py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
           <span>
-            <span className="font-bold">{l.systemName}</span>
+            {l.plain ? <span className="font-bold" data-no-translate>{l.name}</span> : <span className="font-bold">{l.name}</span>}
             <span className="block" style={{ color: C.muted }}>
               {l.lastCheck ? `Looks for new results each time you open the app. Last checked ${fmtDate(toT(l.lastCheck))}.` : "Looks for new results each time you open the app."}
             </span>
           </span>
-          <Button kind="secondary" onClick={() => onStop(l)}>Stop</Button>
+          <Button kind="secondary" onClick={l.stop}>Stop</Button>
         </li>
       ))}
     </ul>
@@ -3913,7 +3935,20 @@ function recordObservations(rows) {
   });
   return out;
 }
-function HealthRecordsDialog({ cond, onAdd, onClose }) {
+// Reads Health Records and returns the results for this condition's charts, ready for the review page.
+async function healthRecordCandidates(cond) {
+  const raw = await healthRecordsRead();
+  const allowed = condMetricIds(cond);
+  const labs = recordObservations(raw.labs), vitals = recordObservations(raw.vitals);
+  const sourceOf = {};
+  [...labs, ...vitals].forEach((o) => { if (o.res.id) sourceOf[String(o.res.id)] = o.source; });
+  // The same rules as the MyChart connection: tests matched by code, units converted, one vital sign a day.
+  const found = [...mapObservations(labs.map((o) => o.res)).entries, ...mapVitals(vitals.map((o) => o.res))].filter((e) => allowed.has(e.metric));
+  return found.map((e) => ({ key: uid(), metric: e.metric, date: e.date, value: e.value, from: "health",
+    srcName: sourceOf[String(e.fhirId).split(":")[0]] || "Apple Health", fhirId: e.fhirId, flags: [] }));
+}
+const AUTO_HEALTH_NOTE = "After you connect, the app looks for new results each time you open it and asks you to check them. To stop, open Data and choose Stop.";
+function HealthRecordsDialog({ cond, onAdd, onConnected, onClose }) {
   const [stage, setStage] = useState("intro");
   const [err, setErr] = useState("");
   const start = async () => {
@@ -3922,15 +3957,8 @@ function HealthRecordsDialog({ cond, onAdd, onClose }) {
     try {
       await healthRecordsConnect();
       setStage("reading");
-      const raw = await healthRecordsRead();
-      const allowed = condMetricIds(cond);
-      const labs = recordObservations(raw.labs), vitals = recordObservations(raw.vitals);
-      const sourceOf = {};
-      [...labs, ...vitals].forEach((o) => { if (o.res.id) sourceOf[String(o.res.id)] = o.source; });
-      // The same rules as the MyChart connection: tests matched by code, units converted, one vital sign a day.
-      const found = [...mapObservations(labs.map((o) => o.res)).entries, ...mapVitals(vitals.map((o) => o.res))].filter((e) => allowed.has(e.metric));
-      const cands = found.map((e) => ({ key: uid(), metric: e.metric, date: e.date, value: e.value, from: "health",
-        srcName: sourceOf[String(e.fhirId).split(":")[0]] || "Apple Health", fhirId: e.fhirId, flags: [] }));
+      const cands = await healthRecordCandidates(cond);
+      if (onConnected) onConnected();
       if (!cands.length) { setStage("none"); return; }
       onAdd(cands);
       onClose();
@@ -3960,7 +3988,8 @@ function HealthRecordsDialog({ cond, onAdd, onClose }) {
               <li className="mb-1">First connect your hospital in the Health app: tap your picture, then Health Records, then Add Account.</li>
               <li className="mb-1">Your iPhone will ask which records to share. Lab results and vital signs are all this app reads.</li>
               <li className="mb-1">It only reads. Nothing is written to Apple Health, and nothing is sent to us or anyone else.</li>
-              <li>You check every result before it is saved.</li>
+              <li className="mb-1">You check every result before it is saved.</li>
+              <li>{AUTO_HEALTH_NOTE}</li>
             </ul>
             {err && <p className="text-sm mb-3" role="alert" style={{ color: C.error }}>{err}</p>}
             <div className="flex gap-2">
@@ -3976,7 +4005,7 @@ function HealthRecordsDialog({ cond, onAdd, onClose }) {
   );
 }
 
-function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
+function AppleHealthDialog({ cond, entries, onAdd, onConnected, onClose }) {
   const [stage, setStage] = useState("intro");
   const [found, setFound] = useState(null);
   const [err, setErr] = useState("");
@@ -3984,7 +4013,7 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
   const [medsOk, setMedsOk] = useState(null); // null until the iPhone has answered
   useEffect(() => { if (IOS_APP) healthMedsAvailable().then(setMedsOk); }, []);
   const medIndex = useMemo(() => medIndexFor(cond), [cond.id]);
-  const wanted = new Set(["heightCm", ...cond.categories.flatMap((c) => c.charts).filter((k) => ["sbp", "dbp", "hr", "weight"].includes(k))]);
+  const wanted = healthWanted(cond);
   const names = { sbp: "blood pressure (top number)", dbp: "blood pressure (bottom number)", hr: "resting heart rate", weight: "weight", heightCm: "height" };
   const start = async () => {
     setErr("");
@@ -3993,6 +4022,7 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
       await healthConnect();
       setStage("reading");
       const byDate = healthRows(await healthRead(HEALTH_DAYS), wanted);
+      if (onConnected) onConnected();
       // Skip any day that already has that result (typed by hand or added before).
       const have = new Set(entries.flatMap((e) => Object.keys(e).filter((k) => hasVal(e[k])).map((k) => `${e.date}|${k}`)));
       const fresh = {};
@@ -4035,6 +4065,7 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
             Medicines can be imported from Apple Health only on an iPhone with iOS 26 or newer.
             {medsOk === false && " This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."}
           </li>
+          <li className="mb-1">{AUTO_HEALTH_NOTE}</li>
           <li>You can stop sharing anytime in the Health app: tap your picture, then Apps, then this app.</li>
         </ul>
         {err && <p className="text-sm mb-3" role="alert" style={{ color: C.error }}>{err}</p>}
@@ -4816,7 +4847,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
         <p className="text-base mb-3" style={{ color: C.muted }}>Nothing is saved until you choose Add results at the bottom of this page.</p>
       )}
       {medsNext > 0 && (
-        <p className="text-sm mb-1" data-import-meds-next><span className="font-bold">{`Medicines found: ${medsNext}`}</span>{" "}<span>Your medicines are on the next step.</span></p>
+        <p className="text-base mb-2 p-3 rounded-md" style={{ background: C.accentSoft }} data-import-meds-next><span className="font-bold">{`Medicines found: ${medsNext}`}</span>{" "}<span>Your medicines are on the next step.</span></p>
       )}
       {plan.inRecord > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because your record already has them: ${plan.inRecord}`}</p>}
       {plan.repeats > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because the same result was found more than once: ${plan.repeats}`}</p>}
@@ -4901,10 +4932,12 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
         );
       })}
 
-      <div className="flex flex-wrap gap-2 mt-5">
+      {/* Said again next to the buttons, since a long list pushes the note at the top off the screen. */}
+      {medsNext > 0 && <p className="text-sm mt-5" style={{ color: C.muted }} data-import-meds-after>Your medicines are on the next step.</p>}
+      <div className={`flex flex-wrap gap-2 ${medsNext > 0 ? "mt-2" : "mt-5"}`}>
         {chosen.length > 0 && <Button onClick={apply}>{`Add results: ${chosen.length}`}</Button>}
         {/* With medicines waiting, the review goes on to them even when no result is added. */}
-        {!chosen.length && medsNext > 0 && <Button onClick={apply}>Continue</Button>}
+        {!chosen.length && medsNext > 0 && <Button onClick={apply}>Continue to medications</Button>}
         {onBack && <Button kind="secondary" onClick={onBack}>Add more records</Button>}
         <Button kind="secondary" onClick={onCancel}>{nothing && !medsNext ? "Close" : "Cancel import"}</Button>
       </div>
@@ -4956,6 +4989,32 @@ function FoundPopup({ lines, onReview, onMore }) {
           <button onClick={onMore} data-found-more className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
             style={{ background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>Import more first</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// The popup shown once results are added and medicines are still waiting, so the step on to medicines isn't missed.
+// The medicines page is already open behind it.
+function MedsNextPopup({ results, meds, onGo }) {
+  const goRef = useRef(null);
+  useEffect(() => {
+    if (goRef.current) goRef.current.focus();
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); onGo(); } };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+  return (
+    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ background: C.scrim, zIndex: 60 }} data-meds-next-popup>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="meds-next-title" aria-describedby="meds-next-detail"
+        className="fx-fade w-full max-w-sm rounded-lg p-5" style={{ background: C.surface, color: C.ink, boxShadow: `0 8px 30px ${C.shadow}` }}>
+        <h2 id="meds-next-title" className="text-xl font-bold mb-2">Now check your medicines</h2>
+        <ul id="meds-next-detail" className="mb-4 text-base">
+          <li>{`Results added to your record: ${results}`}</li>
+          <li className="font-bold">{`Medicines found: ${meds}`}</li>
+        </ul>
+        <button ref={goRef} onClick={onGo} data-meds-next-go className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+          style={{ background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }}>Continue to medications</button>
       </div>
     </div>
   );
@@ -5164,7 +5223,12 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     if (imp.first) setImp((s) => (s ? { ...s, stage: "home", batch: [] } : s));
     else onFinish(added.current);
   };
-  const afterLabs = () => { if (cands.length) goStage("medreview"); else finish(); };
+  // Results just added with medicines still to check: a popup says so over the medicines page (see MedsNextPopup).
+  const [medsNext, setMedsNext] = useState(0);
+  // Each step of the review starts at its top, so its heading is the first thing seen.
+  const hubRef = useRef(null);
+  useEffect(() => { if (hubRef.current) hubRef.current.scrollTop = 0; }, [imp.stage]);
+  const afterLabs = (count) => { if (cands.length) { if (count) setMedsNext(count); goStage("medreview"); } else finish(); };
 
   const change = (key, patch) => setCands((list) => list.map((c) => {
     if (c.key !== key) return c;
@@ -5203,7 +5267,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   let body;
   if (imp.stage === "review") {
     body = <ImportReview key={imp.batch.length} batch={imp.batch} record={record} units={units} medsNext={cands.length}
-      onApply={(sel) => { onApply(sel); added.current.labs += sel.add.length; afterLabs(); }}
+      onApply={(sel) => { onApply(sel); added.current.labs += sel.add.length; afterLabs(sel.add.length); }}
       onBack={() => goStage("home")} onCancel={finish} />;
   } else if (imp.stage === "medreview") {
     body = (
@@ -5536,7 +5600,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   }
   const title = imp.first ? "Add your records" : "Import data";
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub ref={hubRef}
       style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="sticky top-0 z-10" style={{ background: C.bg, borderBottom: `1px solid ${C.line}` }}>
         <div className="max-w-xl mx-auto px-4 flex items-center justify-between" style={{ height: 52 }}>
@@ -5547,6 +5611,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       </div>
       <div key={`${imp.stage}-${imp.first ? imp.step || 0 : ""}`} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
       {foundNew && <FoundPopup lines={foundLines} onMore={() => setTold(total)} onReview={review} />}
+      {medsNext > 0 && imp.stage === "medreview" && cands.length > 0 && <MedsNextPopup results={medsNext} meds={cands.length} onGo={() => setMedsNext(0)} />}
     </div>
   );
 }
@@ -5601,9 +5666,9 @@ async function autoUpdateToken(link) {
   try {
     signature = await portalKeySign(link.tag, `${head}.${body}`);
   } catch (e) {
-    throw Object.assign(new Error("This phone's key for the connection is missing"), { ended: true });
+    throw Object.assign(new Error("This phone's key for the connection is missing"), { ended: true, why: "no key" });
   }
-  if (!signature) throw Object.assign(new Error("This phone's key for the connection is missing"), { ended: true });
+  if (!signature) throw Object.assign(new Error("This phone's key for the connection is missing"), { ended: true, why: "no key" });
   let r;
   try {
     r = await nativeHttp(link.tokenEndpoint, {
@@ -5621,7 +5686,7 @@ async function autoUpdateToken(link) {
   if (r.status >= 200 && r.status < 300 && json && json.access_token) return json;
   const code = (json && json.error) || "";
   if ([400, 401, 403].includes(r.status) && /invalid_grant|invalid_client|unauthorized_client|access_denied/.test(code)) {
-    throw Object.assign(new Error("ended"), { ended: true });
+    throw Object.assign(new Error("ended"), { ended: true, why: `${code} ${r.status}` });
   }
   throw new Error(`error ${r.status}`);
 }
@@ -5639,7 +5704,7 @@ function linkSystem(link) {
 // Reads the latest results for a saved link. Resolves with the same shape as finishSignIn (without `link`).
 async function autoUpdateRecord(link) {
   const system = linkSystem(link);
-  if (!system) throw Object.assign(new Error("That health system is no longer in the list"), { ended: true });
+  if (!system) throw Object.assign(new Error("That health system is no longer in the list"), { ended: true, why: "not listed" });
   const token = await autoUpdateToken(link);
   return downloadRecord(system, token.access_token, String(token.patient || link.patient));
 }
@@ -5831,6 +5896,8 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           "Have your MyChart username and password ready. If you've forgotten them, use MyChart's \"Forgot\" link on the sign-in page.",
           `You'll leave ${APP_INFO.name} for a moment and see ${system ? system.name : "your health system"}'s MyChart sign-in page. Sign in there.`,
           `MyChart will ask whether ${APP_INFO.name} may see your information. Choose Allow.`,
+          // Automatic updates last only as long as the patient allows on MyChart's own page.
+          ...(IOS_APP ? ["If MyChart asks how long to allow access, choose the longest time it offers. New results then keep coming in by themselves until that time runs out."] : []),
           `You'll come back here automatically to review your results.`,
         ]} />
         {!clientReady && (
@@ -5989,7 +6056,7 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           <h3 className="text-base font-bold mb-1">Getting new results later</h3>
           <p className="text-sm mb-3">
             {connect.linked
-              ? `Each time you open ${APP_INFO.name}, it checks ${connect.systemName} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.`
+              ? `Each time you open ${APP_INFO.name}, it checks ${dyn(connect.systemName)} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice.`
               : "After your next lab tests, open Data, choose Import data, then Connect to your Health Record (Epic), and sign in again. Results you've already added won't be added twice."}
           </p>
           <h3 className="text-base font-bold mb-1">Stopping sharing</h3>
@@ -10617,6 +10684,7 @@ function FabryTracker() {
     const epic = sel.add.filter((c) => c.from === "epic");
     const health = sel.add.filter((c) => c.from === "health");
     const leftIds = sel.left.map((c) => c.fhirId).filter(Boolean);
+    const leftHealth = sel.left.filter((c) => c.from === "health" && !c.fhirId).map((c) => `${c.date}|${c.metric}`);
     setData((d) => {
       // A typed result the patient chose to swap for the imported one is taken out; the rest of that visit stays.
       const entries = d.entries.flatMap((e) => {
@@ -10635,6 +10703,8 @@ function FabryTracker() {
           ...files.map((h) => ({ h, date: today() }))].slice(-300) } : {}),
         // Health record results the patient left out aren't offered again by automatic updates.
         ...(leftIds.length ? { importSkipped: [...new Set([...(Array.isArray(d.importSkipped) ? d.importSkipped : []), ...leftIds])].slice(-3000) } : {}),
+        // The same for Apple Health measurements the patient left out (kept as "date|test").
+        ...(leftHealth.length ? { healthSkipped: [...new Set([...(Array.isArray(d.healthSkipped) ? d.healthSkipped : []), ...leftHealth])].slice(-3000) } : {}),
       };
     });
     setPortalNew((pn) => { if (!pn[activeId]) return pn; const x = { ...pn }; delete x[activeId]; return x; });
@@ -10657,8 +10727,16 @@ function FabryTracker() {
       const links = Array.isArray(d.portalLinks) ? d.portalLinks : [];
       links.filter((l) => l.systemId === link.systemId && l.tag !== link.tag).forEach((l) => portalKeyRemove(l.tag));
       if (links.some((l) => l.tag === link.tag)) return d;
-      return { ...d, portalLinks: [...links.filter((l) => l.systemId !== link.systemId), link] };
+      return { ...d, portalLinks: [...links.filter((l) => l.systemId !== link.systemId), link],
+        // Connected again, so the notice that its updates had ended goes away.
+        ...(Array.isArray(d.portalEnded) ? { portalEnded: d.portalEnded.filter((x) => x.systemId !== link.systemId) } : {}) };
     });
+  };
+  // Automatic updates from Apple Health and Health Records (see healthAutoOf): on once connected, off with Stop.
+  const healthAutoOn = (field) => setData((d) => ({ ...d, [field]: { on: true, since: today(), lastCheck: today() } }));
+  const healthAutoStop = (field) => {
+    setData((d) => ({ ...d, [field]: { on: false } }));
+    setPortalNew((pn) => (pn[activeId] ? { ...pn, [activeId]: pn[activeId].filter((c) => c.from !== "health" || Boolean(c.fhirId) !== (field === "healthRecordsAuto")) } : pn));
   };
   const unlinkPortal = (link) => {
     portalKeyRemove(link.tag);
@@ -10696,22 +10774,117 @@ function FabryTracker() {
             const waiting = [...plan.add, ...plan.probable.map((x) => x.cand)];
             setRecords((rs) => {
               const x = rs[pid];
-              if (!x || !(x.portalLinks || []).some((l) => l.tag === link.tag && l.lastCheck !== today())) return rs;
-              return { ...rs, [pid]: { ...x, portalLinks: x.portalLinks.map((l) => (l.tag === link.tag ? { ...l, lastCheck: today() } : l)) } };
+              if (!x || !(x.portalLinks || []).some((l) => l.tag === link.tag && (l.lastCheck !== today() || l.refused))) return rs;
+              return { ...rs, [pid]: { ...x, portalLinks: x.portalLinks.map((l) => {
+                if (l.tag !== link.tag) return l;
+                const { refused, refusedTries, ...rest } = l;
+                return { ...rest, lastCheck: today() };
+              }) } };
             });
             if (waiting.length) {
               setPortalNew((pn) => ({ ...pn, [pid]: [...(pn[pid] || []).filter((c) => !waiting.some((w) => w.fhirId === c.fhirId)), ...waiting] }));
             }
           } catch (e) {
             if (!e.ended) continue; // offline or a passing problem: try again later
+            // One refusal doesn't end automatic updates: a health system can refuse for a passing reason (its own
+            // upkeep, or a phone clock that is off). They end only when it has refused at least 3 times over at
+            // least 2 days. Until then the connection is kept and tried again each time the app opens.
+            const now = (recordsRef.current[pid] && (recordsRef.current[pid].portalLinks || []).find((l) => l.tag === link.tag)) || link;
+            const since = now.refused || today();
+            const tries = (now.refusedTries || 0) + 1;
+            if (tries < 3 || toT(today()) - toT(since) < 2 * 86400000) {
+              setRecords((rs) => (rs[pid] ? { ...rs, [pid]: { ...rs[pid],
+                portalLinks: (rs[pid].portalLinks || []).map((l) => (l.tag === link.tag ? { ...l, refused: since, refusedTries: tries } : l)) } } : rs));
+              continue;
+            }
             portalKeyRemove(link.tag);
+            // The notice stays on Trends, with a button to connect again, until the patient deals with it.
             setRecords((rs) => (rs[pid] ? { ...rs, [pid]: { ...rs[pid],
-              portalLinks: (rs[pid].portalLinks || []).filter((l) => l.tag !== link.tag) } } : rs));
-            setToast({ text: `Automatic updates from ${dyn(link.systemName)} have ended. To keep getting new results, connect again under Data.` });
+              portalLinks: (rs[pid].portalLinks || []).filter((l) => l.tag !== link.tag),
+              portalEnded: [...(Array.isArray(rs[pid].portalEnded) ? rs[pid].portalEnded : []).filter((x) => x.systemId !== link.systemId),
+                { systemId: link.systemId, systemName: link.systemName, date: today(), why: String(e.why || "").slice(0, 60) }].slice(-5) } } : rs));
           }
         }
       } finally {
         portalBusy.current = false;
+      }
+    };
+    run(true);
+    const onShow = () => { if (!document.hidden) run(false); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [loaded, activeId]);
+
+  // The same for Apple Health and Health Records, once the patient has connected them (see healthAutoOf): looked at
+  // when the record opens and when the app comes back to the front after 30 minutes. Reading never shows a
+  // permission sheet; if the patient has taken the permission away, the iPhone simply hands over nothing.
+  const healthBusy = useRef(false);
+  const healthChecked = useRef({});
+  useEffect(() => {
+    if (!IOS_APP || !loaded) return undefined;
+    const run = async (first) => {
+      if (healthBusy.current || document.hidden) return;
+      const pid = peopleRef.current.active;
+      const rec = recordsRef.current[pid];
+      const auto = healthAutoOf(rec), autoRec = healthRecordsAutoOf(rec);
+      if (!auto && !autoRec) return;
+      if (!first && Date.now() - (healthChecked.current[pid] || 0) < 30 * 60 * 1000) return;
+      healthChecked.current[pid] = Date.now();
+      healthBusy.current = true;
+      try {
+        const cond = condOf(rec);
+        const cands = [];
+        const read = {};
+        if (auto) {
+          try {
+            const days = Math.min(HEALTH_DAYS, Math.max(2, Math.round((toT(today()) - toT(auto.since)) / 86400000) + 2));
+            const byDate = healthRows(await healthRead(days), healthWanted(cond));
+            const have = new Set((rec.entries || []).flatMap((e) => Object.keys(e).filter((k) => hasVal(e[k])).map((k) => `${e.date}|${k}`)));
+            const skipped = new Set(Array.isArray(rec.healthSkipped) ? rec.healthSkipped : []);
+            const fresh = {};
+            Object.entries(byDate).forEach(([date, vals]) => {
+              if (date < auto.since) return;
+              Object.entries(vals).forEach(([k, v]) => {
+                if (have.has(`${date}|${k}`) || skipped.has(`${date}|${k}`)) return;
+                (fresh[date] = fresh[date] || {})[k] = v;
+              });
+            });
+            cands.push(...healthCandidates(fresh));
+            read.healthAuto = true;
+          } catch (e) { /* Apple Health couldn't be read this time: try again later */ }
+        }
+        if (autoRec) {
+          try {
+            const skipped = new Set(Array.isArray(rec.importSkipped) ? rec.importSkipped : []);
+            // A result can reach Health Records some days after its own date, so two weeks before connecting count too.
+            const from = localDate(toT(autoRec.since) - 14 * 86400000);
+            cands.push(...(await healthRecordCandidates(cond)).filter((c) => c.date >= from && !skipped.has(c.fhirId)));
+            read.healthRecordsAuto = true;
+          } catch (e) { /* try again later */ }
+        }
+        const cur = recordsRef.current[pid];
+        if (!cur) return;
+        const plan = planImport(cands, cur.entries || [], { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET });
+        const waiting = [...plan.add, ...plan.probable.map((x) => x.cand)];
+        setRecords((rs) => {
+          const x = rs[pid];
+          if (!x) return rs;
+          const next = { ...x };
+          let changed = false;
+          Object.keys(read).forEach((f) => {
+            const a = f === "healthAuto" ? healthAutoOf(x) : healthRecordsAutoOf(x);
+            if (a && a.lastCheck !== today()) { next[f] = { ...a, lastCheck: today() }; changed = true; }
+          });
+          return changed ? { ...rs, [pid]: next } : rs;
+        });
+        // What Apple Health found replaces what it found last time; results waiting from a health system stay.
+        setPortalNew((pn) => {
+          const rest = (pn[pid] || []).filter((c) => c.from !== "health");
+          if (!rest.length && !waiting.length) { if (!pn[pid]) return pn; const x = { ...pn }; delete x[pid]; return x; }
+          return { ...pn, [pid]: [...rest, ...waiting] };
+        });
+      } finally {
+        healthBusy.current = false;
       }
     };
     run(true);
@@ -12197,6 +12370,19 @@ function FabryTracker() {
                 </div>
               </section>
             )}
+            {IOS_APP && (Array.isArray(data.portalEnded) ? data.portalEnded : []).length > 0 && !tourOn && !imp && data.portalEnded.map((x) => (
+              <section key={x.systemId} className="fx-fade p-4 mb-4 rounded-lg" role="status" data-updates-ended
+                style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
+                <p className="text-base font-bold mb-3">
+                  {`Automatic updates from ${dyn(x.systemName)} have ended. To keep getting new results, connect again under Data.`}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button onClick={() => setConnect({ stage: "intro" })}>Connect again</Button>
+                  <Button kind="secondary" onClick={() => setData((d) => ({ ...d, portalEnded: (d.portalEnded || []).filter((y) => y.systemId !== x.systemId) }))}>Not now</Button>
+                  {x.why ? <span className="text-xs" style={{ color: C.muted }} data-no-translate>{`(${x.why})`}</span> : null}
+                </div>
+              </section>
+            ))}
             {(portalNew[activeId] || []).length > 0 && !tourOn && !imp && (
               <section className="fx-fade p-4 mb-4 rounded-lg" role="status" aria-labelledby="new-results" data-new-results
                 style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }}>
@@ -13437,7 +13623,9 @@ function FabryTracker() {
                 <span>{IMPORT_DATA_TEXT}</span>
                 {data.lastImport ? <span>{` Last added ${fmtDate(toT(data.lastImport.date))}.`}</span> : null}
               </p>
-              <PortalLinkList links={data.portalLinks} onStop={unlinkPortal} />
+              <PortalLinkList links={data.portalLinks} onStop={unlinkPortal}
+                health={healthAutoOf(data)} onStopHealth={() => healthAutoStop("healthAuto")}
+                healthRecords={healthRecordsAutoOf(data)} onStopHealthRecords={() => healthAutoStop("healthRecordsAuto")} />
               <Button onClick={openImport}>Import data</Button>
             </section>
 
@@ -13763,8 +13951,8 @@ function FabryTracker() {
         <WatchReviewDialog key={watchVoice.map((v) => v.id).join("|")} items={watchVoice} records={records} people={people.list}
           units={units} onSave={saveWatchVoice} onLater={() => setWatchLater(true)} />
       )}
-      {healthRecords && <HealthRecordsDialog cond={cond} onAdd={(cands) => queueImport(cands)} onClose={() => setHealthRecords(false)} />}
-      {appleHealth && <AppleHealthDialog cond={cond} entries={data.entries} onAdd={importHealth} onClose={() => setAppleHealth(false)} />}
+      {healthRecords && <HealthRecordsDialog cond={cond} onAdd={(cands) => queueImport(cands)} onConnected={() => healthAutoOn("healthRecordsAuto")} onClose={() => setHealthRecords(false)} />}
+      {appleHealth && <AppleHealthDialog cond={cond} entries={data.entries} onAdd={importHealth} onConnected={() => healthAutoOn("healthAuto")} onClose={() => setAppleHealth(false)} />}
       <div className="sr-only" role="status" aria-live="polite">{spoken}</div>
       {toast && (
         <div className="fixed left-0 right-0 px-4 flex justify-center"
