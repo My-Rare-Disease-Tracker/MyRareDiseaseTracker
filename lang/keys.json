@@ -4306,5 +4306,9 @@
   "Your phone can read lab results and medicines in PDF files and in photos. Nothing is sent anywhere.",
   "Photo {0}",
   "From a photo",
-  "Some results were read from a photo or a scanned page, where a number can be misread. Check each one against your paper."
+  "Some results were read from a photo or a scanned page, where a number can be misread. Check each one against your paper.",
+  "Export Date Range",
+  "Include heart rate",
+  "Heart rate is left out unless you tick this box. It often has a result for every day, and each day adds a column.",
+  "Heart rate is not included in this file."
 ]

@@ -4306,5 +4306,9 @@
   "Il telefono può leggere esami di laboratorio e farmaci nei file PDF e nelle foto. Non viene inviato nulla.",
   "Foto {0}",
   "Da una foto",
-  "Alcuni risultati sono stati letti da una foto o da una pagina scansionata, dove un numero può essere letto male. Controlla ciascuno con il tuo foglio."
+  "Alcuni risultati sono stati letti da una foto o da una pagina scansionata, dove un numero può essere letto male. Controlla ciascuno con il tuo foglio.",
+  "Intervallo di date da esportare",
+  "Includi la frequenza cardiaca",
+  "La frequenza cardiaca viene esclusa a meno che non selezioni questa casella. Spesso ha un risultato per ogni giorno, e ogni giorno aggiunge una colonna.",
+  "La frequenza cardiaca non è inclusa in questo file."
 ]

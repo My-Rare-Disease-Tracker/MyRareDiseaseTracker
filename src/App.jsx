@@ -992,11 +992,15 @@ const madeAt = (id) => {
   const t = m ? parseInt(m[1], 36) : NaN;
   return t > 1.5e12 && t < Date.now() + 864e5 ? t : null;
 };
-// The part of the record an export covers. sel: { mode: "all" | "new" | "range", from, to }; last: when this kind of
-// export was last made (ms). Returns null for everything, or { from, to, since }, or false when the choice isn't complete.
+// The part of the record an export covers. sel: { mode: "all" | "1y" | "3y" | "5y" | "range" | "new", from, to } (the
+// choices of EXPORT_RANGES); last: when this kind of export was last made (ms). Returns null for everything, or
+// { from, to, since }, or false when the choice isn't complete.
 function exportPeriod(sel, last) {
   if (!sel || sel.mode === "all") return null;
   if (sel.mode === "new") return last ? { from: localDate(last), to: today(), since: last } : false;
+  // The last 1, 3 or 5 years, counted back from today like a graph's "Display Date Range".
+  const r = CHART_RANGES.find((x) => x.years && x.id === sel.mode);
+  if (r) { const d = new Date(); d.setFullYear(d.getFullYear() - r.years); return { from: localDate(d.getTime()), to: today() }; }
   const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
   return ok(sel.from) && ok(sel.to) && sel.from <= sel.to ? { from: sel.from, to: sel.to } : false;
 }
@@ -1004,7 +1008,8 @@ function exportPeriod(sel, last) {
 // With a period, a row is kept when its date falls in the period, or (for "new since my last export") when it was
 // added after that export, whatever its date, so older results typed or imported since then are not missed.
 // Treatments being taken at any time in the period are listed too, so the results can be read with them.
-function exportRows(data, units, { forAI = false, period = null } = {}) {
+// leaveOut: ids of tests that are not exported (the regular spreadsheet leaves heart rate out unless it is asked for).
+function exportRows(data, units, { forAI = false, period = null, leaveOut = [] } = {}) {
   const rows = [];
   const keep = (date, id) => !period || Boolean(date && date >= period.from && date <= period.to)
     || Boolean(period.since && madeAt(id) !== null && madeAt(id) >= period.since);
@@ -1024,6 +1029,7 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
   data.entries.filter((e) => keep(e.date, e.id)).forEach((e) => {
     METRICS.forEach((m) => {
       if (forAI && m.kind === "text") return;
+      if (leaveOut.includes(m.id)) return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
         m.kind === "titer" ? "titer" : units.unit(m), [e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.from === "csv" ? "from a spreadsheet" : e.from === "photo" ? "from a photo" : e.source === "record" ? "from health record" : "",
           flagNote(m, e)].filter(Boolean).join("; ")]);
@@ -1081,9 +1087,13 @@ const latestHeight = (entries) => {
   const e = [...(entries || [])].filter((x) => hasVal(x.heightCm) && Number(x.heightCm) > 0).sort((a, b) => a.date.localeCompare(b.date)).pop();
   return e ? { cm: Number(e.heightCm), date: e.date } : null;
 };
-function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null } = {}) {
+// The tests the regular spreadsheet leaves out: heart rate, unless it is asked for. Phones and watches record it every
+// day, and in a flowsheet each day is one more column. The AI copy always holds it.
+const csvLeaveOut = (heartRate) => (heartRate ? [] : ["hr"]);
+function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null, heartRate = false } = {}) {
   const cond = condOf(data);
-  const rows = exportRows(data, units, { forAI, period });
+  const leaveOut = forAI ? [] : csvLeaveOut(heartRate);
+  const rows = exportRows(data, units, { forAI, period, leaveOut });
   // The leading byte-order mark lets Excel show symbols like µ and ² correctly.
   const file = (lines) => "\uFEFF" + lines.map((r) => r.map(csvCell).join(",")).join("\r\n");
   const height = latestHeight(data.entries);
@@ -1119,7 +1129,8 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
   // The regular spreadsheet is a flowsheet: one row for each test, one column for each date (see src/flowsheet.js).
   // Under it, with nothing in the first box of each row, come the treatments, the events and the profile.
   const T = (v) => (typeof v === "string" && v ? tr(v) : v);
-  const table = flowsheetGrid(...flowItems(data, units, cond, period));
+  const table = flowsheetGrid(...flowItems(data, units, cond, period, leaveOut));
+  const hrLeftOut = leaveOut.includes("hr") && data.entries.some((e) => hasVal(e.hr));
   const list = rows.filter((r) => r[1] !== "Result");
   const profile = [
     ["Units", REGION_NAME[units.region]],
@@ -1144,6 +1155,7 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
     ["", tr("Each row is one test and each column is one date. The results are as the person entered or imported them in their tracking app. This is not a medical record.")],
     ["", tr("Two columns with the same date mean there were two results for a test on that day.")],
     ...(table.lines.some((l) => l[0] === tr(FLOW_EGFR)) ? [["", tr("eGFR is calculated by the app from creatinine, sex and age (CKD-EPI 2021 from age 18, bedside Schwartz under 18). It is not reported by a lab.")]] : []),
+    ...(hrLeftOut ? [["", tr("Heart rate is not included in this file.")]] : []),
     ...(period ? [["", tr("Part of the record only"), period.since ? `${tr("Added since")} ${period.from}` : `${period.from} / ${period.to}`]] : []),
   ]);
 }
@@ -1171,13 +1183,13 @@ function flowOrder(cond) {
 const flowUnit = (m, units) => (m.kind === "titer" ? tr("titer") : m.kind === "yesno" ? tr("Yes or No") : m.kind ? "" : units.unit(m));
 // The rows and the results of the export. Tests come in the order of the condition's charts, then any others the
 // record holds. eGFR, calculated by the app, sits under creatinine.
-function flowItems(data, units, cond, period) {
+function flowItems(data, units, cond, period, leaveOut = []) {
   const keep = (date, id) => !period || Boolean(date && date >= period.from && date <= period.to)
     || Boolean(period.since && madeAt(id) !== null && madeAt(id) >= period.since);
   const order = flowOrder(cond);
   METRICS.forEach((m) => { if (!order.includes(m.id)) order.push(m.id); });
   const rows = [];
-  order.forEach((id) => {
+  order.filter((id) => !leaveOut.includes(id)).forEach((id) => {
     const m = metricById(id);
     rows.push({ key: id, name: tr(metricLabel(cond, m)), unit: flowUnit(m, units) });
     if (id === "creatinine") rows.push({ key: "egfrCalc", name: tr(FLOW_EGFR), unit: "mL/min/1.73m²" });
@@ -1186,7 +1198,7 @@ function flowItems(data, units, cond, period) {
   const items = [];
   data.entries.filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && keep(e.date, e.id)).forEach((e) => {
     METRICS.forEach((m) => {
-      if (!hasVal(e[m.id])) return;
+      if (!hasVal(e[m.id]) || leaveOut.includes(m.id)) return;
       const v = e[m.id];
       items.push({ row: m.id, date: e.date, value: m.kind === "yesno" ? tr(Number(v) ? "Yes" : "No") : m.kind === "titer" ? Number(v)
         : m.kind === "text" ? String(v) : m.kind === "choice" ? tr(choiceLabel(m, v)) : m.kind === "multi" ? multiLabels(m, v).map((x) => tr(x)).join(", ")
@@ -8047,39 +8059,52 @@ function saveExportTime(personId, kind) {
   try { window.localStorage.setItem(EXPORT_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
   return next;
 }
-// What a spreadsheet export should hold: everything, what's new since the last one, or a date range.
-function ExportRange({ sel, onChange, last, count, ready }) {
-  const name = useId();
-  const row = "flex items-start gap-2 text-sm mb-1";
-  const radio = (mode, label, disabled) => (
-    <label className={row} style={disabled ? { opacity: 0.55 } : undefined}>
-      <input type="radio" name={name} checked={sel.mode === mode} disabled={disabled} onChange={() => onChange({ ...sel, mode })}
-        className="mt-1" style={{ accentColor: "var(--accent)" }} />
-      <span>{label}</span>
-    </label>
-  );
+// The dates a spreadsheet export can cover: the same choices as a graph's "Display Date Range" (see CHART_RANGES), and
+// what is new since the last export of that kind.
+const EXPORT_RANGES = [
+  ...CHART_RANGES.map((r) => ({ id: r.id === "custom" ? "range" : r.id || "all", label: r.label })),
+  { id: "new", label: "Only what is new since my last export" },
+];
+// What a spreadsheet export should hold: the dates (chosen the way a graph's dates are), and for the regular
+// spreadsheet whether heart rate is in it. hr: true when the record holds heart rate and the choice should be offered.
+function ExportRange({ sel, onChange, last, count, ready, hr }) {
+  const backwards = sel.mode === "range" && sel.from && sel.to && sel.from > sel.to;
   return (
-    <fieldset className="mb-3" data-export-range>
-      <legend className="text-sm font-bold mb-1">What to include</legend>
-      {radio("all", "Everything")}
-      {radio("new", "Only what is new since my last export", !last)}
-      <p className="text-xs mb-1" style={{ color: C.muted, paddingInlineStart: 22 }}>
-        {last ? `Your last export of this kind was on ${fmtDate(last)}.` : "You haven't made this kind of export yet."}
-      </p>
-      {radio("range", "A date range")}
+    <div className="mb-3" data-export-range>
+      <label className="block">
+        <span className="block text-sm font-bold mb-1">Export Date Range</span>
+        <select className={inputCls} style={inputStyle} value={sel.mode} data-export-range-select onChange={(e) => onChange({ ...sel, mode: e.target.value })}>
+          {EXPORT_RANGES.map((r) => <option key={r.id} value={r.id} disabled={r.id === "new" && !last}>{r.label}</option>)}
+        </select>
+      </label>
+      {/* The two dates sit side by side, and go one under the other when the text is large. */}
       {sel.mode === "range" && (
-        <div className="flex gap-2 mb-2" style={{ paddingInlineStart: 22 }}>
-          <label className="text-sm flex-1"><span className="block mb-1">From</span>
+        <div className="flex flex-wrap gap-3 mt-2">
+          <label className="text-sm" style={{ flex: "1 1 9.5rem", minWidth: 0 }}><span className="block mb-1">From</span>
             <input type="date" className={inputCls} style={inputStyle} value={sel.from} max={sel.to || today()} onChange={(e) => onChange({ ...sel, from: e.target.value })} />
           </label>
-          <label className="text-sm flex-1"><span className="block mb-1">To</span>
+          <label className="text-sm" style={{ flex: "1 1 9.5rem", minWidth: 0 }}><span className="block mb-1">To</span>
             <input type="date" className={inputCls} style={inputStyle} value={sel.to} max={today()} onChange={(e) => onChange({ ...sel, to: e.target.value })} />
           </label>
         </div>
       )}
+      {backwards && <p className="text-sm mt-1" style={{ color: C.error }}>The first date must be before the last date.</p>}
+      <p className="text-xs mt-1" style={{ color: C.muted }}>
+        {last ? `Your last export of this kind was on ${fmtDate(last)}.` : "You haven't made this kind of export yet."}
+      </p>
+      {hr && (
+        <div className="mt-2" data-export-hr>
+          <label className="flex items-center gap-3 py-1 text-sm cursor-pointer">
+            <input type="checkbox" style={{ width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" }} checked={Boolean(sel.hr)}
+              data-export-hr-box onChange={(e) => onChange({ ...sel, hr: e.target.checked })} />
+            <span>Include heart rate</span>
+          </label>
+          <p className="text-xs" style={{ color: C.muted }}>Heart rate is left out unless you tick this box. It often has a result for every day, and each day adds a column.</p>
+        </div>
+      )}
       {ready && <p className="text-sm font-bold mt-2" aria-live="polite">{`Items in this export: ${count}`}</p>}
       {ready && sel.mode !== "all" && <p className="text-xs" style={{ color: C.muted }}>Treatments you were taking during that time are included.</p>}
-    </fieldset>
+    </div>
   );
 }
 const daysSinceDate = (d) => (d ? (Date.now() - toT(d)) / 864e5 : Infinity);
@@ -10672,7 +10697,7 @@ function FabryTracker() {
     let text;
     const period = kind === "csv" || kind === "csvai" ? exportPeriod(exportSel, (exportTimes[activeId] || {})[kind]) : null;
     if (period === false) return;
-    if (kind === "csv") text = buildCSV(data, units, { period });
+    if (kind === "csv") text = buildCSV(data, units, { period, heartRate: exportSel.hr });
     else if (kind === "csvai") text = buildCSV(data, units, { forAI: true, period });
     else if (password) text = JSON.stringify(await lockRecord(recordFile(data, activePerson), password));
     else text = JSON.stringify(recordFile(data, activePerson), null, 2);
@@ -10698,15 +10723,17 @@ function FabryTracker() {
     if (kind === "json") setBackupDates(saveBackupDate(activeId));
     else setExportTimes(saveExportTime(activeId, kind));
   };
-  // What a spreadsheet export holds (see ExportRange). The choice starts again at "Everything" each time the box opens.
-  const [exportSel, setExportSel] = useState({ mode: "all", from: "", to: today() });
+  // What a spreadsheet export holds (see ExportRange). The choice starts again at "All results", with heart rate left
+  // out of the regular spreadsheet, each time the box opens.
+  const [exportSel, setExportSel] = useState({ mode: "all", from: "", to: today(), hr: false });
   const [exportTimes, setExportTimes] = useState(readExportTimes);
-  useEffect(() => { if (exportAsk) setExportSel({ mode: "all", from: "", to: today() }); }, [exportAsk]);
+  useEffect(() => { if (exportAsk) setExportSel({ mode: "all", from: "", to: today(), hr: false }); }, [exportAsk]);
   const exportBox = (kind) => {
     const last = (exportTimes[activeId] || {})[kind];
     const period = exportPeriod(exportSel, last);
-    const count = period === false ? 0 : exportRows(data, units, { forAI: kind === "csvai", period }).length;
-    return { count, ready: period !== false, box: <ExportRange sel={exportSel} onChange={setExportSel} last={last} count={count} ready={period !== false} /> };
+    const count = period === false ? 0 : exportRows(data, units, { forAI: kind === "csvai", period, leaveOut: kind === "csv" ? csvLeaveOut(exportSel.hr) : [] }).length;
+    const hr = kind === "csv" && data.entries.some((e) => hasVal(e.hr));
+    return { count, ready: period !== false, box: <ExportRange sel={exportSel} onChange={setExportSel} last={last} count={count} ready={period !== false} hr={hr} /> };
   };
   const backupNudge = useBackupNudge(data, backupDates[activeId]);
 

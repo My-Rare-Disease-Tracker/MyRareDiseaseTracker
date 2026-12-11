@@ -4306,5 +4306,9 @@
   "Telefon umí přečíst laboratorní výsledky a léky v souborech PDF i na fotkách. Nic se nikam neodesílá.",
   "Fotka {0}",
   "Z fotky",
-  "Některé výsledky byly přečteny z fotky nebo naskenované stránky, kde se číslo může přečíst špatně. Každý porovnejte se svým papírem."
+  "Některé výsledky byly přečteny z fotky nebo naskenované stránky, kde se číslo může přečíst špatně. Každý porovnejte se svým papírem.",
+  "Období pro export",
+  "Zahrnout srdeční frekvenci",
+  "Srdeční frekvence se vynechá, pokud toto políčko nezaškrtnete. Často má výsledek za každý den a každý den přidá jeden sloupec.",
+  "Srdeční frekvence není v tomto souboru zahrnuta."
 ]

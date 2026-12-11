@@ -4306,5 +4306,9 @@
   "Su teléfono puede leer resultados de laboratorio y medicamentos en archivos PDF y en fotos. No se envía nada a ningún sitio.",
   "Foto {0}",
   "De una foto",
-  "Algunos resultados se leyeron de una foto o de una página escaneada, donde un número puede leerse mal. Compare cada uno con su papel."
+  "Algunos resultados se leyeron de una foto o de una página escaneada, donde un número puede leerse mal. Compare cada uno con su papel.",
+  "Intervalo de fechas para exportar",
+  "Incluir la frecuencia cardiaca",
+  "La frecuencia cardiaca se deja fuera a menos que marque esta casilla. Suele tener un resultado cada día, y cada día añade una columna.",
+  "La frecuencia cardiaca no está incluida en este archivo."
 ]
