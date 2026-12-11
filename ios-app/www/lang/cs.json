@@ -4224,5 +4224,7 @@
   "Nový výzkum se teď nepodařilo načíst (požadavek trval příliš dlouho). V PubMed můžete hledat pomocí odkazu níže.",
   "Nový výzkum se teď nepodařilo načíst (chyba {0}). V PubMed můžete hledat pomocí odkazu níže.",
   "Léky lze z Apple Health importovat jen na iPhonu se systémem iOS {0} nebo novějším.",
-  "Tento iPhone má starší verzi iOS, takže léky se z Apple Health neimportují."
+  "Tento iPhone má starší verzi iOS, takže léky se z Apple Health neimportují.",
+  "Pokračovat k lékům",
+  "Nyní zkontrolujte své léky"
 ]

@@ -4224,5 +4224,7 @@
   "Non è stato possibile caricare nuove ricerche in questo momento (la richiesta ha impiegato troppo tempo). Può cercare su PubMed con il link qui sotto.",
   "Non è stato possibile caricare nuove ricerche in questo momento (errore {0}). Può cercare su PubMed con il link qui sotto.",
   "I farmaci possono essere importati da Apple Health solo su un iPhone con iOS {0} o versioni successive.",
-  "Questo iPhone ha una versione precedente di iOS, quindi i farmaci non verranno importati da Apple Health."
+  "Questo iPhone ha una versione precedente di iOS, quindi i farmaci non verranno importati da Apple Health.",
+  "Continua con i farmaci",
+  "Ora controlla i tuoi farmaci"
 ]

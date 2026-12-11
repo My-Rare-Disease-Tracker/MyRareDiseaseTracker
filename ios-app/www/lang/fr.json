@@ -4224,5 +4224,7 @@
   "Les nouvelles publications n’ont pas pu être chargées pour le moment (la requête a pris trop de temps). Vous pouvez faire une recherche dans PubMed avec le lien ci-dessous.",
   "Les nouvelles publications n’ont pas pu être chargées pour le moment (erreur {0}). Vous pouvez faire une recherche dans PubMed avec le lien ci-dessous.",
   "Les médicaments ne peuvent être importés depuis Apple Health que sur un iPhone avec iOS {0} ou une version ultérieure.",
-  "Cet iPhone a une version plus ancienne d'iOS : les médicaments ne seront donc pas importés depuis Apple Health."
+  "Cet iPhone a une version plus ancienne d'iOS : les médicaments ne seront donc pas importés depuis Apple Health.",
+  "Continuer vers les médicaments",
+  "Vérifiez maintenant vos médicaments"
 ]

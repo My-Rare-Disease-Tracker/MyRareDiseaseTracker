@@ -4816,7 +4816,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
         <p className="text-base mb-3" style={{ color: C.muted }}>Nothing is saved until you choose Add results at the bottom of this page.</p>
       )}
       {medsNext > 0 && (
-        <p className="text-sm mb-1" data-import-meds-next><span className="font-bold">{`Medicines found: ${medsNext}`}</span>{" "}<span>Your medicines are on the next step.</span></p>
+        <p className="text-base mb-2 p-3 rounded-md" style={{ background: C.accentSoft }} data-import-meds-next><span className="font-bold">{`Medicines found: ${medsNext}`}</span>{" "}<span>Your medicines are on the next step.</span></p>
       )}
       {plan.inRecord > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because your record already has them: ${plan.inRecord}`}</p>}
       {plan.repeats > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because the same result was found more than once: ${plan.repeats}`}</p>}
@@ -4901,10 +4901,12 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
         );
       })}
 
-      <div className="flex flex-wrap gap-2 mt-5">
+      {/* Said again next to the buttons, since a long list pushes the note at the top off the screen. */}
+      {medsNext > 0 && <p className="text-sm mt-5" style={{ color: C.muted }} data-import-meds-after>Your medicines are on the next step.</p>}
+      <div className={`flex flex-wrap gap-2 ${medsNext > 0 ? "mt-2" : "mt-5"}`}>
         {chosen.length > 0 && <Button onClick={apply}>{`Add results: ${chosen.length}`}</Button>}
         {/* With medicines waiting, the review goes on to them even when no result is added. */}
-        {!chosen.length && medsNext > 0 && <Button onClick={apply}>Continue</Button>}
+        {!chosen.length && medsNext > 0 && <Button onClick={apply}>Continue to medications</Button>}
         {onBack && <Button kind="secondary" onClick={onBack}>Add more records</Button>}
         <Button kind="secondary" onClick={onCancel}>{nothing && !medsNext ? "Close" : "Cancel import"}</Button>
       </div>
@@ -4956,6 +4958,32 @@ function FoundPopup({ lines, onReview, onMore }) {
           <button onClick={onMore} data-found-more className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
             style={{ background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>Import more first</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// The popup shown once results are added and medicines are still waiting, so the step on to medicines isn't missed.
+// The medicines page is already open behind it.
+function MedsNextPopup({ results, meds, onGo }) {
+  const goRef = useRef(null);
+  useEffect(() => {
+    if (goRef.current) goRef.current.focus();
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); onGo(); } };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+  return (
+    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ background: C.scrim, zIndex: 60 }} data-meds-next-popup>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="meds-next-title" aria-describedby="meds-next-detail"
+        className="fx-fade w-full max-w-sm rounded-lg p-5" style={{ background: C.surface, color: C.ink, boxShadow: `0 8px 30px ${C.shadow}` }}>
+        <h2 id="meds-next-title" className="text-xl font-bold mb-2">Now check your medicines</h2>
+        <ul id="meds-next-detail" className="mb-4 text-base">
+          <li>{`Results added to your record: ${results}`}</li>
+          <li className="font-bold">{`Medicines found: ${meds}`}</li>
+        </ul>
+        <button ref={goRef} onClick={onGo} data-meds-next-go className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+          style={{ background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }}>Continue to medications</button>
       </div>
     </div>
   );
@@ -5164,7 +5192,12 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     if (imp.first) setImp((s) => (s ? { ...s, stage: "home", batch: [] } : s));
     else onFinish(added.current);
   };
-  const afterLabs = () => { if (cands.length) goStage("medreview"); else finish(); };
+  // Results just added with medicines still to check: a popup says so over the medicines page (see MedsNextPopup).
+  const [medsNext, setMedsNext] = useState(0);
+  // Each step of the review starts at its top, so its heading is the first thing seen.
+  const hubRef = useRef(null);
+  useEffect(() => { if (hubRef.current) hubRef.current.scrollTop = 0; }, [imp.stage]);
+  const afterLabs = (count) => { if (cands.length) { if (count) setMedsNext(count); goStage("medreview"); } else finish(); };
 
   const change = (key, patch) => setCands((list) => list.map((c) => {
     if (c.key !== key) return c;
@@ -5203,7 +5236,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   let body;
   if (imp.stage === "review") {
     body = <ImportReview key={imp.batch.length} batch={imp.batch} record={record} units={units} medsNext={cands.length}
-      onApply={(sel) => { onApply(sel); added.current.labs += sel.add.length; afterLabs(); }}
+      onApply={(sel) => { onApply(sel); added.current.labs += sel.add.length; afterLabs(sel.add.length); }}
       onBack={() => goStage("home")} onCancel={finish} />;
   } else if (imp.stage === "medreview") {
     body = (
@@ -5530,7 +5563,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   }
   const title = imp.first ? "Add your records" : "Import data";
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub ref={hubRef}
       style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="sticky top-0 z-10" style={{ background: C.bg, borderBottom: `1px solid ${C.line}` }}>
         <div className="max-w-xl mx-auto px-4 flex items-center justify-between" style={{ height: 52 }}>
@@ -5541,6 +5574,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       </div>
       <div key={`${imp.stage}-${imp.first ? imp.step || 0 : ""}`} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
       {foundNew && <FoundPopup lines={foundLines} onMore={() => setTold(total)} onReview={review} />}
+      {medsNext > 0 && imp.stage === "medreview" && cands.length > 0 && <MedsNextPopup results={medsNext} meds={cands.length} onGo={() => setMedsNext(0)} />}
     </div>
   );
 }

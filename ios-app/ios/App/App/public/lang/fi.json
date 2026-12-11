@@ -4224,5 +4224,7 @@
   "Uusia tutkimuksia ei voitu ladata juuri nyt (pyyntö kesti liian kauan). Voit hakea PubMedista alla olevan linkin kautta.",
   "Uusia tutkimuksia ei voitu ladata juuri nyt (virhe {0}). Voit hakea PubMedista alla olevan linkin kautta.",
   "Lääkkeet voi tuoda Apple Healthista vain iPhonessa, jossa on iOS {0} tai uudempi.",
-  "Tässä iPhonessa on vanhempi iOS-versio, joten lääkkeitä ei tuoda Apple Healthista."
+  "Tässä iPhonessa on vanhempi iOS-versio, joten lääkkeitä ei tuoda Apple Healthista.",
+  "Jatka lääkkeisiin",
+  "Tarkista nyt lääkkeesi"
 ]

@@ -4224,5 +4224,7 @@
   "Não foi possível carregar novas pesquisas agora (a solicitação demorou demais). Você pode pesquisar no PubMed pelo link abaixo.",
   "Não foi possível carregar novas pesquisas agora (erro {0}). Você pode pesquisar no PubMed pelo link abaixo.",
   "Os medicamentos só podem ser importados do Apple Health em um iPhone com iOS {0} ou mais recente.",
-  "Este iPhone tem uma versão mais antiga do iOS, então os medicamentos não serão importados do Apple Health."
+  "Este iPhone tem uma versão mais antiga do iOS, então os medicamentos não serão importados do Apple Health.",
+  "Continuar para os medicamentos",
+  "Agora confira seus medicamentos"
 ]
