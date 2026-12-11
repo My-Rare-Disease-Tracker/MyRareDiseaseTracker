@@ -5559,7 +5559,9 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         </ol>
         <div className="flex flex-wrap gap-2">
           <Button kind="secondary" icon={<SheetIcon />} onClick={getTemplate}>Get the blank template</Button>
-          <input ref={csvRef} type="file" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+          {/* Android's file picker goes by the first type only, and phones don't agree on a CSV file's type, so there any
+              file can be picked; what it holds is checked when it is read. */}
+          <input ref={csvRef} type="file" accept={ANDROID_APP ? "*/*" : ".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain"} multiple className="sr-only" tabIndex={-1} aria-hidden="true"
             onChange={(e) => { readSheets(e.target.files); e.target.value = ""; }} />
           <Button kind={sheets.length ? "secondary" : "primary"} disabled={reading} icon={<SheetIcon />} onClick={() => csvRef.current && csvRef.current.click()}>
             {sheets.length ? "Choose more CSV files" : "Choose CSV file"}
