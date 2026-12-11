@@ -20,11 +20,11 @@ const SRC = {
   height: "Measured at clinic visits and listed in your visit summary.",
   walk: "From a 6-minute walk test. The test is done by walking back and forth along a flat hallway for 6 minutes and measuring how far you walked.",
   stairs: "From a timed stair climb. The test is done by timing how many seconds it takes to climb 10 stairs.",
-  self: "A score you give yourself. Use the quick log at the top of the Trends tab, or enter it under Add.",
+  self: "A score you give yourself. Use the quick log at the top of the Trends tab, or enter it under Results.",
   eye: "From your visit with your eye doctor (ophthalmologist).",
   stone: "From your urologist, your procedure report or your hospital discharge papers.",
   vaccine: "On your vaccination record. Ask your doctor's office or the pharmacy that gave the vaccine, or look in your patient portal. Many states and countries also keep an immunization registry you can ask for a copy from.",
-  selfHours: "A number you count yourself. Use the quick log at the top of the Trends tab, or enter it under Add.",
+  selfHours: "A number you count yourself. Use the quick log at the top of the Trends tab, or enter it under Results.",
   egfr: "The app calculates it from the creatinine on your blood test results, with your age and sex. Many lab reports list eGFR too.",
   flc: "On your blood test results, usually listed as free light chains, kappa and lambda, with the kappa/lambda ratio. Ask your clinic for a copy, or look in your patient portal.",
 };
