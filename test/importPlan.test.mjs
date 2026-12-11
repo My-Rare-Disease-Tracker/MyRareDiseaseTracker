@@ -79,3 +79,18 @@ assert.deepEqual(saved, [
 ]);
 
 console.log("importPlan: all tests passed");
+
+// A spreadsheet: the caller's own "same result" test settles what rounding to the shown unit would otherwise leave open.
+{
+  const rec = [{ id: "v1", date: "2024-02-02", creatinine: 1.29 }];
+  const cand = [{ key: "s1", metric: "creatinine", date: "2024-02-02", value: 1.2896, from: "csv", srcName: "a.csv", flags: [] },
+    { key: "s2", metric: "creatinine", date: "2024-02-02", value: 1.4, from: "csv", srcName: "a.csv", flags: [] }];
+  const p = planImport(cand, rec, { ...opts, same: (c, x) => Math.round(c.value * 88.4) === Math.round(x.value * 88.4) });
+  assert.equal(p.inRecord, 1);
+  assert.deepEqual(p.add.map((c) => c.key), ["s2"]);
+  const saved = groupForSaving(p.add, () => "id1");
+  assert.equal(saved[0].from, "csv");
+  assert.equal(saved[0].source, undefined, "a spreadsheet is not a health record");
+  assert.equal(saved[0].src, "a.csv");
+}
+console.log("importPlan: spreadsheet tests passed");

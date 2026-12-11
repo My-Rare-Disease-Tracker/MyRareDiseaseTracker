@@ -16,6 +16,7 @@ import { LAB_MAP } from "./labRules.js";
 import { findLabs, linesOf } from "./labText.js";
 import { buildMedIndex, findMed, medsFromLines, medsFromHealth, medsFromFhir, findExisting, drugKey, normName } from "./medImport.js";
 import { planImport, groupForSaving } from "./importPlan.js";
+import { flowsheetGrid, readFlowsheet, decodeText } from "./flowsheet.js";
 import { checkValue, valuesOf, eventLogStart } from "./valueChecks.js";
 import { NOTIFY_KEY, NUDGE_STATE_KEY, FREQS, cleanNotify, freqDays, nudgeDue, nudgeTimes } from "./notify.js";
 import { readPdf, fileFingerprint, scannedPageImages } from "./pdfText.js";
@@ -1024,7 +1025,7 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
     METRICS.forEach((m) => {
       if (forAI && m.kind === "text") return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
-        m.kind === "titer" ? "titer" : units.unit(m), [e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.source === "record" ? "from health record" : "",
+        m.kind === "titer" ? "titer" : units.unit(m), [e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.from === "csv" ? "from a spreadsheet" : e.source === "record" ? "from health record" : "",
           flagNote(m, e)].filter(Boolean).join("; ")]);
     });
     ["L", "R"].forEach((ear) => {
@@ -1066,7 +1067,7 @@ function exportAbout(data, { forAI, period, exportDay }) {
     forAI
       ? `Day: days counted from the first item (day 0). This file was made on day ${exportDay}. Age is given for day 0 and for day ${exportDay}, so the age on any row can be worked out.`
       : `Date: the date of each item. This file was made on ${today()}.`,
-    `Sources: the Notes column says where a result came from. Blank means typed in by the person. "from health record" came from their patient portal, "from Apple Health" from Apple Health, and "from a PDF lab report" was read from a lab report on the phone and can have reading errors.`,
+    `Sources: the Notes column says where a result came from. Blank means typed in by the person. "from health record" came from their patient portal, "from Apple Health" from Apple Health, "from a PDF lab report" was read from a lab report on the phone and can have reading errors, and "from a spreadsheet" was typed into a spreadsheet by the person and imported.`,
     `Results from different sources on nearby days can disagree. Treat them as separate and point out the difference instead of averaging them.`,
     `eGFR rows are calculated by the app from creatinine, sex and the age on that day (CKD-EPI 2021 from age 18, bedside Schwartz under 18). They are not reported by a lab.`,
     `Treatments: a treatment with no "Treatment stopped" row was still being taken when the file was made.`,
@@ -1115,24 +1116,117 @@ function buildCSV(data, units = makeUnits("us"), { forAI = false, period = null 
       ...rows.map((r) => [day(r[0]), ...r.slice(1)]),
     ]);
   }
-  const head = [
-    [`${APP_INFO.name} export`, "", "", "", "", `Exported ${today()}`],
-    ...exportAbout(data, { forAI, period }).map((t) => ["", "About", t, "", "", ""]),
-    ["", "Profile", "Units", REGION_NAME[units.region], "", ""],
-    ["", "Profile", "Condition", cond.name, "", ""],
-    ...(cond.genetic === false ? [] : [["", "Profile", `${geneLabel(cond)} variant`, data.profile.mutation || "", "", ""]]),
-    ["", "Profile", cond.typeLabel || "Type", data.profile.phenotype || "", "", ""],
-    ...profileExtraRows(cond, data.profile).map(([label, value]) => ["", "Profile", label, value, "", ""]),
-    ["", "Profile", "Birth date", data.profile.birthDate || "", "", ""],
-    ["", "Profile", "Sex", data.profile.sex || "", "", ""],
-    ["", "Profile", "Height, latest", height ? units.show("heightCm", height.cm) : "", height ? units.unit(hm) : "", height ? `measured ${height.date}` : ""],
-    ...(cond.cardiacDevice && data.profile.device ? [["", "Profile", "Pacemaker or ICD", data.profile.device === "yes" ? "Yes" : "No", "",
-      data.profile.device === "yes" && data.profile.deviceDate ? `placed ${data.profile.deviceDate}` : ""]] : []),
-    ...(period ? [["", "Export", "Part of the record only", period.since ? `Added since ${period.from}` : `${period.from} to ${period.to}`, "",
-      "Treatments being taken in that period are included."]] : []),
-    ["Date", "Type", "Item", "Value", "Unit", "Notes"],
+  // The regular spreadsheet is a flowsheet: one row for each test, one column for each date (see src/flowsheet.js).
+  // Under it, with nothing in the first box of each row, come the treatments, the events and the profile.
+  const T = (v) => (typeof v === "string" && v ? tr(v) : v);
+  const table = flowsheetGrid(...flowItems(data, units, cond, period));
+  const list = rows.filter((r) => r[1] !== "Result");
+  const profile = [
+    ["Units", REGION_NAME[units.region]],
+    ["Condition", cond.name],
+    ...(cond.genetic === false ? [] : [[`${tr("Gene variant")} (${geneLabel(cond)})`, data.profile.mutation || ""]]),
+    [cond.typeLabel || "Type", data.profile.phenotype || ""],
+    ...profileExtraRows(cond, data.profile),
+    ["Birth date", data.profile.birthDate || ""],
+    ["Sex", data.profile.sex || ""],
+    ...(cond.cardiacDevice && data.profile.device ? [["Pacemaker or ICD", data.profile.device === "yes" ? "Yes" : "No",
+      data.profile.device === "yes" && data.profile.deviceDate ? data.profile.deviceDate : ""]] : []),
   ];
-  return file([...head, ...rows]);
+  return file([
+    [tr(`${APP_INFO.name}: results`), "", `${tr("Made on")} ${today()}`],
+    [tr(FLOW_TEST), tr(FLOW_UNIT), ...table.dates],
+    ...table.lines,
+    ...(list.length ? [[], ["", tr("Treatments and events")], ["", tr("Type"), tr("Item"), tr("Date"), tr("Value"), tr("Notes")],
+      ...list.map((r) => ["", T(r[1]), T(r[2]), r[0], T(r[3]), T(r[5])])] : []),
+    [], ["", tr("Profile")],
+    ...profile.map(([label, value, extra]) => ["", T(label), T(value), ...(extra ? [extra] : [])]),
+    [], ["", tr("About this file")],
+    ["", tr("Each row is one test and each column is one date. The results are as the person entered or imported them in their tracking app. This is not a medical record.")],
+    ["", tr("Two columns with the same date mean there were two results for a test on that day.")],
+    ...(table.lines.some((l) => l[0] === tr(FLOW_EGFR)) ? [["", tr("eGFR is calculated by the app from creatinine, sex and age (CKD-EPI 2021 from age 18, bedside Schwartz under 18). It is not reported by a lab.")]] : []),
+    ...(period ? [["", tr("Part of the record only"), period.since ? `${tr("Added since")} ${period.from}` : `${period.from} / ${period.to}`]] : []),
+  ]);
+}
+
+// ----- The flowsheet spreadsheet: export, blank template and import (see src/flowsheet.js) -----
+const FLOW_TEST = "Test";
+const FLOW_UNIT = "Unit";
+const FLOW_EGFR = "eGFR (calculated by the app)";
+const FLOW_EAR = (ear) => `${EAR_NAME[ear]} ear high-frequency average (calculated by the app)`;
+const FLOW_TEMPLATE_NAME = "rare-disease-tracker-template.csv";
+// The tests of a condition in the order of its charts.
+function flowOrder(cond) {
+  const ids = [];
+  const add = (id) => { if (metricById(id) && !ids.includes(id)) ids.push(id); };
+  condCharts(cond).forEach((k) => {
+    if (k === "egfr") { add("creatinine"); add("heightCm"); }
+    else if (k === "symptoms") { add("pain"); add("fatigue"); }
+    else if (k === "infRxn") INFUSION_IDS.forEach(add);
+    else if (k === "pta") HEARING_IDS.forEach(add);
+    else add(k);
+  });
+  [...condMetricIds(cond)].forEach(add);
+  return ids;
+}
+const flowUnit = (m, units) => (m.kind === "titer" ? tr("titer") : m.kind === "yesno" ? tr("Yes or No") : m.kind ? "" : units.unit(m));
+// The rows and the results of the export. Tests come in the order of the condition's charts, then any others the
+// record holds. eGFR, calculated by the app, sits under creatinine.
+function flowItems(data, units, cond, period) {
+  const keep = (date, id) => !period || Boolean(date && date >= period.from && date <= period.to)
+    || Boolean(period.since && madeAt(id) !== null && madeAt(id) >= period.since);
+  const order = flowOrder(cond);
+  METRICS.forEach((m) => { if (!order.includes(m.id)) order.push(m.id); });
+  const rows = [];
+  order.forEach((id) => {
+    const m = metricById(id);
+    rows.push({ key: id, name: tr(metricLabel(cond, m)), unit: flowUnit(m, units) });
+    if (id === "creatinine") rows.push({ key: "egfrCalc", name: tr(FLOW_EGFR), unit: "mL/min/1.73m²" });
+  });
+  ["L", "R"].forEach((ear) => rows.push({ key: `pta${ear}`, name: tr(FLOW_EAR(ear)), unit: "dB HL" }));
+  const items = [];
+  data.entries.filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && keep(e.date, e.id)).forEach((e) => {
+    METRICS.forEach((m) => {
+      if (!hasVal(e[m.id])) return;
+      const v = e[m.id];
+      items.push({ row: m.id, date: e.date, value: m.kind === "yesno" ? tr(Number(v) ? "Yes" : "No") : m.kind === "titer" ? Number(v)
+        : m.kind === "text" ? String(v) : m.kind === "choice" ? tr(choiceLabel(m, v)) : m.kind === "multi" ? multiLabels(m, v).map((x) => tr(x)).join(", ")
+        : units.show(m.id, v) });
+    });
+    ["L", "R"].forEach((ear) => { const v = pta4(e, ear); if (v !== null) items.push({ row: `pta${ear}`, date: e.date, value: v }); });
+    const g = calcEGFR(e, data.profile);
+    if (g && g.value) items.push({ row: "egfrCalc", date: e.date, value: g.value });
+  });
+  return [rows, items];
+}
+// The tests a filled-in flowsheet can bring in: numbers, titers and yes/no answers on this condition's charts.
+const flowTestsFor = (cond) => flowOrder(cond).map(metricById).filter((m) => !m.kind || m.kind === "titer" || m.kind === "yesno");
+// The blank template: this condition's tests and their units, with empty columns for the dates.
+function buildFlowTemplate(cond, units) {
+  const blanks = Array.from({ length: 8 }, () => "YYYY-MM-DD");
+  return "\uFEFF" + [
+    [tr(`${APP_INFO.name}: results template`)],
+    [tr("How to fill this in: replace each YYYY-MM-DD in the row of dates with a date, written year-month-day like this:") + " 2025-03-14"],
+    [tr("Type each result under its date, on the row of its test. Leave a box empty when there is no result. Add more date columns if you need them.")],
+    [tr("Do not change the test names. If your result is in another unit, change the unit on that row. Save the file as CSV, then choose it in the app under Import data.")],
+    [tr(FLOW_TEST), tr(FLOW_UNIT), ...blanks],
+    ...flowTestsFor(cond).map((m) => [tr(metricLabel(cond, m)), flowUnit(m, units)]),
+  ].map((r) => r.map(csvCell).join(",")).join("\r\n");
+}
+// Reads a filled-in flowsheet for this condition (see readFlowsheet). Values come back in the unit the app saves in.
+function readFlowFile(text, cond, units) {
+  const both = (...names) => [...new Set(names.filter(Boolean).flatMap((n) => [n, tr(n)]))];
+  const allowed = flowTestsFor(cond);
+  const tests = allowed.map((m) => {
+    const opts = unitOptions(m.id);
+    const shown = opts.find((o) => o.unit === units.unit(m));
+    return { id: m.id, names: [...both(metricLabel(cond, m), m.label), m.id], kind: m.kind || "",
+      yes: both("Yes"), no: both("No"), units: shown ? [shown, ...opts.filter((o) => o !== shown)] : opts };
+  });
+  return readFlowsheet(text, {
+    tests, dayFirst: units.region === "eu", latest: today(),
+    skip: both(FLOW_EGFR, FLOW_EAR("L"), FLOW_EAR("R")),
+    other: METRICS.filter((m) => !allowed.includes(m)).flatMap((m) => both(m.label, metricLabel(cond, m))),
+  });
 }
 
 function tryDownload(text, filename, mime) {
@@ -4730,9 +4824,13 @@ const candSource = (c) => (c.from === "pdf" ? (c.page ? `${dyn(c.srcName)}, page
 // Where a saved result came from, for the results list and the tables.
 const entrySource = (e, short) => (e.from === "pdf" ? (short ? "From a PDF" : "From a PDF lab report")
   : e.from === "health" ? "From Apple Health"
+  : e.from === "csv" ? (short ? "From a spreadsheet" : "From a spreadsheet (CSV)")
   : e.source === "record" ? (short ? "From health record" : "From your health record") : "");
 const showValue = (units, c) => {
   const m = metricById(c.metric);
+  // Yes/no answers and titers (from a filled-in spreadsheet) read as words, not as the number they are saved as.
+  if (m && m.kind === "yesno") return tr(Number(c.value) ? "Yes" : "No");
+  if (m && m.kind === "titer") return titerText(c.value);
   return `${units.show(c.metric, c.value)} ${m ? units.unit(m) : ""}`.trim();
 };
 // Range alerts (see valueChecks.js): the flags for one value. others: the same test's other results.
@@ -4800,7 +4898,10 @@ function ImportCheck({ checked, onChange, label }) {
 // onApply({ add, replace, left }): add = candidates to save; replace = [{ entryId, metric }] values of the record that a
 // chosen candidate takes the place of; left = candidates the patient chose to leave out.
 function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNext = 0 }) {
-  const plan = useMemo(() => planImport(batch, record.entries, { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET }), [batch, record.entries]);
+  // A spreadsheet's numbers are in the unit the app shows, rounded as shown: one that reads the same as a result
+  // already in the record on that date is that result.
+  const plan = useMemo(() => planImport(batch, record.entries, { dp: importDp, oncePerDay: VITAL_IDS, metricIds: METRIC_ID_SET,
+    same: (c, x) => c.from === "csv" && units.show(c.metric, c.value) === units.show(c.metric, x.value) }), [batch, record.entries]);
   // Implausible-value alerts on every result found, from any source (see valueChecks.js).
   const alerts = useMemo(() => {
     const all = [...plan.add, ...plan.probable.map((p) => p.cand)];
@@ -4822,7 +4923,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
   const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || typeof f === "object")).map((c) => c.key)));
   const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
   const [open, setOpen] = useState("");
-  const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" ? "mine" : "new");
+  const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" || p.cand.from === "csv" ? "mine" : "new");
   const toggle = (keys, on) => setOff((s) => { const n = new Set(s); keys.forEach((k) => (on ? n.delete(k) : n.add(k))); return n; });
   const chosen = [...plan.add.filter((c) => !off.has(c.key)), ...plan.probable.filter((p) => pick(p) !== "mine").map((p) => p.cand)];
   const apply = () => onApply({
@@ -4857,7 +4958,8 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
           <h3 className="text-base font-bold mb-1">Please check these</h3>
           {plan.probable.map((p) => {
             const m = metricById(p.cand.metric);
-            const opts = [["new", "Use the new one"], ["mine", "Keep mine"], ["both", "Keep both"]];
+            // A result from a spreadsheet is only ever added: it never takes the place of one in the record.
+            const opts = [["new", "Use the new one"], ["mine", "Keep mine"], ["both", "Keep both"]].filter(([id]) => id !== "new" || p.cand.from !== "csv");
             return (
               <div key={p.cand.key} className="py-3" style={{ borderTop: `1px solid ${C.line}` }}>
                 <p className="text-base font-bold">{m.label}</p>
@@ -5114,6 +5216,9 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   useEffect(() => () => { gone.current = true; }, []);
   const pdfRef = useRef(null);
   const photoRef = useRef(null);
+  const csvRef = useRef(null);
+  const [sheets, setSheets] = useState([]); // spreadsheet (CSV) files read: { id, name, state, ...what was found }
+  const [templateSaved, setTemplateSaved] = useState(null); // { text } once the blank template has been made
   const update = (id, patch) => setFiles((list) => (list.some((f) => f.id === id) ? list.map((f) => (f.id === id ? { ...f, ...patch } : f)) : [...list, { id, ...patch }]));
   const stopped = () => gone.current;
 
@@ -5172,6 +5277,29 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     }
   };
   const choose = (list, force) => { Array.from(list || []).forEach((file) => { queue.current = queue.current.then(() => readOne(file, force)); }); };
+
+  // A filled-in spreadsheet in the app's flowsheet layout (the blank template, or a spreadsheet exported from the app).
+  // It is read on the phone. Results only: medicines aren't read from a spreadsheet.
+  const getTemplate = () => {
+    const text = buildFlowTemplate(cond, units);
+    tryDownload(text, FLOW_TEMPLATE_NAME, "text/csv");
+    setTemplateSaved({ text });
+  };
+  const readSheets = async (list) => {
+    for (const file of Array.from(list || [])) {
+      const id = `csv:${file.name}|${file.size}`;
+      const put = (patch) => setSheets((x) => [...x.filter((f) => f.id !== id), { id, name: file.name, ...patch }]);
+      try {
+        if (file.size > 5 * 1024 * 1024) { put({ state: "big" }); continue; }
+        const r = readFlowFile(decodeText(await file.arrayBuffer()), cond, units);
+        if (gone.current) return;
+        if (!r.ok) { put({ state: r.reason }); continue; }
+        const labs = r.found.map((f) => ({ ...f, key: uid(), from: "csv", srcName: file.name, fileId: id }));
+        setImp((s) => (s ? { ...s, batch: [...s.batch.filter((c) => c.fileId !== id), ...labs] } : s));
+        put({ state: "done", found: labs.length, unknown: r.unknown, notCharted: r.notCharted, badDates: r.badDates, future: r.future, badCells: r.badCells });
+      } catch (e) { put({ state: "error" }); }
+    }
+  };
 
   // A photo of a printed medication list. Lab results aren't read from photos.
   const readPhotos = async (list) => {
@@ -5418,6 +5546,63 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         {photoNote && <p className="text-sm mt-2 font-bold" aria-live="polite">{photoNote}</p>}
       </div>
     );
+    const sheetNote = (f) => (f.state === "done" ? `Results found: ${f.found}.`
+      : f.state === "nodates" ? "No dates were found. Put a date at the top of each column, written year-month-day, then choose the file again."
+      : f.state === "big" ? "This file is too large to read on a phone."
+      : "This file couldn't be read. Check that it is a CSV file made from the template.");
+    const csvPart = (
+      <div data-import-csv-part>
+        <ol className="list-decimal text-sm mb-3" style={{ paddingInlineStart: 20, color: C.muted }}>
+          <li className="mb-1">Get the blank template. It lists the tests for your condition, one on each row.</li>
+          <li className="mb-1">Open it in a spreadsheet app such as Excel, Numbers or Google Sheets. Put a date at the top of each column and type each result under its date.</li>
+          <li className="mb-1">Save it as a CSV file, then choose it here.</li>
+        </ol>
+        <div className="flex flex-wrap gap-2">
+          <Button kind="secondary" icon={<SheetIcon />} onClick={getTemplate}>Get the blank template</Button>
+          {/* Android's file picker goes by the first type only, and phones don't agree on a CSV file's type, so there any
+              file can be picked; what it holds is checked when it is read. */}
+          <input ref={csvRef} type="file" accept={ANDROID_APP ? "*/*" : ".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain"} multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+            onChange={(e) => { readSheets(e.target.files); e.target.value = ""; }} />
+          <Button kind={sheets.length ? "secondary" : "primary"} disabled={reading} icon={<SheetIcon />} onClick={() => csvRef.current && csvRef.current.click()}>
+            {sheets.length ? "Choose more CSV files" : "Choose CSV file"}
+          </Button>
+        </div>
+        {templateSaved && (
+          <div className="text-sm mt-3 p-3 rounded-md" role="status" style={{ background: C.subtle }} data-import-template-saved>
+            <p className="mb-2">
+              <span>{`The template is named ${dyn(FLOW_TEMPLATE_NAME)}.`}</span>{" "}
+              <span>{IOS_APP ? "Choose Save to Files, or send it to yourself to fill in on a computer." : ANDROID_APP ? "It is in your phone's Downloads folder." : "It is in your downloads."}</span>
+            </p>
+            {canShareFiles() && !IOS_APP && <Button kind="secondary" onClick={() => shareFile(templateSaved.text, FLOW_TEMPLATE_NAME, "text/csv")}>Share to an app</Button>}
+          </div>
+        )}
+        {sheets.length > 0 && (
+          <ul className="mt-3" aria-live="polite">
+            {sheets.map((f) => (
+              <li key={f.id} className="py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }} data-import-csv-file={f.state}>
+                <span className="font-bold block" data-no-translate style={{ overflowWrap: "anywhere" }}>{f.name}</span>
+                <span className="block" style={{ color: f.state === "done" ? C.muted : C.error }}>{sheetNote(f)}</span>
+                {f.state === "done" && f.unknown.length > 0 && (
+                  <span className="block" style={{ color: C.error }}><span>Rows left out because the test name wasn't recognized:</span>{" "}<span data-no-translate>{f.unknown.slice(0, 8).join(", ")}</span></span>
+                )}
+                {f.state === "done" && f.notCharted.length > 0 && (
+                  <span className="block" style={{ color: C.muted }}><span>Rows left out because the test isn't tracked for your condition:</span>{" "}<span data-no-translate>{f.notCharted.slice(0, 8).join(", ")}</span></span>
+                )}
+                {f.state === "done" && f.badDates > 0 && <span className="block" style={{ color: C.error }}>{`Columns left out because the date at the top couldn't be read: ${f.badDates}`}</span>}
+                {f.state === "done" && f.future > 0 && <span className="block" style={{ color: C.error }}>{`Columns left out because the date is in the future: ${f.future}`}</span>}
+                {f.state === "done" && f.badCells > 0 && <span className="block" style={{ color: C.error }}>{`Boxes left out because they don't hold a number: ${f.badCells}`}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm mt-3" style={{ color: C.muted }}>
+          The file is read on this phone and is not sent anywhere. Results are only added: a result already in your record is never changed or removed, and one that is already there is left out. Medicines are not read from a CSV file.
+        </p>
+        <p className="text-sm mt-2" style={{ color: C.muted }}>
+          A spreadsheet exported from this app (Data tab, Export spreadsheet) has the same layout, so you can also add results to it and import it.
+        </p>
+      </div>
+    );
     const epicText = "Sign in on your health system's MyChart page to copy your lab results, vital signs and medicines.";
     const appleText = healthMedsOk ? "Bring in blood pressure, resting heart rate, weight, height and your medicines from Apple Health. Only if you choose to."
       : "Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.";
@@ -5543,7 +5728,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       // Each heading starts with its icons, so the choices are easy to tell apart even while folded.
       const icons = (id) => (
         <span className="inline-flex items-center gap-1" style={{ color: C.accent, flexShrink: 0 }}>
-          {id === "files" ? <><PdfIcon />{photoOn && <CameraIcon />}</> : <HealthRecordIcon />}
+          {id === "files" ? <><PdfIcon />{photoOn && <CameraIcon />}</> : id === "csv" ? <SheetIcon /> : <HealthRecordIcon />}
         </span>
       );
       const fold = (id, title, always) => (
@@ -5586,6 +5771,13 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
               </div>
             </section>
           )}
+
+          <section className="p-4 mb-3 rounded-lg" style={box} data-import-csv>
+            {fold("csv", "Import from CSV template", false)}
+            <div id="import-fold-csv" hidden={!openPart.csv} className="mt-2">
+              {csvPart}
+            </div>
+          </section>
 
           {foundBox}
           <div className="flex flex-wrap gap-2" data-import-actions>
@@ -7102,6 +7294,10 @@ const PdfIcon = () => importIcon(<>
   <path d="M6 2h9l5 5v15H6z" /><path d="M15 2v5h5" />
   <text x="13" y="17.5" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="currentColor" stroke="none" fontFamily="system-ui, sans-serif">PDF</text>
 </>);
+// A sheet of rows and columns: a spreadsheet.
+const SheetIcon = () => importIcon(<>
+  <rect x="3" y="4" width="18" height="16" rx="1.5" /><path d="M3 9.5h18M3 14.5h18M9.5 4v16" />
+</>);
 // A camera.
 const CameraIcon = () => importIcon(<>
   <path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.6" />
@@ -7401,7 +7597,7 @@ function sanitizeRecord(p) {
     const clean = { id: idStr(e.id) || uid(), date: e.date };
     if (str(e.fhirId)) clean.fhirId = str(e.fhirId);
     if (e.source === "record") clean.source = "record";
-    if (["pdf", "epic", "health"].includes(e.from)) clean.from = e.from;
+    if (["pdf", "epic", "health", "csv"].includes(e.from)) clean.from = e.from;
     if (str(e.src, 120)) clean.src = str(e.src, 120);
     METRICS.forEach((m) => {
       if (!hasVal(e[m.id])) return;
