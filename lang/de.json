@@ -4133,5 +4133,15 @@
   "Importieren Sie sie aus einem Foto oder einer Datei, oder fügen Sie sie einzeln hinzu. Sie prüfen jedes, bevor es gespeichert wird.",
   "Sie prüfen jedes Ergebnis, bevor es gespeichert wird. Danach kommen Ihre Medikamente.",
   "Medikamente",
-  "Medikamente haben eine eigene Importseite, auf der Sie jedes prüfen und Startdaten eintragen."
+  "Medikamente haben eine eigene Importseite, auf der Sie jedes prüfen und Startdaten eintragen.",
+  "Laborwerte importieren",
+  "Teil {0} von {1}: Ihre Laborwerte",
+  "Teil {0} von {1}: Ihre Medikamente",
+  "Diesmal wurden keine Unterlagen hinzugefügt. Sie können Ergebnisse unter Hinzufügen eintippen oder jederzeit unter Daten, Laborwerte importieren übernehmen.",
+  "Übernehmen Sie Laborwerte und Vitalwerte aus PDF-Laborberichten, Ihrem Patientenportal oder Apple Health, statt sie einzutippen. Sie prüfen alles, bevor es gespeichert wird.",
+  "Übernehmen Sie Laborwerte und Vitalwerte aus PDF-Laborberichten oder Ihrem Patientenportal, statt sie einzutippen. Sie prüfen alles, bevor es gespeichert wird.",
+  "Laborwerte importieren",
+  "Tippen Sie unten auf dem Bildschirm auf Daten, dann auf Laborwerte importieren. Wählen Sie PDF-Laborberichte auf diesem Telefon, melden Sie sich bei Ihrem Patientenportal (Epic MyChart) an oder verbinden Sie Apple Health. Sie prüfen jedes Ergebnis, bevor etwas gespeichert wird.",
+  "Medikamente importieren",
+  "Tippen Sie auf Medikamente importieren, um Ihre Medikamente aus einem Foto oder einer Datei zu übernehmen. Medikamente, die schon in Ihrer Liste stehen, werden nie geändert. Tragen Sie dann ein, wann Sie mit jedem begonnen haben, damit es in Ihren Grafiken erscheint."
 ]

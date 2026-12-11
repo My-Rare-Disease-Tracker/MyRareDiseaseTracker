@@ -4133,5 +4133,15 @@
   "Importali da una foto o da un file, oppure aggiungili uno alla volta. Controlli ciascuno prima che venga salvato.",
   "Controlli ogni risultato prima che venga salvato. Poi passi ai tuoi farmaci.",
   "Farmaci",
-  "I farmaci hanno una pagina di importazione dedicata, dove controlli ciascuno e aggiungi le date di inizio."
+  "I farmaci hanno una pagina di importazione dedicata, dove controlli ciascuno e aggiungi le date di inizio.",
+  "Importa esami",
+  "Parte {0} di {1}: i tuoi esami",
+  "Parte {0} di {1}: i tuoi farmaci",
+  "Questa volta non è stato aggiunto alcun documento. Puoi digitare i risultati in Aggiungi, o importarli in qualsiasi momento da Dati, Importa esami.",
+  "Importa esami e parametri vitali da referti di laboratorio in PDF, dal tuo portale pazienti o da Apple Salute, invece di digitarli. Controlli tutto prima che venga salvato.",
+  "Importa esami e parametri vitali da referti di laboratorio in PDF o dal tuo portale pazienti, invece di digitarli. Controlli tutto prima che venga salvato.",
+  "Importa i tuoi esami",
+  "Tocca Dati in fondo allo schermo, poi Importa esami. Scegli referti di laboratorio in PDF salvati su questo telefono, accedi al tuo portale pazienti (Epic MyChart) o collega Apple Salute. Controlli ogni risultato prima che venga salvato qualcosa.",
+  "Importa i tuoi farmaci",
+  "Tocca Importa farmaci per inserire i tuoi farmaci da una foto o da un file. I farmaci già nel tuo elenco non vengono mai modificati. Poi aggiungi la data in cui hai iniziato ciascuno, così compare nei tuoi grafici."
 ]

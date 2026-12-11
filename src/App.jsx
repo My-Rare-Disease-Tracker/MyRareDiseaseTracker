@@ -3880,21 +3880,6 @@ function PortalLinkList({ links, onStop }) {
   );
 }
 
-function AppleHealthCard({ onOpen, lastHealth }) {
-  const [can, setCan] = useState(false);
-  useEffect(() => { healthAvailable().then(setCan); }, []);
-  if (!IOS_APP || !can) return null;
-  return (
-    <div className="mt-3" data-apple-health>
-      <p className="text-sm mb-2" style={{ color: C.muted }}>
-        Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.
-        {lastHealth ? ` Last added ${fmtDate(toT(lastHealth.date))}.` : ""}
-      </p>
-      <Button kind="secondary" onClick={onOpen}>{lastHealth ? "Update from Apple Health" : "Connect Apple Health"}</Button>
-    </div>
-  );
-}
-
 // Health Records: lab results and vital signs a hospital has sent to the iPhone's Health app. Shown only where Apple
 // offers Health Records. What is found goes to the import review page, like every other source.
 function HealthRecordsCard({ onOpen }) {
@@ -4927,6 +4912,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
   } else if (imp.stage === "meds") {
     body = (
       <div data-import-meds>
+        {imp.first && <p className="text-sm font-bold mb-1" style={{ color: C.muted }}>Part 2 of 2: your medicines</p>}
         <h2 className="text-2xl font-bold mb-2">Now add your medicines</h2>
         <p className="text-base mb-3">
           Import them from a photo or a file, or add them one at a time. You check each one before it is saved.
@@ -5023,6 +5009,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
       );
       body = (
         <div data-import-home data-import-guided={last ? "done" : st.id}>
+          <p className="text-sm font-bold mb-1" style={{ color: C.muted }}>Part 1 of 2: your lab results</p>
           {at === 0 && (
             <p className="text-base mb-4">
               Next, add the results you already have, so you don't have to type them. We'll go through each way one at a time. Skip any that don't apply to you.
@@ -5040,7 +5027,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
                   {count("health") > 0 && <li>{`From Apple Health: ${count("health")}`}</li>}
                 </ul>
               ) : (
-                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Data, Import records.</p>
+                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in results any time from Data, Import labs.</p>
               )}
               <p className="text-sm mb-5" style={{ color: C.muted }}>
                 You check every result before it is saved. Your medicines come next.
@@ -5078,7 +5065,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
     } else {
     body = (
       <div data-import-home>
-        <h2 className="text-2xl font-bold mb-2">Import records</h2>
+        <h2 className="text-2xl font-bold mb-2">Import labs</h2>
         <p className="text-base mb-4">
           Bring in the results you already have, so you don't have to type them. You can use more than one way. The same result is never added twice, and you check everything before it is saved.
         </p>
@@ -5111,13 +5098,6 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
           </section>
         )}
 
-        <section className="p-4 mb-3 rounded-lg" style={box} data-import-meds-link>
-          <h3 className="text-base font-bold mb-1">Medicines</h3>
-          <p className="text-sm mb-3" style={{ color: C.muted }}>
-            Medicines have their own import page, where you check each one and add start dates.
-          </p>
-          <Button kind="secondary" onClick={onImportMeds}>Import medications</Button>
-        </section>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!imp.batch.length || reading} onClick={() => setImp({ ...imp, stage: "review" })}>
             {reading ? "Reading your files…" : !imp.batch.length ? "Nothing to check yet" : `Check results: ${imp.batch.length}`}
@@ -5128,7 +5108,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
     );
     }
   }
-  const title = imp.first ? "Add your records" : "Import records";
+  const title = imp.first ? "Add your records" : "Import labs";
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub
       style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
@@ -6100,30 +6080,14 @@ const ALL_TOUR_STEPS = [
   {
     tab: "data",
     target: "data-import",
-    title: "Import from a PDF lab report",
-    body: "Tap Data at the bottom of the screen, then Import records, then Choose PDF files. Pick a lab report saved on this phone (for example, one you downloaded from your patient portal). The app reads the results on this phone. You check each one before anything is saved.",
+    title: "Import your lab results",
+    body: "Tap Data at the bottom of the screen, then Import labs. Choose PDF lab reports saved on this phone, sign in to your patient portal (Epic MyChart), or connect Apple Health. You check each result before anything is saved.",
   },
   {
     tab: "data",
-    target: "data-epic",
-    only: "epic",
-    title: "Import from Epic MyChart",
-    body: "Tap Connect to your Health Record (Epic), find your hospital or clinic, and sign in to MyChart. Your lab results and vital signs come straight to this phone, and you check them before they are saved. After that, the app looks for new results each time you open it and asks you before adding them.",
-  },
-  {
-    tab: "data",
-    target: "data-apple-health",
-    only: "appleHealth",
-    title: "Import vital signs from Apple Health",
-    body: "Tap Connect Apple Health to bring in your blood pressure, resting heart rate, weight and height from the Health app. Your iPhone asks which ones you want to share. Tap Update from Apple Health anytime to bring in newer ones.",
-  },
-  {
-    tab: "data",
-    target: "data-health-records",
-    fallback: "data-apple-health",
-    only: "appleHealth",
-    title: "Import health records from Apple Health",
-    body: "If your hospital or clinic is connected in the Health app (Health Records), tap Connect Health Records to bring in your lab results and vital signs from there. As with every import, you check them before they are saved.",
+    target: "data-meds-import",
+    title: "Import your medicines",
+    body: "Tap Import medications to bring in your medicines from a photo or a file. Medicines already in your list are never changed. Then add the date you started each one, so it shows on your graphs.",
   },
   {
     tab: "data",
@@ -11212,11 +11176,11 @@ function FabryTracker() {
   // Run the tour once, the first time the main screen appears.
   const onMainScreen = loaded && termsOk && !showWelcome && (data.onboarded || data.profile.birthDate || data.entries.length > 0);
   useEffect(() => {
-    if (onMainScreen && tourSeen === false && !tourOn && !connect && !imp && !tourHold) {
+    if (onMainScreen && tourSeen === false && !tourOn && !connect && !imp && !medImp && !tourHold) {
       setTab("trends");
       setTourOn(true);
     }
-  }, [onMainScreen, tourSeen, Boolean(imp), tourHold]);
+  }, [onMainScreen, tourSeen, Boolean(imp), medImp, tourHold]);
 
   // ----- Notification settings (kept on this phone; no health information) -----
   const [notify, setNotify] = useState(readNotify);
@@ -12442,11 +12406,11 @@ function FabryTracker() {
         {tab === "add" && (
           <div>
             <section className="p-4 mb-4 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h2 className="text-base font-bold mb-1">Import records</h2>
+              <h2 className="text-base font-bold mb-1">Import labs</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
                 Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
               </p>
-              <Button kind="secondary" onClick={openImport}>Import records</Button>
+              <Button kind="secondary" onClick={openImport}>Import labs</Button>
             </section>
             <div className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label="Date of test">
@@ -13301,31 +13265,24 @@ function FabryTracker() {
         {/* Data: bringing records in, Analyze with AI, exports, restoring a backup and the stored data. */}
         {tab === "data" && (
           <div>
+            {/* Two ways in: lab results (PDF reports, Epic MyChart, Apple Health, on one page) and medicines. */}
             <section className="p-4 mb-5 rounded-lg" data-import-card data-tour="data-import" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h2 className="text-base font-bold mb-1">Import records</h2>
+              <h2 className="text-base font-bold mb-1">Import labs</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
-                Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
+                <span>{IOS_APP ? "Bring in lab results and vital signs from PDF lab reports, your patient portal or Apple Health, instead of typing them. You check everything before it is saved."
+                  : "Bring in lab results and vital signs from PDF lab reports or your patient portal, instead of typing them. You check everything before it is saved."}</span>
+                {data.lastImport ? <span>{` Last added ${fmtDate(toT(data.lastImport.date))}.`}</span> : null}
               </p>
-              <Button onClick={openImport}>Import records</Button>
+              <PortalLinkList links={data.portalLinks} onStop={unlinkPortal} />
+              <Button onClick={openImport}>Import labs</Button>
             </section>
-            {region !== "eu" && (
-              <section className="p-4 mb-5 rounded-lg" data-tour="data-epic" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <h2 className="text-base font-bold mb-1">Connect to your Health Record (Epic)</h2>
-                <p className="text-sm mb-3" style={{ color: C.muted }}>
-                  Copy your lab results from Epic MyChart instead of typing them.
-                  {data.lastImport ? ` Last added ${fmtDate(toT(data.lastImport.date))} from ${data.lastImport.source}.` : ""}
-                </p>
-                <PortalLinkList links={data.portalLinks} onStop={unlinkPortal} />
-                <Button onClick={() => setConnect({ stage: "intro" })}>Connect to your Health Record (Epic)</Button>
-              </section>
-            )}
-            {IOS_APP && (
-              <section className="p-4 mb-5 rounded-lg" data-tour="data-apple-health" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <h2 className="text-base font-bold mb-1">Connect to your Apple Health</h2>
-                <AppleHealthCard onOpen={() => setAppleHealth(true)} lastHealth={data.lastHealth} />
-                <HealthRecordsCard onOpen={() => setHealthRecords(true)} />
-              </section>
-            )}
+            <section className="p-4 mb-5 rounded-lg" data-tour="data-meds-import" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">Import medications</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Bring in your medicines from a photo or a file instead of typing them. You check each one first.
+              </p>
+              <Button onClick={() => setMedImp(true)}>Import medications</Button>
+            </section>
 
             <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>

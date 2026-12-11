@@ -4133,5 +4133,15 @@
   "Importujte je z fotky nebo souboru, nebo je přidejte jeden po druhém. Každý zkontrolujete, než se uloží.",
   "Každý výsledek zkontrolujete, než se uloží. Potom přijdou na řadu vaše léky.",
   "Léky",
-  "Léky mají vlastní stránku pro import, kde každý zkontrolujete a přidáte data zahájení."
+  "Léky mají vlastní stránku pro import, kde každý zkontrolujete a přidáte data zahájení.",
+  "Importovat výsledky",
+  "Část {0} z {1}: vaše výsledky",
+  "Část {0} z {1}: vaše léky",
+  "Tentokrát nebyly přidány žádné záznamy. Výsledky můžete zapsat v části Přidat, nebo je kdykoli přenést v části Data, Importovat výsledky.",
+  "Přeneste laboratorní výsledky a životní funkce z laboratorních zpráv v PDF, z pacientského portálu nebo z aplikace Zdraví (Apple), místo abyste je vypisovali. Vše zkontrolujete, než se uloží.",
+  "Přeneste laboratorní výsledky a životní funkce z laboratorních zpráv v PDF nebo z pacientského portálu, místo abyste je vypisovali. Vše zkontrolujete, než se uloží.",
+  "Importujte své výsledky",
+  "Klepněte dole na obrazovce na Data a pak na Importovat výsledky. Vyberte laboratorní zprávy v PDF uložené v tomto telefonu, přihlaste se do pacientského portálu (Epic MyChart) nebo připojte Zdraví (Apple). Každý výsledek zkontrolujete, než se cokoli uloží.",
+  "Importujte své léky",
+  "Klepněte na Importovat léky a přeneste léky z fotky nebo souboru. Léky, které už v seznamu máte, se nikdy nemění. Potom přidejte datum, kdy jste každý začali užívat, aby se zobrazil ve vašich grafech."
 ]

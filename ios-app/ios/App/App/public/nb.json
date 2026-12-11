@@ -4133,5 +4133,15 @@
   "Importer dem fra et bilde eller en fil, eller legg dem til ett og ett. Du sjekker hvert av dem før det lagres.",
   "Du sjekker hvert resultat før det lagres. Deretter kommer legemidlene dine.",
   "Legemidler",
-  "Legemidler har sin egen importside, der du sjekker hvert av dem og legger inn startdatoer."
+  "Legemidler har sin egen importside, der du sjekker hvert av dem og legger inn startdatoer.",
+  "Importer prøvesvar",
+  "Del {0} av {1}: prøvesvarene dine",
+  "Del {0} av {1}: legemidlene dine",
+  "Ingen dokumenter ble lagt til denne gangen. Du kan skrive inn resultater under Legg til, eller hente dem inn når som helst fra Data, Importer prøvesvar.",
+  "Hent inn prøvesvar og vitale mål fra PDF-laboratorierapporter, pasientportalen din eller Apple Helse, i stedet for å skrive dem. Du sjekker alt før det lagres.",
+  "Hent inn prøvesvar og vitale mål fra PDF-laboratorierapporter eller pasientportalen din, i stedet for å skrive dem. Du sjekker alt før det lagres.",
+  "Importer prøvesvarene dine",
+  "Trykk på Data nederst på skjermen, og deretter Importer prøvesvar. Velg PDF-laboratorierapporter som er lagret på denne telefonen, logg inn i pasientportalen din (Epic MyChart) eller koble til Apple Helse. Du sjekker hvert resultat før noe lagres.",
+  "Importer legemidlene dine",
+  "Trykk på Importer legemidler for å hente inn legemidlene dine fra et bilde eller en fil. Legemidler som allerede står på listen, endres aldri. Legg deretter inn datoen du begynte med hvert av dem, så vises det i grafene dine."
 ]

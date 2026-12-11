@@ -4133,5 +4133,15 @@
   "Tuo ne kuvasta tai tiedostosta tai lisää ne yksi kerrallaan. Tarkistat jokaisen ennen tallennusta.",
   "Tarkistat jokaisen tuloksen ennen tallennusta. Seuraavaksi ovat vuorossa lääkkeesi.",
   "Lääkkeet",
-  "Lääkkeillä on oma tuontisivunsa, jolla tarkistat jokaisen ja lisäät aloituspäivät."
+  "Lääkkeillä on oma tuontisivunsa, jolla tarkistat jokaisen ja lisäät aloituspäivät.",
+  "Tuo laboratoriotulokset",
+  "Osa {0}/{1}: laboratoriotuloksesi",
+  "Osa {0}/{1}: lääkkeesi",
+  "Tällä kertaa ei lisätty tietoja. Voit kirjoittaa tuloksia kohdassa Lisää tai tuoda niitä milloin tahansa kohdasta Tiedot, Tuo laboratoriotulokset.",
+  "Tuo laboratoriotulokset ja elintoiminnot PDF-laboratorioraporteista, potilasportaalistasi tai Applen Terveys-apista kirjoittamatta niitä. Tarkistat kaiken ennen tallennusta.",
+  "Tuo laboratoriotulokset ja elintoiminnot PDF-laboratorioraporteista tai potilasportaalistasi kirjoittamatta niitä. Tarkistat kaiken ennen tallennusta.",
+  "Tuo laboratoriotuloksesi",
+  "Napauta näytön alareunasta Tiedot ja sitten Tuo laboratoriotulokset. Valitse tähän puhelimeen tallennettuja PDF-laboratorioraportteja, kirjaudu potilasportaaliisi (Epic MyChart) tai yhdistä Applen Terveys. Tarkistat jokaisen tuloksen ennen kuin mitään tallennetaan.",
+  "Tuo lääkkeesi",
+  "Napauta Tuo lääkkeet tuodaksesi lääkkeesi kuvasta tai tiedostosta. Luettelossasi jo olevia lääkkeitä ei koskaan muuteta. Lisää sitten päivä, jolloin aloitit kunkin, niin se näkyy kaavioissasi."
 ]
