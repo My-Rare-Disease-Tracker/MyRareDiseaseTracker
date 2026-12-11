@@ -5038,6 +5038,8 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   const [saved, setSaved] = useState([]); // the medicines just added, for the start dates step
   const [dates, setDates] = useState({});
   const added = useRef({ labs: 0, meds: 0 });
+  // Which of the two ways in are unfolded on the Import data page (first setup shows everything).
+  const [openPart, setOpenPart] = useState({});
   useEffect(() => {
     if (!IOS_APP) return;
     healthAvailable().then(setHealthOk);
@@ -5465,6 +5467,20 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         </div>
       );
     } else {
+      const hasRecord = epicOn || appleOn || androidOn;
+      const fold = (id, title, always) => (
+        <h3 className="text-lg font-bold">
+          {always ? title : (
+            <button type="button" aria-expanded={Boolean(openPart[id])} aria-controls={`import-fold-${id}`} data-import-fold={id}
+              onClick={() => setOpenPart((x) => ({ ...x, [id]: !x[id] }))}
+              className="fx-press w-full flex items-center justify-between gap-3 text-left rounded-sm focus:outline-none focus:ring-2" style={{ minHeight: 44 }}>
+              <span>{title}</span>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                style={{ flexShrink: 0, transform: openPart[id] ? "rotate(180deg)" : "none", transition: "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          )}
+        </h3>
+      );
       body = (
         <div data-import-home>
           <h2 className="text-2xl font-bold mb-2">Import data</h2>
@@ -5472,19 +5488,24 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             Bring in your lab results and medicines instead of typing them. You check everything before it is saved. The same result is never added twice, and medicines already in your list are never changed.
           </p>
 
+          {/* The two ways in start folded: touching a heading opens it, and it stays open. With only one way in, it is open. */}
           <section className="p-4 mb-3 rounded-lg" style={box} data-import-files>
-            <h3 className="text-lg font-bold mb-1">Import from PDF or photo</h3>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>
-              Choose PDF files of your lab results or your medication list, such as a visit summary. Your phone reads them. The files stay on this phone and are not sent anywhere.
-            </p>
-            {pdfPart}
-            {photoPart}
+            {fold("files", "Import data from PDF/photo", !hasRecord)}
+            <div id="import-fold-files" hidden={!(openPart.files || !hasRecord)} className="mt-2">
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Choose PDF files of your lab results or your medication list, such as a visit summary. Your phone reads them. The files stay on this phone and are not sent anywhere.
+              </p>
+              {pdfPart}
+              {photoPart}
+            </div>
           </section>
 
-          {(epicOn || appleOn || androidOn) && (
+          {hasRecord && (
             <section className="p-4 mb-3 rounded-lg" style={box} data-import-record>
-              <h3 className="text-lg font-bold mb-2">Import data from your health record</h3>
-              {recordPart(false)}
+              {fold("record", "Import data from your health record", false)}
+              <div id="import-fold-record" hidden={!openPart.record} className="mt-3">
+                {recordPart(false)}
+              </div>
             </section>
           )}
 
