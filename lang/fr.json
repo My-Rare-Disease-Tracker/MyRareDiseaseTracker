@@ -4226,5 +4226,11 @@
   "Les médicaments ne peuvent être importés depuis Apple Health que sur un iPhone avec iOS {0} ou une version ultérieure.",
   "Cet iPhone a une version plus ancienne d'iOS : les médicaments ne seront donc pas importés depuis Apple Health.",
   "Continuer vers les médicaments",
-  "Vérifiez maintenant vos médicaments"
+  "Vérifiez maintenant vos médicaments",
+  "Une fois la connexion faite, l’application recherche de nouveaux résultats à chaque ouverture et vous demande de les vérifier. Pour arrêter, ouvrez Données et choisissez Arrêter.",
+  "Si MyChart demande pendant combien de temps autoriser l’accès, choisissez la durée la plus longue proposée. Les nouveaux résultats continueront alors d’arriver automatiquement jusqu’à la fin de cette durée.",
+  "Reconnecter",
+  "Arrêter",
+  "Configuration des mises à jour automatiques…",
+  "À chaque ouverture, My Rare Disease Tracker recherche de nouveaux résultats auprès de {0} et vous demande de les vérifier, jusqu’à la fin de la durée que vous avez autorisée dans MyChart. Ensuite, reconnectez-vous ici. Les résultats déjà ajoutés ne seront pas ajoutés deux fois."
 ]

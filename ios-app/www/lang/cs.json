@@ -4226,5 +4226,11 @@
   "Léky lze z Apple Health importovat jen na iPhonu se systémem iOS {0} nebo novějším.",
   "Tento iPhone má starší verzi iOS, takže léky se z Apple Health neimportují.",
   "Pokračovat k lékům",
-  "Nyní zkontrolujte své léky"
+  "Nyní zkontrolujte své léky",
+  "Po připojení aplikace při každém otevření hledá nové výsledky a požádá vás, abyste je zkontrolovali. Chcete-li to zastavit, otevřete Data a zvolte Zastavit.",
+  "Pokud se MyChart zeptá, na jak dlouho přístup povolit, zvolte nejdelší nabízenou dobu. Nové výsledky pak budou přicházet samy, dokud tato doba neuplyne.",
+  "Připojit znovu",
+  "Zastavit",
+  "Nastavují se automatické aktualizace…",
+  "Při každém otevření My Rare Disease Tracker hledá nové výsledky u {0} a požádá vás, abyste je zkontrolovali, dokud neuplyne doba, kterou jste povolili v MyChart. Potom se zde připojte znovu. Výsledky, které už máte přidané, se nepřidají dvakrát."
 ]
