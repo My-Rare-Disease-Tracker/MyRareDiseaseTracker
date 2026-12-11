@@ -4306,5 +4306,9 @@
   "Seu celular pode ler resultados de exames e medicamentos em arquivos PDF e em fotos. Nada é enviado.",
   "Foto {0}",
   "De uma foto",
-  "Alguns resultados foram lidos de uma foto ou de uma página digitalizada, onde um número pode ser lido errado. Confira cada um com o seu papel."
+  "Alguns resultados foram lidos de uma foto ou de uma página digitalizada, onde um número pode ser lido errado. Confira cada um com o seu papel.",
+  "Intervalo de datas para exportar",
+  "Incluir a frequência cardíaca",
+  "A frequência cardíaca fica de fora, a menos que você marque esta caixa. Ela costuma ter um resultado por dia, e cada dia acrescenta uma coluna.",
+  "A frequência cardíaca não está incluída neste arquivo."
 ]

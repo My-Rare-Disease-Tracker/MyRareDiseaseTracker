@@ -4306,5 +4306,9 @@
   "Puhelimesi voi lukea laboratoriotuloksia ja lääkkeitä PDF-tiedostoista ja kuvista. Mitään ei lähetetä minnekään.",
   "Kuva {0}",
   "Kuvasta",
-  "Osa tuloksista luettiin kuvasta tai skannatulta sivulta, jolloin numero voi lukeutua väärin. Vertaa jokaista paperiisi."
+  "Osa tuloksista luettiin kuvasta tai skannatulta sivulta, jolloin numero voi lukeutua väärin. Vertaa jokaista paperiisi.",
+  "Vietävä aikaväli",
+  "Sisällytä syke",
+  "Syke jätetään pois, ellet valitse tätä ruutua. Siitä on usein tulos joka päivältä, ja jokainen päivä lisää sarakkeen.",
+  "Syke ei ole mukana tässä tiedostossa."
 ]

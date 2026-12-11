@@ -4306,5 +4306,9 @@
   "Ihr Telefon kann Laborwerte und Medikamente in PDF-Dateien und auf Fotos lesen. Es wird nichts gesendet.",
   "Foto {0}",
   "Aus einem Foto",
-  "Einige Ergebnisse wurden von einem Foto oder einer gescannten Seite gelesen, wo eine Zahl falsch erkannt werden kann. Vergleichen Sie jedes mit Ihrem Papier."
+  "Einige Ergebnisse wurden von einem Foto oder einer gescannten Seite gelesen, wo eine Zahl falsch erkannt werden kann. Vergleichen Sie jedes mit Ihrem Papier.",
+  "Zeitraum für den Export",
+  "Herzfrequenz einschließen",
+  "Die Herzfrequenz wird weggelassen, außer Sie setzen dieses Häkchen. Sie hat oft für jeden Tag ein Ergebnis, und jeder Tag fügt eine Spalte hinzu.",
+  "Die Herzfrequenz ist in dieser Datei nicht enthalten."
 ]

@@ -4306,5 +4306,9 @@
   "Votre téléphone peut lire les résultats d’analyses et les médicaments dans les fichiers PDF et sur les photos. Rien n’est envoyé nulle part.",
   "Photo {0}",
   "D’une photo",
-  "Certains résultats ont été lus sur une photo ou une page numérisée, où un chiffre peut être mal lu. Comparez chacun avec votre document papier."
+  "Certains résultats ont été lus sur une photo ou une page numérisée, où un chiffre peut être mal lu. Comparez chacun avec votre document papier.",
+  "Période à exporter",
+  "Inclure la fréquence cardiaque",
+  "La fréquence cardiaque est laissée de côté sauf si vous cochez cette case. Elle a souvent un résultat par jour, et chaque jour ajoute une colonne.",
+  "La fréquence cardiaque n’est pas incluse dans ce fichier."
 ]
