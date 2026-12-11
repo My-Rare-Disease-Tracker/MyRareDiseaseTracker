@@ -4288,5 +4288,12 @@
   "Symptom- und Ereignisprotokoll",
   "Startdatum nicht erfasst",
   "Ereignisse wurden ab diesem Tag erfasst. Keine Ereignisse davor bedeutet, dass keine erfasst wurden, nicht, dass keine aufgetreten sind.",
-  "Genvariante"
+  "Genvariante",
+  "Ihre Tabelle ist in der App Dateien gespeichert.",
+  "Ihre Tabelle ist im Ordner Downloads Ihres Telefons gespeichert.",
+  "Ihr Telefon hat sie in einer App geöffnet, die Tabellen anzeigt, oder eine Liste von Apps gezeigt, an die Sie sie senden können.",
+  "Die Tabelle konnte nicht geöffnet werden. Suchen Sie sie in der App Dateien.",
+  "Tabelle öffnen",
+  "Tabelle in Dateien gespeichert",
+  "Tabelle in Downloads gespeichert"
 ]

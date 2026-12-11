@@ -10644,6 +10644,19 @@ function FabryTracker() {
     else text = JSON.stringify(recordFile(data, activePerson), null, 2);
     // The AI copy's file name has no person's name and no date in it.
     const filename = kind === "csvai" ? AI_FILE_NAME : recordFileName(people.list.length > 1 ? activePerson : null, kind);
+    // In the phone apps the spreadsheet is saved (iPhone: Files, On My iPhone > My RDT; Android: Downloads) and opened
+    // right away, like the charts PDF. If this app version can't, the older way (share sheet or Downloads) is used.
+    if (kind === "csv" && NATIVE_APP) {
+      const r = await savePdfAndOpen(new TextEncoder().encode(text), filename, "text/csv");
+      if (r === "opened" || r === "saved") {
+        setPdfSaved({ kind: "csv", filename, where: IOS_APP ? "ios" : "android", opened: r === "opened" });
+        setToast({ text: IOS_APP ? "Spreadsheet saved in Files" : "Spreadsheet saved in Downloads" });
+        setExported(null);
+        setExportAsk("");
+        setExportTimes(saveExportTime(activeId, kind));
+        return;
+      }
+    }
     tryDownload(text, filename, kind === "json" ? "application/json" : "text/csv");
     setExported({ kind, text, filename, locked: Boolean(password) });
     setCopied(false);
@@ -13921,7 +13934,7 @@ function FabryTracker() {
             </p>
             <div className="flex flex-wrap gap-2 mb-2" data-tour="profile-export">
               <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Export backup (JSON)</Button>
-              <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
+              <Button kind="secondary" onClick={() => { setExported(null); setPdfSaved(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
               <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("pdf"); }} disabled={pdfBusy || !data.entries.length}>
                 Export charts (PDF)
               </Button>
@@ -13960,11 +13973,14 @@ function FabryTracker() {
                 </div>
               </div>
             )}
-            {pdfSaved && exportAsk !== "pdf" && (
-              <div className="fx-fade p-3 mb-4 rounded-md" role="status" data-pdf-saved style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+            {pdfSaved && exportAsk !== "pdf" && (() => {
+              // The same box for the charts PDF and for the spreadsheet (pdfSaved.kind === "csv").
+              const sheet = pdfSaved.kind === "csv";
+              return (
+              <div className="fx-fade p-3 mb-4 rounded-md" role="status" data-pdf-saved={sheet ? "csv" : "pdf"} style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
                 {pdfSaved.where === "ios" && (
                   <>
-                    <p className="text-sm font-bold mb-1">Your PDF is saved in the Files app.</p>
+                    <p className="text-sm font-bold mb-1">{sheet ? "Your spreadsheet is saved in the Files app." : "Your PDF is saved in the Files app."}</p>
                     <p className="text-sm mb-2">
                       {pdfSaved.opened ? "It opened so you can look at it. To send, print or save a copy somewhere else, tap the Share button (the square with an arrow pointing up). Tap Done to come back here. " : ""}
                       {`To find it later: open the Files app, tap Browse, then On My iPhone, then My RDT. It is called ${dyn(pdfSaved.filename)}.`}
@@ -13973,9 +13989,10 @@ function FabryTracker() {
                 )}
                 {pdfSaved.where === "android" && (
                   <>
-                    <p className="text-sm font-bold mb-1">Your PDF is saved in your phone's Downloads folder.</p>
+                    <p className="text-sm font-bold mb-1">{sheet ? "Your spreadsheet is saved in your phone's Downloads folder." : "Your PDF is saved in your phone's Downloads folder."}</p>
                     <p className="text-sm mb-2">
-                      {pdfSaved.opened ? "It opened in your phone's PDF viewer. Use its Share button to send or print it. " : ""}
+                      {pdfSaved.opened ? (sheet ? "Your phone opened it in an app that shows spreadsheets, or showed a list of apps you can send it to. "
+                        : "It opened in your phone's PDF viewer. Use its Share button to send or print it. ") : ""}
                       {`To find it later: open your phone's Files app (or Downloads) and look for ${dyn(pdfSaved.filename)}.`}
                     </p>
                   </>
@@ -13988,14 +14005,15 @@ function FabryTracker() {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {(pdfSaved.where === "ios" || (pdfSaved.where === "android" && pdfSaved.opened)) && (
-                    <Button onClick={async () => { if (!(await openSavedPdf(pdfSaved.filename))) setToast({ text: "The PDF couldn't be opened. Look for it in the Files app." }); }}>
-                      Open the PDF
+                    <Button onClick={async () => { if (!(await openSavedPdf(pdfSaved.filename))) setToast({ text: sheet ? "The spreadsheet couldn't be opened. Look for it in the Files app." : "The PDF couldn't be opened. Look for it in the Files app." }); }}>
+                      {sheet ? "Open the spreadsheet" : "Open the PDF"}
                     </Button>
                   )}
                   <Button kind="secondary" onClick={() => setPdfSaved(null)}>Close</Button>
                 </div>
               </div>
-            )}
+              );
+            })()}
             {exportAsk === "csv" && csvWarning}
             {exported && exported.kind !== "csvai" && (
               <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>

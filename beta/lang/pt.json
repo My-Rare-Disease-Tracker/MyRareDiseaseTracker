@@ -4288,5 +4288,12 @@
   "Registro de sintomas e eventos",
   "Data de início não registrada",
   "Os eventos foram registrados a partir deste dia. Nenhum evento antes disso significa que nenhum foi registrado, não que nenhum aconteceu.",
-  "Variante genética"
+  "Variante genética",
+  "Sua planilha está salva no app Arquivos.",
+  "Sua planilha está salva na pasta Downloads do seu celular.",
+  "Seu celular a abriu em um aplicativo que mostra planilhas, ou mostrou uma lista de aplicativos para os quais você pode enviá-la.",
+  "Não foi possível abrir a planilha. Procure-a no app Arquivos.",
+  "Abrir a planilha",
+  "Planilha salva em Arquivos",
+  "Planilha salva em Downloads"
 ]

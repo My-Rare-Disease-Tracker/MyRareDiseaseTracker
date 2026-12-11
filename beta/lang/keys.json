@@ -4288,5 +4288,12 @@
   "Symptom and event log",
   "Start date not recorded",
   "Events were logged from this day on. No events before it means none were logged, not that none happened.",
-  "Gene variant"
+  "Gene variant",
+  "Your spreadsheet is saved in the Files app.",
+  "Your spreadsheet is saved in your phone's Downloads folder.",
+  "Your phone opened it in an app that shows spreadsheets, or showed a list of apps you can send it to.",
+  "The spreadsheet couldn't be opened. Look for it in the Files app.",
+  "Open the spreadsheet",
+  "Spreadsheet saved in Files",
+  "Spreadsheet saved in Downloads"
 ]

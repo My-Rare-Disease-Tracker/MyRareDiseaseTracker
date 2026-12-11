@@ -4288,5 +4288,12 @@
   "Journal des symptômes et événements",
   "Date de début non renseignée",
   "Les événements ont été notés à partir de ce jour. L’absence d’événement avant cette date signifie qu’aucun n’a été noté, pas qu’il ne s’est rien passé.",
-  "Variant génétique"
+  "Variant génétique",
+  "Votre tableur est enregistré dans l'app Fichiers.",
+  "Votre tableur est enregistré dans le dossier Téléchargements de votre téléphone.",
+  "Votre téléphone l'a ouvert dans une application qui affiche les tableurs, ou a affiché une liste d'applications auxquelles vous pouvez l'envoyer.",
+  "Le tableur n'a pas pu être ouvert. Cherchez-le dans l'app Fichiers.",
+  "Ouvrir le tableur",
+  "Tableur enregistré dans Fichiers",
+  "Tableur enregistré dans Téléchargements"
 ]

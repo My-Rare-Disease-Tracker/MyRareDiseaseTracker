@@ -4288,5 +4288,12 @@
   "Logg over symptomer og hendelser",
   "Startdato ikke registrert",
   "Hendelser ble loggført fra og med denne dagen. Ingen hendelser før det betyr at ingen ble loggført, ikke at ingen skjedde.",
-  "Genvariant"
+  "Genvariant",
+  "Regnearket ditt er lagret i Filer-appen.",
+  "Regnearket ditt er lagret i Nedlastinger-mappen på telefonen.",
+  "Telefonen åpnet det i en app som viser regneark, eller viste en liste over apper du kan sende det til.",
+  "Regnearket kunne ikke åpnes. Se etter det i Filer-appen.",
+  "Åpne regnearket",
+  "Regneark lagret i Filer",
+  "Regneark lagret i Nedlastinger"
 ]
