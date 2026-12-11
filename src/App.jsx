@@ -4292,9 +4292,9 @@ const EPIC = {
   scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
   // Importing medicines (Import medications page) needs an Epic app record that includes the MedicationRequest and
   // Medication APIs. Epic doesn't allow changes to an app once it is in production, so that is a new registration on
-  // fhir.epic.com: its client IDs go here. Until they are filled in, the page doesn't offer MyChart.
-  medsClientId: "",
-  medsSandboxClientId: "",
+  // fhir.epic.com ("My Rare Disease Tracker" with medications, registered Dec 2026): its client IDs are below.
+  medsClientId: "a1167ba4-b473-44c5-a03a-2a218f6abd18",
+  medsSandboxClientId: "db99e67b-d9f4-45a2-ac4d-a640df66107e",
   medsScope: "launch/patient openid fhirUser patient/Patient.read patient/MedicationRequest.read patient/Medication.read",
 };
 const epicMedsClientId = (system) => (system && system.sandbox ? EPIC.medsSandboxClientId : EPIC.medsClientId) || "";
