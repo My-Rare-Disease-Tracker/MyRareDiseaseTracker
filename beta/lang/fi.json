@@ -4143,5 +4143,10 @@
   "Tuo laboratoriotuloksesi",
   "Napauta näytön alareunasta Tiedot ja sitten Tuo laboratoriotulokset. Valitse tähän puhelimeen tallennettuja PDF-laboratorioraportteja, kirjaudu potilasportaaliisi (Epic MyChart) tai yhdistä Applen Terveys. Tarkistat jokaisen tuloksen ennen kuin mitään tallennetaan.",
   "Tuo lääkkeesi",
-  "Napauta Tuo lääkkeet tuodaksesi lääkkeesi kuvasta tai tiedostosta. Luettelossasi jo olevia lääkkeitä ei koskaan muuteta. Lisää sitten päivä, jolloin aloitit kunkin, niin se näkyy kaavioissasi."
+  "Napauta Tuo lääkkeet tuodaksesi lääkkeesi kuvasta tai tiedostosta. Luettelossasi jo olevia lääkkeitä ei koskaan muuteta. Lisää sitten päivä, jolloin aloitit kunkin, niin se näkyy kaavioissasi.",
+  "Tarkista tuodut tiedot",
+  "Löydetyt tulokset: {0}",
+  "Mitään ei ole vielä tallennettu. Tarkistat ensin jokaisen kohdan.",
+  "Tarkista nyt",
+  "Tuo ensin lisää"
 ]

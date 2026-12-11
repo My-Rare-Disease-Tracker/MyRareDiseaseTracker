@@ -4143,5 +4143,10 @@
   "Importer prøvesvarene dine",
   "Trykk på Data nederst på skjermen, og deretter Importer prøvesvar. Velg PDF-laboratorierapporter som er lagret på denne telefonen, logg inn i pasientportalen din (Epic MyChart) eller koble til Apple Helse. Du sjekker hvert resultat før noe lagres.",
   "Importer legemidlene dine",
-  "Trykk på Importer legemidler for å hente inn legemidlene dine fra et bilde eller en fil. Legemidler som allerede står på listen, endres aldri. Legg deretter inn datoen du begynte med hvert av dem, så vises det i grafene dine."
+  "Trykk på Importer legemidler for å hente inn legemidlene dine fra et bilde eller en fil. Legemidler som allerede står på listen, endres aldri. Legg deretter inn datoen du begynte med hvert av dem, så vises det i grafene dine.",
+  "Sjekk importerte data",
+  "Resultater funnet: {0}",
+  "Ingenting er lagret ennå. Du sjekker hver oppføring først.",
+  "Sjekk nå",
+  "Importer mer først"
 ]
