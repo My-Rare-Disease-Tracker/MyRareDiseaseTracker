@@ -4224,5 +4224,12 @@
   "Non è stato possibile caricare nuove ricerche in questo momento (la richiesta ha impiegato troppo tempo). Può cercare su PubMed con il link qui sotto.",
   "Non è stato possibile caricare nuove ricerche in questo momento (errore {0}). Può cercare su PubMed con il link qui sotto.",
   "I farmaci possono essere importati da Apple Health solo su un iPhone con iOS {0} o versioni successive.",
-  "Questo iPhone ha una versione precedente di iOS, quindi i farmaci non verranno importati da Apple Health."
+  "Questo iPhone ha una versione precedente di iOS, quindi i farmaci non verranno importati da Apple Health.",
+  "Visualizza tabella e aggiungi/modifica risultati ({0})",
+  "Inserisca un punteggio del dolore, della stanchezza o entrambi.",
+  "Scelga cosa è successo.",
+  "Comprimi",
+  "Stanchezza (da {0} a {1})",
+  "Dolore (da {0} a {1})",
+  "Tocchi un numero per registrare il dolore o la stanchezza di oggi, da {0} a {1}. Per alcune malattie ci sono anche pulsanti a un tocco per cose come un episodio gastrointestinale, un calcolo renale o una caduta. Ha toccato quello sbagliato? Tocchi subito Annulla, oppure lo corregga più tardi con «Visualizza tabella e aggiungi/modifica risultati» sotto il suo grafico. Tocchi il titolo per comprimere la registrazione rapida."
 ]

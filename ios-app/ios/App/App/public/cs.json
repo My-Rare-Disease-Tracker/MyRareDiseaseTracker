@@ -4224,5 +4224,12 @@
   "Nový výzkum se teď nepodařilo načíst (požadavek trval příliš dlouho). V PubMed můžete hledat pomocí odkazu níže.",
   "Nový výzkum se teď nepodařilo načíst (chyba {0}). V PubMed můžete hledat pomocí odkazu níže.",
   "Léky lze z Apple Health importovat jen na iPhonu se systémem iOS {0} nebo novějším.",
-  "Tento iPhone má starší verzi iOS, takže léky se z Apple Health neimportují."
+  "Tento iPhone má starší verzi iOS, takže léky se z Apple Health neimportují.",
+  "Zobrazit tabulku a přidat/upravit výsledky ({0})",
+  "Zadejte skóre bolesti, únavy nebo obojí.",
+  "Vyberte, co se stalo.",
+  "Sbalit",
+  "Únava ({0} až {1})",
+  "Bolest ({0} až {1})",
+  "Klepnutím na číslo zaznamenáte dnešní bolest nebo únavu, od {0} do {1}. Některá onemocnění mají také tlačítka na jedno klepnutí, například pro žaludeční potíže, ledvinový kámen nebo pád. Klepli jste na špatné? Hned klepněte na Zpět, nebo to později opravte pomocí „Zobrazit tabulku a přidat/upravit výsledky“ pod grafem. Klepnutím na nadpis rychlý záznam sbalíte."
 ]

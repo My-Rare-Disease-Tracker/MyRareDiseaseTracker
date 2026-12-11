@@ -4224,5 +4224,12 @@
   "Ny forskning kunne ikke lastes inn akkurat nå (forespørselen tok for lang tid). Du kan søke i PubMed med lenken nedenfor.",
   "Ny forskning kunne ikke lastes inn akkurat nå (feil {0}). Du kan søke i PubMed med lenken nedenfor.",
   "Legemidler kan bare importeres fra Apple Health på en iPhone med iOS {0} eller nyere.",
-  "Denne iPhonen har en eldre versjon av iOS, så legemidler blir ikke importert fra Apple Health."
+  "Denne iPhonen har en eldre versjon av iOS, så legemidler blir ikke importert fra Apple Health.",
+  "Vis tabell og legg til/rediger resultater ({0})",
+  "Skriv inn en smerteverdi, en utmattelsesverdi eller begge.",
+  "Velg hva som skjedde.",
+  "Skjul",
+  "Utmattelse ({0} til {1})",
+  "Smerte ({0} til {1})",
+  "Trykk på et tall for å registrere dagens smerte eller utmattelse, fra {0} til {1}. Noen sykdommer har også knapper for ting som en mageepisode, en nyrestein eller et fall. Trykket feil? Trykk Angre med en gang, eller rett det senere med «Vis tabell og legg til/rediger resultater» under grafen. Trykk på overskriften for å skjule hurtigregistreringen."
 ]

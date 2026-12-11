@@ -4224,5 +4224,12 @@
   "Uusia tutkimuksia ei voitu ladata juuri nyt (pyyntö kesti liian kauan). Voit hakea PubMedista alla olevan linkin kautta.",
   "Uusia tutkimuksia ei voitu ladata juuri nyt (virhe {0}). Voit hakea PubMedista alla olevan linkin kautta.",
   "Lääkkeet voi tuoda Apple Healthista vain iPhonessa, jossa on iOS {0} tai uudempi.",
-  "Tässä iPhonessa on vanhempi iOS-versio, joten lääkkeitä ei tuoda Apple Healthista."
+  "Tässä iPhonessa on vanhempi iOS-versio, joten lääkkeitä ei tuoda Apple Healthista.",
+  "Näytä taulukko ja lisää/muokkaa tuloksia ({0})",
+  "Anna kipupisteet, uupumuspisteet tai molemmat.",
+  "Valitse, mitä tapahtui.",
+  "Pienennä",
+  "Uupumus ({0}–{1})",
+  "Kipu ({0}–{1})",
+  "Napauta numeroa kirjataksesi tämän päivän kivun tai uupumuksen asteikolla {0}–{1}. Joissakin sairauksissa on myös yhden napautuksen painikkeita esimerkiksi vatsaoireelle, munuaiskivelle tai kaatumiselle. Napautitko väärää? Napauta heti Kumoa tai korjaa myöhemmin kohdasta ”Näytä taulukko ja lisää/muokkaa tuloksia” kaavion alla. Napauta otsikkoa pienentääksesi pikakirjauksen."
 ]

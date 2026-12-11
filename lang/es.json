@@ -4224,5 +4224,12 @@
   "No se pudieron cargar las investigaciones nuevas en este momento (la solicitud tardó demasiado). Puede buscar en PubMed con el enlace de abajo.",
   "No se pudieron cargar las investigaciones nuevas en este momento (error {0}). Puede buscar en PubMed con el enlace de abajo.",
   "Los medicamentos solo se pueden importar desde Apple Health en un iPhone con iOS {0} o posterior.",
-  "Este iPhone tiene una versión anterior de iOS, así que los medicamentos no se importarán desde Apple Health."
+  "Este iPhone tiene una versión anterior de iOS, así que los medicamentos no se importarán desde Apple Health.",
+  "Ver tabla y añadir/editar resultados ({0})",
+  "Introduzca una puntuación de dolor, de cansancio o ambas.",
+  "Elija lo que pasó.",
+  "Contraer",
+  "Cansancio ({0} a {1})",
+  "Dolor ({0} a {1})",
+  "Toque un número para registrar el dolor o el cansancio de hoy, de {0} a {1}. Algunas enfermedades también tienen botones de un toque para cosas como un episodio estomacal, un cálculo renal o una caída. ¿Tocó el equivocado? Toque Deshacer enseguida, o corríjalo después con «Ver tabla y añadir/editar resultados» debajo de su gráfico. Toque el título para plegar el registro rápido."
 ]

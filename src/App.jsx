@@ -2232,7 +2232,7 @@ function GIChart({ events, onDelete, meds = [], types = GI.slice(0, 2), title = 
           </ul>
         </>
       )}
-      {onTable && <TableButton count={events.length} onClick={onTable} />}
+      {onTable && <TableButton count={events.length} onClick={onTable} add logged />}
     </section>
   );
 }
@@ -2288,7 +2288,7 @@ function SymptomChart({ entries, meds, domain, onTable }) {
           <p className="text-xs mt-1" style={{ color: C.muted }}>Higher is worse. Days with more than one score show the average.</p>
         </>
       )}
-      {onTable && <TableButton count={entries.reduce((n, e) => n + SYMPTOMS.filter((sy) => hasVal(e[sy.id])).length, 0)} onClick={onTable} />}
+      {onTable && <TableButton count={entries.reduce((n, e) => n + SYMPTOMS.filter((sy) => hasVal(e[sy.id])).length, 0)} onClick={onTable} add logged />}
     </section>
   );
 }
@@ -2726,7 +2726,7 @@ function EGFRChart({ entries, profile, meds, domain, onOpenProfile, onTable }) {
   );
 }
 
-function MetricChart({ metric, entries, meds, domain, units, onTable }) {
+function MetricChart({ metric, entries, meds, domain, units, onTable, logged = false }) {
   const [infoBtn, infoBubble] = useInfo(metric.id);
   const unit = units.unit(metric);
   const points = entries
@@ -2780,7 +2780,7 @@ function MetricChart({ metric, entries, meds, domain, units, onTable }) {
         )
       )}
       {metric.note && <p className="text-xs mt-2" style={{ color: C.muted }}>{metric.note}</p>}
-      {onTable && <TableButton count={points.length} onClick={onTable} add />}
+      {onTable && <TableButton count={points.length} onClick={onTable} add logged={logged} />}
     </section>
   );
 }
@@ -3040,7 +3040,7 @@ function InfusionChart({ entries, meds, onTable }) {
           {shown.some((r) => r.premeds.length > 0) && <PremedGrid rows={shown} domain={domain} />}
         </>
       )}
-      {onTable && <TableButton count={rows.length} onClick={onTable} add />}
+      {onTable && <TableButton count={rows.length} onClick={onTable} add logged />}
     </section>
   );
 }
@@ -3252,7 +3252,7 @@ function ProcedureCard({ entries, onTable }) {
           {all ? "Show fewer" : `Show all ${list.length}`}
         </button>
       )}
-      {onTable && <TableButton count={list.length} onClick={onTable} add />}
+      {onTable && <TableButton count={list.length} onClick={onTable} add logged />}
     </section>
   );
 }
@@ -5315,7 +5315,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       <>
         <input ref={pdfRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
           onChange={(e) => { choose(e.target.files, false); e.target.value = ""; }} />
-        <Button kind={files.length ? "secondary" : "primary"} disabled={photoBusy} onClick={() => pdfRef.current && pdfRef.current.click()}>
+        <Button kind={files.length ? "secondary" : "primary"} disabled={photoBusy} icon={<PdfIcon />} onClick={() => pdfRef.current && pdfRef.current.click()}>
           {files.length ? "Choose more PDF files" : "Choose PDF files"}
         </Button>
         {files.length > 0 && (
@@ -5348,7 +5348,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         </p>
         <input ref={photoRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
           onChange={(e) => { readPhotos(e.target.files); e.target.value = ""; }} />
-        <Button kind="secondary" disabled={reading} onClick={() => photoRef.current && photoRef.current.click()}>
+        <Button kind="secondary" disabled={reading} icon={<CameraIcon />} onClick={() => photoRef.current && photoRef.current.click()}>
           {IOS_APP ? "Take or choose a photo" : "Choose a photo"}
         </Button>
         {photoNote && <p className="text-sm mt-2 font-bold" aria-live="polite">{photoNote}</p>}
@@ -5363,7 +5363,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
           <div className={appleOn || androidOn ? "mb-4" : ""} data-import-portal>
             <h4 className="text-base font-bold mb-1">Patient portal (Epic MyChart)</h4>
             <p className="text-sm mb-3" style={{ color: C.muted }}>{epicText}</p>
-            <Button kind={main ? "primary" : "secondary"} disabled={reading} onClick={onConnect}>Connect to your Health Record (Epic)</Button>
+            <Button kind={main ? "primary" : "secondary"} disabled={reading} icon={<HealthRecordIcon />} onClick={onConnect}>Connect to your Health Record (Epic)</Button>
           </div>
         )}
         {appleOn && (
@@ -5374,7 +5374,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
               Medicines can be imported from Apple Health only on an iPhone with iOS 26 or newer.
               {healthMedsOk === false && " This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."}
             </p>
-            <Button kind={main && !epicOn ? "primary" : "secondary"} disabled={reading} onClick={onAppleHealth}>Connect Apple Health</Button>
+            <Button kind={main && !epicOn ? "primary" : "secondary"} disabled={reading} icon={<HealthRecordIcon />} onClick={onAppleHealth}>Connect Apple Health</Button>
             <HealthRecordsCard onOpen={onHealthRecords} />
           </div>
         )}
@@ -5382,7 +5382,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
           <div className={epicOn ? "pt-3" : ""} style={epicOn ? { borderTop: `1px solid ${C.line}` } : undefined} data-import-health>
             <h4 className="text-base font-bold mb-1">Health Connect</h4>
             <p className="text-sm mb-3" style={{ color: C.muted }}>Bring in blood pressure, resting heart rate, weight and height from Health Connect on this phone.</p>
-            <Button kind="secondary" disabled={reading} onClick={onAppleHealth}>Connect Health Connect</Button>
+            <Button kind="secondary" disabled={reading} icon={<HealthRecordIcon />} onClick={onAppleHealth}>Connect Health Connect</Button>
           </div>
         )}
       </>
@@ -5476,13 +5476,19 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       );
     } else {
       const hasRecord = epicOn || appleOn || androidOn;
+      // Each heading starts with its icons, so the choices are easy to tell apart even while folded.
+      const icons = (id) => (
+        <span className="inline-flex items-center gap-1" style={{ color: C.accent, flexShrink: 0 }}>
+          {id === "files" ? <><PdfIcon />{photoOn && <CameraIcon />}</> : <HealthRecordIcon />}
+        </span>
+      );
       const fold = (id, title, always) => (
         <h3 className="text-lg font-bold">
-          {always ? title : (
+          {always ? <span className="flex items-center gap-2" style={{ minHeight: 44 }}>{icons(id)}<span>{title}</span></span> : (
             <button type="button" aria-expanded={Boolean(openPart[id])} aria-controls={`import-fold-${id}`} data-import-fold={id}
               onClick={() => setOpenPart((x) => ({ ...x, [id]: !x[id] }))}
               className="fx-press w-full flex items-center justify-between gap-3 text-left rounded-sm focus:outline-none focus:ring-2" style={{ minHeight: 44 }}>
-              <span>{title}</span>
+              <span className="flex items-center gap-2">{icons(id)}<span>{title}</span></span>
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                 style={{ flexShrink: 0, transform: openPart[id] ? "rotate(180deg)" : "none", transition: "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>
             </button>
@@ -6052,7 +6058,7 @@ const ALL_TOUR_STEPS = [
     tab: "trends",
     target: "quicklog",
     title: "Log how you feel",
-    body: "Tap a number to record today's pain or fatigue, from 1 to 10. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo.",
+    body: "Tap a number to record today's pain or fatigue, from 1 to 10. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo right away, or fix it later with \"View table and add/edit results\" under its graph. Touch the heading to fold the quick log away.",
   },
   {
     tab: "trends",
@@ -7019,7 +7025,27 @@ function Field({ label, children, info }) {
 // kind "go": turns green with a soft halo as soon as it can be pressed (and the usual faded look until then). The
 // green is the app's own (the Green palette's): deep with white text in the light look, soft with near-black text in
 // the dark look. Both read at more than 5:1.
-function Button({ children, onClick, kind = "primary", disabled }) {
+// Icons for the Import data choices. They sit to the left of the words and are hidden from screen readers (the words say it all).
+const importIcon = (body) => (
+  <svg aria-hidden="true" focusable="false" data-no-translate width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{body}</svg>
+);
+// A page with a folded corner and "PDF" on it.
+const PdfIcon = () => importIcon(<>
+  <path d="M6 2h9l5 5v15H6z" /><path d="M15 2v5h5" />
+  <text x="13" y="17.5" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="currentColor" stroke="none" fontFamily="system-ui, sans-serif">PDF</text>
+</>);
+// A camera.
+const CameraIcon = () => importIcon(<>
+  <path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.6" />
+</>);
+// A clipboard with a medical cross: the health record (no company logos).
+const HealthRecordIcon = () => importIcon(<>
+  <path d="M9 4H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3" /><rect x="9" y="2.5" width="6" height="3.5" rx="1" />
+  <path d="M12 10.5v7M8.5 14h7" strokeWidth="2.4" />
+</>);
+
+function Button({ children, onClick, kind = "primary", disabled, icon = null }) {
   const style = kind === "go" && !disabled
     ? { background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }
     : kind === "primary" || kind === "go"
@@ -7027,9 +7053,9 @@ function Button({ children, onClick, kind = "primary", disabled }) {
     : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
   return (
     <button onClick={onClick} disabled={disabled} data-ready={kind === "go" && !disabled ? "" : undefined}
-      className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
+      className={`fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2 disabled:opacity-40${icon ? " inline-flex items-center gap-2 text-left" : ""}`}
       style={style}>
-      {children}
+      {icon}{icon ? <span>{children}</span> : children}
     </button>
   );
 }
@@ -8657,15 +8683,17 @@ const PencilIcon = () => (
   </svg>
 );
 
-// The "View table" button under each trend chart. Where results can be added from the table, it says so.
-function TableButton({ count, onClick, add = false, addLabel = "", viewLabel = "" }) {
+// The "View table" button under each trend chart. Where results can be added from the table, it says so. Graphs of what
+// the patient logs (symptoms, quick-log scores and events) say "add/edit", since the table is where a wrong tap is fixed.
+function TableButton({ count, onClick, add = false, addLabel = "", viewLabel = "", logged = false }) {
   const big = useContext(ChartBig);
   const opts = useContext(ChartWideOpen);
   const link = Boolean(count || add);
   if (big || (!link && !opts)) return null; // the wide view is for looking; tables open from the normal view
   const table = link && (
     <button onClick={onClick} className="text-sm font-bold underline text-left focus:outline-none focus:ring-2" style={{ color: C.accent }}>
-      {!count ? (addLabel || <>+ Add a result</>) : viewLabel ? viewLabel : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
+      {!count ? (addLabel || <>+ Add a result</>) : viewLabel ? viewLabel : logged ? `View table and add/edit results (${count})`
+        : add ? <>View table or add results ({count})</> : <>View table ({count})</>}
     </button>
   );
   if (!opts) return <div className="mt-2">{table}</div>;
@@ -10476,14 +10504,15 @@ function FabryTracker() {
     }
   };
 
-  // Confirmations stay up for 8 seconds (time to reach Undo), are read out by screen readers through the always-present
+  // Confirmations stay up for 8 seconds (time to reach Undo), or 2 seconds after a tap in the quick log (Eric's call: a
+  // wrong tap there is fixed under "View table and add/edit results"). They are read out by screen readers through the always-present
   // live region below, and give a short buzz on phones that can (helpful when someone can't see or hear the screen well).
   const [spoken, setSpoken] = useState("");
   useEffect(() => {
     if (!toast) return;
     setSpoken(toast.text);
     try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { /* no vibration */ }
-    const h = setTimeout(() => setToast(null), 8000);
+    const h = setTimeout(() => setToast(null), toast.short ? 2000 : 8000);
     return () => clearTimeout(h);
   }, [toast]);
 
@@ -10496,11 +10525,11 @@ function FabryTracker() {
       const before = data.entries;
       setData((d) => ({ ...d, entries: [...withoutDay(d.entries, metricId, today()), { id, date: today(), [metricId]: n }] }));
       setToast({ text: row.hours ? `Hours of ${row.name} logged for today: ${n}` : `${term(m.short)} ${n}/${scoreMax(row)} logged for today`,
-        undo: () => setData((d) => ({ ...d, entries: before })) });
+        short: true, undo: () => setData((d) => ({ ...d, entries: before })) });
       return;
     }
     setData((d) => ({ ...d, entries: [...d.entries, { id, date: today(), [metricId]: n }] }));
-    setToast({ text: `${term(m.short)} ${n}/10 logged for today`, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
+    setToast({ text: `${term(m.short)} ${n}/10 logged for today`, short: true, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
   };
 
   const logGI = (type, note) => {
@@ -10513,7 +10542,7 @@ function FabryTracker() {
     setData((d) => ({ ...d, events: [...(d.events || []).filter((e) => !(grp && e.date === today()
       && ((grp.daily && grp.types.includes(e.type)) || (grp.perTypeDaily && e.type === type)))),
       { id, date: today(), type, ...(note ? { note } : {}) }] }));
-    setToast({ text: `${term(eventName(g))} logged for today`, undo: () => setData((d) => ({ ...d, events: before })) });
+    setToast({ text: `${term(eventName(g))} logged for today`, short: true, undo: () => setData((d) => ({ ...d, events: before })) });
   };
 
   // An infusion reaction from the quick log: one result for today with the score, premedications and infusion time.
@@ -10522,7 +10551,7 @@ function FabryTracker() {
     const picked = multiValues(metricById("infPremeds"), f.premeds).join(",");
     setData((d) => ({ ...d, entries: [...d.entries, { id, date: today(), infRxn: f.sev,
       ...(picked ? { infPremeds: picked } : {}), ...(hasVal(f.min) ? { infMin: Number(f.min) } : {}) }] }));
-    setToast({ text: `Infusion reaction ${f.sev}/10 logged for today`, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
+    setToast({ text: `Infusion reaction ${f.sev}/10 logged for today`, short: true, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
   };
   // Premedications listed under Treatments as being taken today. The quick log starts with these ticked.
   const standingPremeds = multiValues(metricById("infPremeds"), data.meds
@@ -10748,6 +10777,15 @@ function FabryTracker() {
       return { ...d, entries: [...d.entries.map((x) => (x.id === entryId ? rest : x)), moved] };
     });
     setToast({ text: `${term(label)} corrected`, undo });
+  };
+  // Adds a past event from its chart's table. Like the quick log, a once-a-day group keeps one entry for that date.
+  const addEvent = (type, date) => {
+    const grp = condEventGroups(cond).find((x) => x.types.includes(type));
+    const before = data.events || [];
+    setData((d) => ({ ...d, events: [...(d.events || []).filter((e) => !(grp && e.date === date
+      && ((grp.daily && grp.types.includes(e.type)) || (grp.perTypeDaily && e.type === type)))),
+      { id: uid(), date, type }] }));
+    setToast({ text: `${term(eventName(eventType(type)))} added`, undo: () => setData((d) => ({ ...d, events: before })) });
   };
   const correctEvent = (id, date, type) => {
     const before = data.events;
@@ -11780,7 +11818,14 @@ function FabryTracker() {
       };
     }
     if (table.kind === "symptoms") {
+      // A new row can have a pain score, a fatigue score or both, each from 1 to 10.
+      const painName = metricLabel(cond, metricById("pain")).replace(/\s*\(1–10\)$/, "");
+      const scoreField = (id, label) => ({ name: id, label: `${label} (1 to 10)`, type: "number", min: 1, max: 10, required: false, value: "",
+        validate: (val, all) => (!hasVal(val) && !hasVal(all.pain) && !hasVal(all.fatigue) ? "Enter a pain score, a fatigue score or both." : "") });
       return {
+        add: { fields: [dateField(today()), scoreField("pain", painName), scoreField("fatigue", "Fatigue")],
+          onSave: (v) => addValues({ pain: hasVal(v.pain) ? Number(v.pain) : "", fatigue: hasVal(v.fatigue) ? Number(v.fatigue) : "" }, v.date,
+            hasVal(v.pain) && hasVal(v.fatigue) ? "Pain and fatigue" : hasVal(v.pain) ? painName : "Fatigue") },
         title: "Pain and fatigue",
         columns: [{ key: "type", label: "Score" }, { key: "value", label: "1 to 10" }, { key: "src", label: "", muted: true }],
         rows: data.entries.flatMap((e) => SYMPTOMS.filter((sy) => hasVal(e[sy.id])).map((sy) => {
@@ -11800,6 +11845,11 @@ function FabryTracker() {
       if (!grp) return null;
       const types = grp.list;
       return {
+        add: { fields: [dateField(today()), { name: "type", label: "What happened", type: "select", value: types.length > 1 ? "" : types[0].id,
+          options: types.length > 1 ? [{ value: "", label: "Choose one" }, ...types.map((t) => ({ value: t.id, label: eventName(t) }))]
+            : types.map((t) => ({ value: t.id, label: eventName(t) })),
+          validate: (v) => (hasVal(v) ? "" : "Choose what happened.") }],
+          onSave: (v) => addEvent(v.type, v.date) },
         title: grp.chartTitle,
         columns: [{ key: "type", label: "What happened" }, { key: "src", label: "", muted: true }],
         rows: (data.events || []).filter((e) => types.some((t) => t.id === e.type)).map((e) => {
@@ -12192,7 +12242,20 @@ function FabryTracker() {
             )}
             {hasQuickLog(cond) && (
             <section data-tour="quicklog" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `2px solid ${C.accent}` }}>
-              <h2 className="text-lg font-bold mb-1">Quick log for today</h2>
+              {/* Open from the start and stays open. Touching the heading folds it away; that choice is remembered. */}
+              <h2 className="text-lg font-bold">
+                <button type="button" data-quicklog-fold aria-expanded={!openEmpty.quickLogFolded} aria-controls="quicklog-body"
+                  onClick={() => setOpenEmpty((x) => { const n = { ...x }; if (n.quickLogFolded) delete n.quickLogFolded; else n.quickLogFolded = true; return n; })}
+                  className="fx-press w-full flex items-center justify-between gap-3 text-left rounded-sm focus:outline-none focus:ring-2" style={{ minHeight: 44 }}>
+                  <span>Quick log for today</span>
+                  <span className="flex items-center gap-1 text-sm font-bold" style={{ color: C.accent, flexShrink: 0 }}>
+                    {openEmpty.quickLogFolded ? "Open" : "Collapse"}
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                      style={{ transform: openEmpty.quickLogFolded ? "none" : "rotate(180deg)", transition: "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>
+                  </span>
+                </button>
+              </h2>
+              <div id="quicklog-body" hidden={Boolean(openEmpty.quickLogFolded)} className="mt-1">
               {quickScores(cond).map((row) => (
                 <div key={row.id}>
                   <p className="text-sm mb-2" style={{ color: C.muted }}>{row.prompt}</p>
@@ -12258,9 +12321,10 @@ function FabryTracker() {
                   const id = uid();
                   setData((d) => ({ ...d, entries: [...d.entries, { id, date: today(), stoneProc: f.proc,
                     ...(f.side ? { stoneSide: f.side } : {}), ...(f.notes.trim() ? { stoneNotes: f.notes.trim() } : {}) }] }));
-                  setToast({ text: "Procedure logged for today", undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
+                  setToast({ text: "Procedure logged for today", short: true, undo: () => setData((d) => ({ ...d, entries: d.entries.filter((e) => e.id !== id) })) });
                 }} />
               )}
+              </div>
             </section>
             )}
             <button onClick={() => setTab("journal")}
@@ -12481,7 +12545,8 @@ function FabryTracker() {
                         }
                         const m = metricById(k);
                         return m ? <MetricChart key={k} metric={{ ...m, label: metricLabel(cond, m) }} entries={data.entries}
-                          meds={shownMeds} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })} /> : null;
+                          meds={shownMeds} domain={domain} units={units} onTable={() => setTable({ kind: "metric", id: k })}
+                          logged={quickScores(cond).some((r) => r.id === k)} /> : null;
                         })();
                         if (!chart) return null;
                         // Charts with results get "Graph options" and a wide view button (lists, like vaccinations, have nothing to filter or widen).

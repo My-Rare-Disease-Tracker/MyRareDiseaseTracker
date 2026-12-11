@@ -4224,5 +4224,12 @@
   "Les nouvelles publications n’ont pas pu être chargées pour le moment (la requête a pris trop de temps). Vous pouvez faire une recherche dans PubMed avec le lien ci-dessous.",
   "Les nouvelles publications n’ont pas pu être chargées pour le moment (erreur {0}). Vous pouvez faire une recherche dans PubMed avec le lien ci-dessous.",
   "Les médicaments ne peuvent être importés depuis Apple Health que sur un iPhone avec iOS {0} ou une version ultérieure.",
-  "Cet iPhone a une version plus ancienne d'iOS : les médicaments ne seront donc pas importés depuis Apple Health."
+  "Cet iPhone a une version plus ancienne d'iOS : les médicaments ne seront donc pas importés depuis Apple Health.",
+  "Voir le tableau et ajouter/modifier des résultats ({0})",
+  "Saisissez un score de douleur, de fatigue ou les deux.",
+  "Choisissez ce qui s'est passé.",
+  "Replier",
+  "Fatigue ({0} à {1})",
+  "Douleur ({0} à {1})",
+  "Touchez un chiffre pour noter la douleur ou la fatigue du jour, de {0} à {1}. Certaines maladies ont aussi des boutons en un geste pour des choses comme un épisode digestif, un calcul rénal ou une chute. Vous vous êtes trompé ? Touchez Annuler tout de suite, ou corrigez-le plus tard avec « Voir le tableau et ajouter/modifier des résultats » sous son graphique. Touchez le titre pour replier la saisie rapide."
 ]
