@@ -4215,5 +4215,12 @@
   "Los artículos más recientes sobre {0} publicados en los últimos seis meses, de PubMed.",
   "Acerca de {0}",
   "Cómo se hereda {0}",
-  "Conéctese con otras personas que viven con {0} y con las organizaciones que las apoyan."
+  "Conéctese con otras personas que viven con {0} y con las organizaciones que las apoyan.",
+  "No se pudo conectar con ClinicalTrials.gov. La app volverá a intentarlo la próxima vez que se abra.",
+  "No se pudo conectar con ClinicalTrials.gov (tardó demasiado en responder). La app volverá a intentarlo la próxima vez que se abra.",
+  "No se pudo conectar con ClinicalTrials.gov (error {0}). La app volverá a intentarlo la próxima vez que se abra.",
+  "No se pudo cargar la lista de ensayos en este momento (tardó demasiado en responder). Puede consultar todos los ensayos de {0} en ClinicalTrials.gov con el enlace de abajo.",
+  "No se pudo cargar la lista de ensayos en este momento (error {0}). Puede consultar todos los ensayos de {1} en ClinicalTrials.gov con el enlace de abajo.",
+  "No se pudieron cargar las investigaciones nuevas en este momento (la solicitud tardó demasiado). Puede buscar en PubMed con el enlace de abajo.",
+  "No se pudieron cargar las investigaciones nuevas en este momento (error {0}). Puede buscar en PubMed con el enlace de abajo."
 ]

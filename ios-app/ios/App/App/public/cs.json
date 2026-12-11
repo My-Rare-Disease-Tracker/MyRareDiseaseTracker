@@ -4215,5 +4215,12 @@
   "Nejnovější články na téma {0} publikované za posledních šest měsíců, z PubMed.",
   "O nemoci {0}",
   "Jak se dědí {0}",
-  "Spojte se s dalšími lidmi, kteří žijí s onemocněním {0}, a s organizacemi, které je podporují."
+  "Spojte se s dalšími lidmi, kteří žijí s onemocněním {0}, a s organizacemi, které je podporují.",
+  "ClinicalTrials.gov se nepodařilo načíst. Aplikace to zkusí znovu při příštím otevření.",
+  "ClinicalTrials.gov se nepodařilo načíst (odpověď trvala příliš dlouho). Aplikace to zkusí znovu při příštím otevření.",
+  "ClinicalTrials.gov se nepodařilo načíst (chyba {0}). Aplikace to zkusí znovu při příštím otevření.",
+  "Seznam hodnocení se teď nepodařilo načíst (odpověď trvala příliš dlouho). Všechna hodnocení pro {0} můžete procházet na ClinicalTrials.gov pomocí odkazu níže.",
+  "Seznam hodnocení se teď nepodařilo načíst (chyba {0}). Všechna hodnocení pro {1} můžete procházet na ClinicalTrials.gov pomocí odkazu níže.",
+  "Nový výzkum se teď nepodařilo načíst (požadavek trval příliš dlouho). V PubMed můžete hledat pomocí odkazu níže.",
+  "Nový výzkum se teď nepodařilo načíst (chyba {0}). V PubMed můžete hledat pomocí odkazu níže."
 ]

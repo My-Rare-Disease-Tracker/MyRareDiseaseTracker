@@ -4215,5 +4215,12 @@
   "Uusimmat artikkelit aiheesta {0} viimeisen kuuden kuukauden ajalta, PubMedistä.",
   "Tietoa: {0}",
   "Miten {0} periytyy",
-  "Ota yhteyttä muihin, joilla on {0}, ja heitä tukeviin järjestöihin."
+  "Ota yhteyttä muihin, joilla on {0}, ja heitä tukeviin järjestöihin.",
+  "ClinicalTrials.gov-palveluun ei saatu yhteyttä. Sovellus yrittää uudelleen, kun se avataan seuraavan kerran.",
+  "ClinicalTrials.gov-palveluun ei saatu yhteyttä (vastaus kesti liian kauan). Sovellus yrittää uudelleen, kun se avataan seuraavan kerran.",
+  "ClinicalTrials.gov-palveluun ei saatu yhteyttä (virhe {0}). Sovellus yrittää uudelleen, kun se avataan seuraavan kerran.",
+  "Tutkimusluetteloa ei voitu ladata juuri nyt (vastaus kesti liian kauan). Voit selata kaikkia tutkimuksia (sairaus: {0}) ClinicalTrials.gov-palvelussa alla olevan linkin kautta.",
+  "Tutkimusluetteloa ei voitu ladata juuri nyt (virhe {0}). Voit selata kaikkia tutkimuksia (sairaus: {1}) ClinicalTrials.gov-palvelussa alla olevan linkin kautta.",
+  "Uusia tutkimuksia ei voitu ladata juuri nyt (pyyntö kesti liian kauan). Voit hakea PubMedista alla olevan linkin kautta.",
+  "Uusia tutkimuksia ei voitu ladata juuri nyt (virhe {0}). Voit hakea PubMedista alla olevan linkin kautta."
 ]

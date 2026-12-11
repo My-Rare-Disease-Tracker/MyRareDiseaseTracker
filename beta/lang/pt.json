@@ -4215,5 +4215,12 @@
   "Os artigos mais recentes sobre {0} publicados nos últimos seis meses, do PubMed.",
   "Sobre {0}",
   "Como {0} é herdada",
-  "Conecte-se com outras pessoas que vivem com {0} e com organizações que as apoiam."
+  "Conecte-se com outras pessoas que vivem com {0} e com organizações que as apoiam.",
+  "Não foi possível acessar o ClinicalTrials.gov. O app tentará de novo na próxima vez que for aberto.",
+  "Não foi possível acessar o ClinicalTrials.gov (demorou demais para responder). O app tentará de novo na próxima vez que for aberto.",
+  "Não foi possível acessar o ClinicalTrials.gov (erro {0}). O app tentará de novo na próxima vez que for aberto.",
+  "Não foi possível carregar a lista de estudos agora (demorou demais para responder). Você pode consultar todos os estudos sobre {0} no ClinicalTrials.gov pelo link abaixo.",
+  "Não foi possível carregar a lista de estudos agora (erro {0}). Você pode consultar todos os estudos sobre {1} no ClinicalTrials.gov pelo link abaixo.",
+  "Não foi possível carregar novas pesquisas agora (a solicitação demorou demais). Você pode pesquisar no PubMed pelo link abaixo.",
+  "Não foi possível carregar novas pesquisas agora (erro {0}). Você pode pesquisar no PubMed pelo link abaixo."
 ]

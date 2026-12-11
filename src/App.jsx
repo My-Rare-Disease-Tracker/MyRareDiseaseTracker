@@ -6093,7 +6093,7 @@ const ALL_TOUR_STEPS = [
   {
     tab: "news",
     target: "learn-support",
-    title: "Patient support",
+    title: "Patient support groups",
     body: "Find patient organizations and support groups for your condition, with links to their websites and communities.",
   },
   {
@@ -9600,14 +9600,14 @@ function LearnFold({ id, title, blurb, badge, open, onToggle, tour, children }) 
     <section className="mb-3 rounded-lg" data-tour={tour} data-learn-fold={id} aria-labelledby={tid}
       style={{ background: C.surface, border: `1px solid ${open ? C.accent : C.line}` }}>
       <h2 className="text-lg font-bold">
-        <button type="button" aria-expanded={Boolean(open)} aria-controls={`learn-fold-${id}`} aria-labelledby={tid} aria-describedby={did}
+        <button type="button" aria-expanded={Boolean(open)} aria-controls={`learn-fold-${id}`} aria-labelledby={tid} aria-describedby={badge ? `${did} ${did}-new` : did}
           onClick={onToggle} data-learn-toggle={id}
           className="fx-press w-full flex items-start justify-between gap-3 text-left rounded-lg p-4 focus:outline-none focus:ring-2"
           style={{ minHeight: 44, color: C.ink }}>
           <span className="flex-1 min-w-0">
             <span id={tid} className="block">{title}</span>
             <span id={did} className="block text-sm font-normal mt-1" style={{ color: C.muted }}>{blurb}</span>
-            {badge && <span className="inline-block text-xs font-bold mt-2 px-2 py-0.5 rounded-full" style={{ background: C.accent, color: C.onAccent }}>{badge}</span>}
+            {badge && <span id={`${did}-new`} className="inline-block text-xs font-bold mt-2 px-2 py-0.5 rounded-full" style={{ background: C.accent, color: C.onAccent }}>{badge}</span>}
           </span>
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
             style={{ flexShrink: 0, marginTop: 2, transform: open ? "rotate(180deg)" : "none", transition: REDUCED ? "none" : "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>

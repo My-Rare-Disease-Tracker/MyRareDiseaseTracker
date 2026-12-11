@@ -4215,5 +4215,12 @@
   "Gli articoli più recenti su {0} pubblicati negli ultimi sei mesi, da PubMed.",
   "Informazioni su {0}",
   "Come si eredita {0}",
-  "Entri in contatto con altre persone che convivono con {0} e con le associazioni che le sostengono."
+  "Entri in contatto con altre persone che convivono con {0} e con le associazioni che le sostengono.",
+  "Impossibile raggiungere ClinicalTrials.gov. L'app riproverà alla prossima apertura.",
+  "Impossibile raggiungere ClinicalTrials.gov (ha impiegato troppo tempo a rispondere). L'app riproverà alla prossima apertura.",
+  "Impossibile raggiungere ClinicalTrials.gov (errore {0}). L'app riproverà alla prossima apertura.",
+  "Non è stato possibile caricare l'elenco degli studi in questo momento (ha impiegato troppo tempo a rispondere). Può consultare tutti gli studi su {0} in ClinicalTrials.gov con il link qui sotto.",
+  "Non è stato possibile caricare l'elenco degli studi in questo momento (errore {0}). Può consultare tutti gli studi su {1} in ClinicalTrials.gov con il link qui sotto.",
+  "Non è stato possibile caricare nuove ricerche in questo momento (la richiesta ha impiegato troppo tempo). Può cercare su PubMed con il link qui sotto.",
+  "Non è stato possibile caricare nuove ricerche in questo momento (errore {0}). Può cercare su PubMed con il link qui sotto."
 ]

@@ -4215,5 +4215,12 @@
   "Les articles les plus récents sur {0} publiés au cours des six derniers mois, issus de PubMed.",
   "À propos de {0}",
   "Comment {0} se transmet",
-  "Échangez avec d’autres personnes vivant avec {0} et avec les associations qui les soutiennent."
+  "Échangez avec d’autres personnes vivant avec {0} et avec les associations qui les soutiennent.",
+  "Impossible de joindre ClinicalTrials.gov. L'appli réessaiera à sa prochaine ouverture.",
+  "Impossible de joindre ClinicalTrials.gov (la réponse a pris trop de temps). L'appli réessaiera à sa prochaine ouverture.",
+  "Impossible de joindre ClinicalTrials.gov (erreur {0}). L'appli réessaiera à sa prochaine ouverture.",
+  "La liste des essais n’a pas pu être chargée pour le moment (la réponse a pris trop de temps). Vous pouvez parcourir tous les essais « {0} » sur ClinicalTrials.gov avec le lien ci-dessous.",
+  "La liste des essais n’a pas pu être chargée pour le moment (erreur {0}). Vous pouvez parcourir tous les essais « {1} » sur ClinicalTrials.gov avec le lien ci-dessous.",
+  "Les nouvelles publications n’ont pas pu être chargées pour le moment (la requête a pris trop de temps). Vous pouvez faire une recherche dans PubMed avec le lien ci-dessous.",
+  "Les nouvelles publications n’ont pas pu être chargées pour le moment (erreur {0}). Vous pouvez faire une recherche dans PubMed avec le lien ci-dessous."
 ]
