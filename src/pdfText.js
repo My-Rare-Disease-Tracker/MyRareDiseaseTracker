@@ -73,3 +73,51 @@ export async function readPdf(buffer, { onPage = () => {}, stop = () => false } 
     try { await task.destroy(); } catch (e) { /* already closed */ }
   }
 }
+
+// Pictures of the pages that have no text to read (scans and faxes), so the phone's own text reader can read them
+// (see readTextInImage in native.js). Nothing leaves the phone. Resolves to [{ page, jpeg }] (jpeg: base64), at most
+// maxPages pages.
+export async function scannedPageImages(buffer, { maxPages = 10, stop = () => false } = {}) {
+  const pdfjs = await loadPdfJs();
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: false, disableFontFace: true,
+    useWorkerFetch: false, stopAtErrors: false, verbosity: 0,
+  });
+  let doc;
+  try {
+    doc = await task.promise;
+  } catch (e) {
+    throw Object.assign(new Error("unreadable"), { locked: Boolean(e && e.name === "PasswordException") });
+  }
+  const out = [];
+  try {
+    for (let n = 1; n <= doc.numPages && out.length < maxPages; n++) {
+      if (stop()) break;
+      try {
+        const page = await doc.getPage(n);
+        const content = await page.getTextContent();
+        const letters = content.items.reduce((a, it) => a + String(it.str || "").replace(/[^\p{L}\p{N}]/gu, "").length, 0);
+        if (letters < MIN_TEXT) {
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: Math.min(3, 2000 / Math.max(1, base.width)) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+          out.push({ page: n, jpeg: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] || "" });
+          canvas.width = 0; canvas.height = 0;
+        }
+        page.cleanup();
+      } catch (e) {
+        /* a damaged page is skipped */
+      }
+      await pause();
+    }
+    return out;
+  } finally {
+    try { await task.destroy(); } catch (e) { /* already closed */ }
+  }
+}

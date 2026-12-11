@@ -7,6 +7,7 @@ import WatchConnectivity
 import AuthenticationServices
 import UserNotifications
 import QuickLook
+import Vision
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -39,6 +40,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PortalKeyPlugin())
         bridge?.registerPluginInstance(NudgePlugin())
         bridge?.registerPluginInstance(FileExportPlugin())
+        bridge?.registerPluginInstance(TextReaderPlugin())
         WatchLink.shared.start()
     }
 }
@@ -156,6 +158,9 @@ public class HealthDataPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "recordsAvailable", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recordsConnect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recordsRead", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "medsAvailable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "medsConnect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "medsRead", returnType: CAPPluginReturnPromise),
     ]
     private let store = HKHealthStore()
 
@@ -279,6 +284,110 @@ public class HealthDataPlugin: CAPPlugin, CAPBridgedPlugin {
             store.execute(query)
         }
         group.notify(queue: .main) { call.resolve(result) }
+    }
+
+    // ----- Medications (the Medications section of the Health app, iOS 26 and later) -----
+    // Asked for only when the patient taps "Apple Health" on the Import medications page. iOS shows its own sheet,
+    // where the person picks which medicines to share. The page gets each medicine's name as the Health app shows it
+    // ("Lisinopril 10 mg Oral Tablet") and whether it is archived (no longer taken). Nothing is written to Apple Health,
+    // and nothing leaves the phone. Built only with Xcode 26 or later; older iPhones simply don't offer it.
+    @objc func medsAvailable(_ call: CAPPluginCall) {
+        var ok = false
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { ok = HKHealthStore.isHealthDataAvailable() }
+        #endif
+        call.resolve(["available": ok])
+    }
+
+    @objc func medsConnect(_ call: CAPPluginCall) {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *), HKHealthStore.isHealthDataAvailable() {
+            Task {
+                do {
+                    try await self.store.requestPerObjectReadAuthorization(for: .userAnnotatedMedicationType(), predicate: nil)
+                    call.resolve()
+                } catch {
+                    call.reject(error.localizedDescription, "failed")
+                }
+            }
+            return
+        }
+        #endif
+        call.reject("Medications from Apple Health need iOS 26 or later", "unavailable")
+    }
+
+    // Resolves with { meds: [{ name, nickname, archived }] }: only the medicines the person chose to share.
+    @objc func medsRead(_ call: CAPPluginCall) {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *), HKHealthStore.isHealthDataAvailable() {
+            Task {
+                do {
+                    let list = try await HKUserAnnotatedMedicationQueryDescriptor().result(for: self.store)
+                    let rows: [[String: Any]] = list.map { m in
+                        ["name": m.medication.displayText, "nickname": m.nickname ?? "", "archived": m.isArchived]
+                    }
+                    call.resolve(["meds": rows])
+                } catch {
+                    call.reject(error.localizedDescription, "failed")
+                }
+            }
+            return
+        }
+        #endif
+        call.resolve(["meds": []])
+    }
+}
+
+
+// Reads the words in a photo (a medication list), on the iPhone itself with Apple's Vision text recognition.
+// The picture is never saved or sent anywhere; only the text found goes back to the page, with where each line sits
+// (0 to 1000 across and up the picture), so the page can put the words of one row back together.
+@objc(TextReaderPlugin)
+public class TextReaderPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TextReaderPlugin"
+    public let jsName = "TextReader"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+    ]
+
+    private static func orientation(_ o: UIImage.Orientation) -> CGImagePropertyOrientation {
+        switch o {
+        case .up: return .up
+        case .down: return .down
+        case .left: return .left
+        case .right: return .right
+        case .upMirrored: return .upMirrored
+        case .downMirrored: return .downMirrored
+        case .leftMirrored: return .leftMirrored
+        case .rightMirrored: return .rightMirrored
+        @unknown default: return .up
+        }
+    }
+
+    // { data: the picture as base64 (JPEG or PNG) } -> { items: [{ text, x, y, w, h }] }
+    @objc func read(_ call: CAPPluginCall) {
+        guard let b64 = call.getString("data"), let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters),
+              let image = UIImage(data: data), let cg = image.cgImage else {
+            call.reject("This picture couldn't be opened", "failed"); return
+        }
+        let orient = TextReaderPlugin.orientation(image.imageOrientation)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let request = VNRecognizeTextRequest { req, error in
+                if let error = error { call.reject(error.localizedDescription, "failed"); return }
+                var items: [[String: Any]] = []
+                for case let obs as VNRecognizedTextObservation in req.results ?? [] {
+                    guard let best = obs.topCandidates(1).first else { continue }
+                    let b = obs.boundingBox
+                    items.append(["text": best.string, "x": b.minX * 1000, "y": b.minY * 1000, "w": b.width * 1000, "h": b.height * 1000])
+                }
+                call.resolve(["items": items])
+            }
+            request.recognitionLevel = .accurate
+            // Medicine names aren't dictionary words, so the reader shouldn't "correct" them.
+            request.usesLanguageCorrection = false
+            let handler = VNImageRequestHandler(cgImage: cg, orientation: orient, options: [:])
+            do { try handler.perform([request]) } catch { call.reject(error.localizedDescription, "failed") }
+        }
     }
 }
 

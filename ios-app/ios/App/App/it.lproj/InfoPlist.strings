@@ -1,7 +1,7 @@
 /* My Rare Disease Tracker: name and permission messages in this language */
 "CFBundleDisplayName" = "My RDT";
 "NSFaceIDUsageDescription" = "Face ID apre il tuo registro sanitario senza digitare la password. I dati del tuo volto restano sull'iPhone.";
-"NSHealthShareUsageDescription" = "Se scegli di collegare Salute di Apple, l'app legge pressione sanguigna, frequenza cardiaca a riposo, peso e altezza e li aggiunge al tuo registro su questo iPhone. Nulla viene inviato a noi o ad altri.";
+"NSHealthShareUsageDescription" = "Se scegli di collegare Salute di Apple, l'app legge pressione sanguigna, frequenza cardiaca a riposo, peso e altezza, e i farmaci che scegli di condividere, e li aggiunge al tuo registro su questo iPhone. Nulla viene inviato a noi o ad altri.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker legge soltanto da Salute di Apple. Non scrive, modifica né elimina mai nulla in Salute.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "Se sceglie di collegare le Cartelle cliniche, l'app legge gli esami di laboratorio e i parametri vitali che il Suo ospedale ha inviato all'app Salute e aggiunge alla Sua cartella su questo iPhone quelli che Lei approva. Nulla viene inviato a noi o ad altri.";
-"NSCameraUsageDescription" = "La fotocamera viene usata solo quando sceglie di scattare una foto per una voce di Riflessioni ed espressioni. La foto resta nella sua cartella su questo iPhone. Nulla viene inviato a noi o ad altri.";
+"NSCameraUsageDescription" = "La fotocamera viene usata solo quando sceglie di scattare una foto: per una voce di Riflessioni ed espressioni, o di un elenco di farmaci da importare. La foto di un elenco di farmaci viene letta su questo iPhone e non viene conservata. Nulla viene inviato a noi o ad altri.";
