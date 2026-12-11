@@ -5,3 +5,4 @@
 "NSHealthUpdateUsageDescription" = "My Rare Disease Trackerはヘルスケアから読み取るだけです。ヘルスケアに書き込んだり、変更や削除をしたりすることはありません。";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "ヘルスケア記録を接続すると、病院からヘルスケアAppに送られた検査結果とバイタルサインをアプリが読み取り、あなたが承認したものをこのiPhone上の記録に追加します。当社にも他の誰にも何も送信されません。";
 "NSCameraUsageDescription" = "カメラは、写真を撮ることを選んだときにだけ使われます（「振り返りと表現」の記入用、または取り込む薬のリストの撮影）。薬のリストの写真はこのiPhone上で読み取られ、保存されません。私たちにもほかの誰にも送信されません。";
+"NSLocationWhenInUseUsageDescription" = "位置情報は、治験のお知らせのために位置情報の使用を選んだ場合にのみ、最寄りの治験実施施設を探すために使われます。このiPhoneにのみ保存され、当社やほかの誰にも送信されません。";

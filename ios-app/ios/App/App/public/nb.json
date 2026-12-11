@@ -4222,5 +4222,7 @@
   "Listen over studier kunne ikke lastes inn akkurat nå (det tok for lang tid å svare). Du kan bla gjennom alle studier om {0} på ClinicalTrials.gov med lenken nedenfor.",
   "Listen over studier kunne ikke lastes inn akkurat nå (feil {0}). Du kan bla gjennom alle studier om {1} på ClinicalTrials.gov med lenken nedenfor.",
   "Ny forskning kunne ikke lastes inn akkurat nå (forespørselen tok for lang tid). Du kan søke i PubMed med lenken nedenfor.",
-  "Ny forskning kunne ikke lastes inn akkurat nå (feil {0}). Du kan søke i PubMed med lenken nedenfor."
+  "Ny forskning kunne ikke lastes inn akkurat nå (feil {0}). Du kan søke i PubMed med lenken nedenfor.",
+  "Legemidler kan bare importeres fra Apple Health på en iPhone med iOS {0} eller nyere.",
+  "Denne iPhonen har en eldre versjon av iOS, så legemidler blir ikke importert fra Apple Health."
 ]

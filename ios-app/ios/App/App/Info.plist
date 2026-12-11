@@ -34,6 +34,8 @@
 	<string>The camera is used only when you choose to take a picture: for an entry in Reflections and Expressions, or of a medication list to import. A medication list photo is read on this iPhone and not kept. Nothing is sent to us or anyone else.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID opens your health record instead of typing your password. Your face data stays with your iPhone.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used only if you choose it for clinical trial alerts, to find the trial sites closest to you. It is kept on this iPhone and is never sent to us or anyone else.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>If you choose to connect Apple Health, the app reads your blood pressure, resting heart rate, weight and height, and any medicines you choose to share, and adds them to your record on this iPhone. Nothing is sent to us or anyone else.</string>
 	<key>NSHealthClinicalHealthRecordsShareUsageDescription</key>

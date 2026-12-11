@@ -4222,5 +4222,7 @@
   "The trial list couldn't be loaded right now (it took too long to answer). You can browse every {0} trial on ClinicalTrials.gov with the link below.",
   "The trial list couldn't be loaded right now (status {0}). You can browse every {1} trial on ClinicalTrials.gov with the link below.",
   "New research couldn't be loaded right now (the request took too long). You can search PubMed with the link below.",
-  "New research couldn't be loaded right now (status {0}). You can search PubMed with the link below."
+  "New research couldn't be loaded right now (status {0}). You can search PubMed with the link below.",
+  "Medicines can be imported from Apple Health only on an iPhone with iOS {0} or newer.",
+  "This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."
 ]

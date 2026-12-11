@@ -324,6 +324,11 @@ site's (or study's) contact. Alerts can be silenced in Profile or on the Learn t
 country, city and location are saved in the encrypted record, are included in backups, and are left out of copies shared
 with family.
 
+"Use my phone's location" needs the phone's permission (added with build 55): `NSLocationWhenInUseUsageDescription` in
+the iPhone app's Info.plist (translated in each `InfoPlist.strings`), and `ACCESS_COARSE_LOCATION` plus
+`onGeolocationPermissionsShowPrompt` in the Android app's MainActivity. The phone asks the person when they tap the
+button. The location is rounded to about a kilometre, used only on the phone, and never sent anywhere.
+
 The web app can only check while it's open. A future App Store version could check in the background.
 
 ## Thoughts, Journal, Imagination (new in 3.25)

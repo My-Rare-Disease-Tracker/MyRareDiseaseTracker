@@ -4222,5 +4222,7 @@
   "Die Studienliste konnte gerade nicht geladen werden (die Antwort hat zu lange gedauert). Über den Link unten können Sie alle {0}-Studien auf ClinicalTrials.gov durchsuchen.",
   "Die Studienliste konnte gerade nicht geladen werden (Fehler {0}). Über den Link unten können Sie alle {1}-Studien auf ClinicalTrials.gov durchsuchen.",
   "Neue Forschung konnte gerade nicht geladen werden (die Anfrage hat zu lange gedauert). Über den Link unten können Sie in PubMed suchen.",
-  "Neue Forschung konnte gerade nicht geladen werden (Fehler {0}). Über den Link unten können Sie in PubMed suchen."
+  "Neue Forschung konnte gerade nicht geladen werden (Fehler {0}). Über den Link unten können Sie in PubMed suchen.",
+  "Medikamente können nur auf einem iPhone mit iOS {0} oder neuer aus Apple Health importiert werden.",
+  "Dieses iPhone hat eine ältere iOS-Version, daher werden keine Medikamente aus Apple Health importiert."
 ]

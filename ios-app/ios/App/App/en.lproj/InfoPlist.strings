@@ -5,3 +5,4 @@
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker only reads from Apple Health. It never writes to, changes or deletes anything in Apple Health.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "If you choose to connect Health Records, the app reads the lab results and vital signs your hospital sent to the Health app, and adds the ones you approve to your record on this iPhone. Nothing is sent to us or anyone else.";
 "NSCameraUsageDescription" = "The camera is used only when you choose to take a picture: for an entry in Reflections and Expressions, or of a medication list to import. A medication list photo is read on this iPhone and not kept. Nothing is sent to us or anyone else.";
+"NSLocationWhenInUseUsageDescription" = "Your location is used only if you choose it for clinical trial alerts, to find the trial sites closest to you. It is kept on this iPhone and is never sent to us or anyone else.";

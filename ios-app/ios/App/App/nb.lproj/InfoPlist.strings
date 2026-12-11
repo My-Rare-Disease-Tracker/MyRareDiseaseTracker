@@ -5,3 +5,4 @@
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker leser bare fra Apple Helse. Den skriver, endrer eller sletter aldri noe i Apple Helse.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "Hvis du velger å koble til Helsejournaler, leser appen laboratorieresultatene og de vitale tegnene sykehuset ditt har sendt til Helse-appen, og legger de du godkjenner, til i journalen din på denne iPhonen. Ingenting sendes til oss eller noen andre.";
 "NSCameraUsageDescription" = "Kameraet brukes bare når du velger å ta et bilde: til en oppføring i Refleksjoner og uttrykk, eller av en legemiddelliste som skal importeres. Et bilde av en legemiddelliste leses på denne iPhonen og lagres ikke. Ingenting sendes til oss eller andre.";
+"NSLocationWhenInUseUsageDescription" = "Posisjonen din brukes bare hvis du velger den for varsler om kliniske studier, for å finne studiestedene nærmest deg. Den blir på denne iPhonen og sendes aldri til oss eller noen andre.";

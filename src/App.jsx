@@ -3981,7 +3981,7 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
   const [found, setFound] = useState(null);
   const [err, setErr] = useState("");
   // The Health app's Medications list can be read on iOS 26 and later.
-  const [medsOk, setMedsOk] = useState(false);
+  const [medsOk, setMedsOk] = useState(null); // null until the iPhone has answered
   useEffect(() => { if (IOS_APP) healthMedsAvailable().then(setMedsOk); }, []);
   const medIndex = useMemo(() => medIndexFor(cond), [cond.id]);
   const wanted = new Set(["heightCm", ...cond.categories.flatMap((c) => c.charts).filter((k) => ["sbp", "dbp", "hr", "weight"].includes(k))]);
@@ -4031,6 +4031,10 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
           <li className="mb-1">It only reads. Nothing is written to Apple Health, and nothing is sent to us or anyone else.</li>
           <li className="mb-1">Days that already have a result are left as they are.</li>
           {medsOk && <li className="mb-1">It can also read the medicines in the Health app's Medications list, if you choose to share them.</li>}
+          <li className="mb-1" data-health-meds-note>
+            Medicines can be imported from Apple Health only on an iPhone with iOS 26 or newer.
+            {medsOk === false && " This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."}
+          </li>
           <li>You can stop sharing anytime in the Health app: tap your picture, then Apps, then this app.</li>
         </ul>
         {err && <p className="text-sm mb-3" role="alert" style={{ color: C.error }}>{err}</p>}
@@ -5034,7 +5038,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   const [photoNote, setPhotoNote] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [healthOk, setHealthOk] = useState(false);
-  const [healthMedsOk, setHealthMedsOk] = useState(false);
+  const [healthMedsOk, setHealthMedsOk] = useState(null); // null until the iPhone has answered
   const [saved, setSaved] = useState([]); // the medicines just added, for the start dates step
   const [dates, setDates] = useState({});
   const added = useRef({ labs: 0, meds: 0 });
@@ -5365,7 +5369,11 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         {appleOn && (
           <div className={epicOn ? "pt-3" : ""} style={epicOn ? { borderTop: `1px solid ${C.line}` } : undefined} data-import-health>
             <h4 className="text-base font-bold mb-1">Apple Health</h4>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>{appleText}</p>
+            <p className="text-sm mb-2" style={{ color: C.muted }}>{appleText}</p>
+            <p className="text-sm mb-3" style={{ color: C.muted }} data-health-meds-note>
+              Medicines can be imported from Apple Health only on an iPhone with iOS 26 or newer.
+              {healthMedsOk === false && " This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."}
+            </p>
             <Button kind={main && !epicOn ? "primary" : "secondary"} disabled={reading} onClick={onAppleHealth}>Connect Apple Health</Button>
             <HealthRecordsCard onOpen={onHealthRecords} />
           </div>

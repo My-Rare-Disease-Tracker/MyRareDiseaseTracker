@@ -4222,5 +4222,7 @@
   "Tutkimusluetteloa ei voitu ladata juuri nyt (vastaus kesti liian kauan). Voit selata kaikkia tutkimuksia (sairaus: {0}) ClinicalTrials.gov-palvelussa alla olevan linkin kautta.",
   "Tutkimusluetteloa ei voitu ladata juuri nyt (virhe {0}). Voit selata kaikkia tutkimuksia (sairaus: {1}) ClinicalTrials.gov-palvelussa alla olevan linkin kautta.",
   "Uusia tutkimuksia ei voitu ladata juuri nyt (pyyntö kesti liian kauan). Voit hakea PubMedista alla olevan linkin kautta.",
-  "Uusia tutkimuksia ei voitu ladata juuri nyt (virhe {0}). Voit hakea PubMedista alla olevan linkin kautta."
+  "Uusia tutkimuksia ei voitu ladata juuri nyt (virhe {0}). Voit hakea PubMedista alla olevan linkin kautta.",
+  "Lääkkeet voi tuoda Apple Healthista vain iPhonessa, jossa on iOS {0} tai uudempi.",
+  "Tässä iPhonessa on vanhempi iOS-versio, joten lääkkeitä ei tuoda Apple Healthista."
 ]

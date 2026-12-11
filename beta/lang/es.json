@@ -4222,5 +4222,7 @@
   "No se pudo cargar la lista de ensayos en este momento (tardó demasiado en responder). Puede consultar todos los ensayos de {0} en ClinicalTrials.gov con el enlace de abajo.",
   "No se pudo cargar la lista de ensayos en este momento (error {0}). Puede consultar todos los ensayos de {1} en ClinicalTrials.gov con el enlace de abajo.",
   "No se pudieron cargar las investigaciones nuevas en este momento (la solicitud tardó demasiado). Puede buscar en PubMed con el enlace de abajo.",
-  "No se pudieron cargar las investigaciones nuevas en este momento (error {0}). Puede buscar en PubMed con el enlace de abajo."
+  "No se pudieron cargar las investigaciones nuevas en este momento (error {0}). Puede buscar en PubMed con el enlace de abajo.",
+  "Los medicamentos solo se pueden importar desde Apple Health en un iPhone con iOS {0} o posterior.",
+  "Este iPhone tiene una versión anterior de iOS, así que los medicamentos no se importarán desde Apple Health."
 ]
