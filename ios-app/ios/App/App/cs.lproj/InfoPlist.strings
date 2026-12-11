@@ -1,7 +1,7 @@
 /* My Rare Disease Tracker: name and permission messages in this language */
 "CFBundleDisplayName" = "My RDT";
 "NSFaceIDUsageDescription" = "Face ID otevře váš zdravotní záznam bez zadávání hesla. Data o vašem obličeji zůstávají v iPhonu.";
-"NSHealthShareUsageDescription" = "Pokud připojíte aplikaci Zdraví, aplikace přečte krevní tlak, klidovou srdeční frekvenci, hmotnost a výšku a přidá je do vašeho záznamu v tomto iPhonu. Nic se neposílá nám ani nikomu jinému.";
+"NSHealthShareUsageDescription" = "Pokud připojíte aplikaci Zdraví, aplikace přečte krevní tlak, klidovou srdeční frekvenci, hmotnost a výšku a také léky, které se rozhodnete sdílet, a přidá je do vašeho záznamu v tomto iPhonu. Nic se neposílá nám ani nikomu jinému.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker z aplikace Zdraví pouze čte. Nikdy v ní nic nezapisuje, nemění ani nemaže.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "Pokud se rozhodnete připojit Zdravotní záznamy, aplikace přečte laboratorní výsledky a životní funkce, které vaše nemocnice odeslala do aplikace Zdraví, a ty, které schválíte, přidá do vašeho záznamu v tomto iPhonu. Nic se neodesílá nám ani nikomu jinému.";
-"NSCameraUsageDescription" = "Fotoaparát se používá jen tehdy, když se rozhodnete pořídit fotku k záznamu v části Úvahy a vyjádření. Fotka zůstává ve vašem záznamu v tomto iPhonu. Nic se neodesílá nám ani nikomu jinému.";
+"NSCameraUsageDescription" = "Fotoaparát se používá jen tehdy, když se rozhodnete pořídit fotku: k záznamu v části Úvahy a vyjádření, nebo seznamu léků k importu. Fotka seznamu léků se přečte v tomto iPhonu a neukládá se. Nic se neodesílá nám ani nikomu jinému.";

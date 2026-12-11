@@ -223,6 +223,42 @@ export const healthRecordsConnect = () => prefsLike("HealthData", "recordsConnec
 // Returns { labs, vitals }: lists of { json (the record as the hospital wrote it, FHIR), source (the hospital's name) }.
 export const healthRecordsRead = () => prefsLike("HealthData", "recordsRead", {});
 
+// Medications in Apple Health (iOS 26 and later): the patient picks which medicines to share on Apple's own sheet.
+export async function healthMedsAvailable() {
+  if (!IOS_APP) return false;
+  try { const r = await prefsLike("HealthData", "medsAvailable", {}); return Boolean(r && r.available); } catch (e) { return false; }
+}
+export const healthMedsConnect = () => prefsLike("HealthData", "medsConnect", {});
+// Returns [{ name, nickname, archived }].
+export const healthMedsRead = () => prefsLike("HealthData", "medsRead", {}).then((r) => (Array.isArray(r && r.meds) ? r.meds : []));
+
+// ---------- Reading the words in a photo (both phone apps) ----------
+// iPhone: TextReaderPlugin (Apple's Vision) in SceneDelegate.swift. Android: TextBridge (Google's ML Kit, with the model
+// inside the app) in MainActivity. Both read the picture on the phone; it is never uploaded or saved.
+// Resolves with [{ text, x, y, w, h }]: each piece of text and where it sits (0 to 1000, y up from the bottom).
+const textWaiting = new Map();
+let textSeq = 0;
+if (ANDROID_APP && typeof window !== "undefined") {
+  window.__rdtTextRead = (id, json, err) => {
+    const p = textWaiting.get(id);
+    if (!p) return;
+    textWaiting.delete(id);
+    if (err) { p.reject(new Error(err)); return; }
+    try { const items = JSON.parse(json || "[]"); p.resolve(Array.isArray(items) ? items : []); } catch (e) { p.reject(new Error("failed")); }
+  };
+}
+export const textReaderAvailable = () => IOS_APP || Boolean(ANDROID_APP && typeof window !== "undefined" && window.AndroidText);
+export function readTextInImage(base64) {
+  if (IOS_APP) return prefsLike("TextReader", "read", { data: base64 }).then((r) => (Array.isArray(r && r.items) ? r.items : []));
+  const b = ANDROID_APP && window.AndroidText;
+  if (!b) return Promise.reject(new Error("unavailable"));
+  const id = ++textSeq;
+  return new Promise((resolve, reject) => {
+    textWaiting.set(id, { resolve, reject });
+    try { b.read(id, base64); } catch (e) { textWaiting.delete(id); reject(new Error("unavailable")); }
+  });
+}
+
 // ---------- Apple Watch (iPhone app only) ----------
 // WatchSyncPlugin in SceneDelegate.swift. The phone tells the watch which Quick Log buttons to show (the current
 // disease, in the patient's language). The watch sends back what was logged, straight from the watch to this iPhone

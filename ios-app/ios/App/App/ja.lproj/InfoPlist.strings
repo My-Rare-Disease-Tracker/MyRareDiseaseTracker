@@ -1,7 +1,7 @@
 /* My Rare Disease Tracker: name and permission messages in this language */
 "CFBundleDisplayName" = "My RDT";
 "NSFaceIDUsageDescription" = "Face IDを使うと、パスワードを入力せずに健康記録を開けます。顔のデータはiPhoneから出ることはありません。";
-"NSHealthShareUsageDescription" = "ヘルスケアに接続すると、アプリは血圧、安静時心拍数、体重、身長を読み取り、このiPhone上のあなたの記録に追加します。私たちや他の誰にも送信されることはありません。";
+"NSHealthShareUsageDescription" = "ヘルスケアに接続すると、アプリは血圧、安静時心拍数、体重、身長と、共有を選んだ薬を読み取り、このiPhone上のあなたの記録に追加します。私たちや他の誰にも送信されることはありません。";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Trackerはヘルスケアから読み取るだけです。ヘルスケアに書き込んだり、変更や削除をしたりすることはありません。";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "ヘルスケア記録を接続すると、病院からヘルスケアAppに送られた検査結果とバイタルサインをアプリが読み取り、あなたが承認したものをこのiPhone上の記録に追加します。当社にも他の誰にも何も送信されません。";
-"NSCameraUsageDescription" = "カメラは、「振り返りと表現」の記入に写真を撮ることを選んだときにだけ使われます。写真はこのiPhoneの記録に保存されます。私たちにもほかの誰にも送信されません。";
+"NSCameraUsageDescription" = "カメラは、写真を撮ることを選んだときにだけ使われます（「振り返りと表現」の記入用、または取り込む薬のリストの撮影）。薬のリストの写真はこのiPhone上で読み取られ、保存されません。私たちにもほかの誰にも送信されません。";

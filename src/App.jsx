@@ -8,16 +8,17 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
+import { NATIVE_APP, IOS_APP, healthMedsAvailable, healthMedsConnect, healthMedsRead, textReaderAvailable, readTextInImage, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { FREQS as DOSE_FREQS, freqById, cleanFreq, dayDose } from "./dose.js";
 import { LAB_MAP } from "./labRules.js";
-import { findLabs } from "./labText.js";
+import { findLabs, linesOf } from "./labText.js";
+import { buildMedIndex, findMed, medsFromLines, medsFromHealth, medsFromFhir, findExisting, drugKey, normName } from "./medImport.js";
 import { planImport, groupForSaving } from "./importPlan.js";
 import { checkValue, valuesOf, eventLogStart } from "./valueChecks.js";
 import { NOTIFY_KEY, NUDGE_STATE_KEY, FREQS, cleanNotify, freqDays, nudgeDue, nudgeTimes } from "./notify.js";
-import { readPdf, fileFingerprint } from "./pdfText.js";
+import { readPdf, fileFingerprint, scannedPageImages } from "./pdfText.js";
 import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
 import { labInfo } from "./labInfo.js";
@@ -4289,7 +4290,14 @@ const EPIC = {
   clientId: "eeef3b2a-1c70-420f-b6ee-ba2d70b1a2be",
   sandboxClientId: "4e67c358-b85d-4cbe-986f-1d755a4a51cf",
   scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
+  // Importing medicines (Import medications page) needs an Epic app record that includes the MedicationRequest and
+  // Medication APIs. Epic doesn't allow changes to an app once it is in production, so that is a new registration on
+  // fhir.epic.com: its client IDs go here. Until they are filled in, the page doesn't offer MyChart.
+  medsClientId: "",
+  medsSandboxClientId: "",
+  medsScope: "launch/patient openid fhirUser patient/Patient.read patient/MedicationRequest.read patient/Medication.read",
 };
+const epicMedsClientId = (system) => (system && system.sandbox ? EPIC.medsSandboxClientId : EPIC.medsClientId) || "";
 // Health systems patients can choose: every health system in Epic's published list (src/epicBrands.json, made by
 // scripts/epic-brands.mjs from open.epic.com's "R4 Endpoints as a Brands File"; the list is built into the app, as
 // Epic asks, rather than looked up while it runs), plus Epic's test system. A system's id is its address and name,
@@ -4396,7 +4404,8 @@ async function fetchJSON(url, options = {}, what = "your health system") {
 // Step 1 of sign-in: send the patient to their health system's MyChart login page.
 // Inside the phone apps the page stays put: the sign-in opens over it, and when the patient comes back this goes
 // straight on to step 2 (onBack is called first) and returns what was found.
-async function startSignIn(system, onBack) {
+// opts.meds: sign in to read the patient's medicines (Import medications) instead of their lab results.
+async function startSignIn(system, onBack, opts = {}) {
   const cfg = await fetchJSON(`${withSlash(system.fhirBase)}.well-known/smart-configuration`, {}, system.name);
   if (!isWebLink(cfg.authorization_endpoint) || !isWebLink(cfg.token_endpoint)) {
     throw new Error(`${system.name}'s sign-in details couldn't be read`);
@@ -4408,11 +4417,13 @@ async function startSignIn(system, onBack) {
     : cfg.token_endpoint.replace(/\/token\/?$/, "/register");
   sessionStorage.setItem(CONNECT_KEY, JSON.stringify({
     state, verifier, systemId: system.id, tokenEndpoint: cfg.token_endpoint, registerEndpoint, redirectUri: appAddress(),
+    ...(opts.meds ? { meds: true } : {}),
   }));
   const q = new URLSearchParams({
     // The iPhone app also asks for offline access, so MyChart lets the patient choose how long it may keep updating
     // (see registerAutoUpdate). The website asks only for this one visit.
-    response_type: "code", client_id: epicClientId(system), redirect_uri: appAddress(), scope: IOS_APP ? `${EPIC.scope} offline_access` : EPIC.scope, state,
+    response_type: "code", client_id: opts.meds ? epicMedsClientId(system) : epicClientId(system), redirect_uri: appAddress(),
+    scope: opts.meds ? EPIC.medsScope : IOS_APP ? `${EPIC.scope} offline_access` : EPIC.scope, state,
     aud: system.fhirBase, code_challenge: challenge, code_challenge_method: "S256",
   });
   const signInUrl = `${cfg.authorization_endpoint}?${q.toString()}`;
@@ -4460,10 +4471,12 @@ async function finishSignIn(fromApp) {
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body: new URLSearchParams({
       grant_type: "authorization_code", code: q.get("code") || "", redirect_uri: saved.redirectUri,
-      client_id: epicClientId(system), code_verifier: saved.verifier,
+      client_id: saved.meds ? epicMedsClientId(system) : epicClientId(system), code_verifier: saved.verifier,
     }).toString(),
   }, system.name);
   if (!token.access_token || !token.patient) throw new Error(`${system.name} didn't grant access to your record`);
+  // Import medications: only the medicine list is read, and nothing is set up for automatic updates.
+  if (saved.meds) return { meds: await downloadMeds(system, token.access_token, token.patient), systemName: system.name };
 
   // In the iPhone app, also set up automatic updates (see registerAutoUpdate). If that isn't possible, the sign-in
   // still works as before and the patient signs in again next time.
@@ -4577,6 +4590,47 @@ async function downloadRecord(system, accessToken, patientId, { vitals = true } 
     entries,
     skipped,
   };
+}
+
+// Reads the patient's medicine orders (FHIR MedicationRequest) and, where an order names its medicine only by a link,
+// that medicine (Medication). Nothing is saved here: src/medImport.js picks out the medicines taken now.
+async function downloadMeds(system, accessToken, patientId) {
+  const base = withSlash(system.fhirBase);
+  const origin = new URL(base).origin;
+  const get = (url) => fetchJSON(url, { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/fhir+json" } }, system.name);
+  const requests = [];
+  const medications = [];
+  const problems = [];
+  step("Reading your medicines…");
+  let url = `${base}MedicationRequest?patient=${encodeURIComponent(patientId)}&_count=100`;
+  for (let page = 0; url && page < 20; page++) {
+    const bundle = await get(url);
+    if (bundle && bundle.resourceType === "OperationOutcome") { problems.push(bundle); break; }
+    ((bundle && bundle.entry) || []).forEach((e) => {
+      const r = e && e.resource;
+      if (!r) return;
+      if (r.resourceType === "MedicationRequest") requests.push(r);
+      else if (r.resourceType === "Medication") medications.push(r);
+      else if (r.resourceType === "OperationOutcome") problems.push(r);
+    });
+    step(`Reading your medicines (${requests.length} so far)…`);
+    const next = ((bundle && bundle.link) || []).find((l) => l.relation === "next");
+    url = next && isWebLink(next.url) && new URL(next.url).origin === origin ? next.url : null;
+  }
+  if (!requests.length) {
+    const issue = problems.flatMap((p) => p.issue || []).find((i) => ["error", "fatal"].includes(i.severity));
+    if (issue) throw new Error(`${system.name} didn't send any medicines (${(issue.details && issue.details.text) || issue.diagnostics || issue.code || "no reason given"})`);
+  }
+  // Medicines named only by a link to another record are looked up one by one (at most 60).
+  const have = new Set(medications.map((m) => m.id));
+  const wanted = [...new Set(requests.filter((r) => !r.medicationCodeableConcept && r.medicationReference && !r.medicationReference.display
+    && /Medication\/[^/]+$/.test(String(r.medicationReference.reference || "")))
+    .map((r) => String(r.medicationReference.reference).replace(/^.*Medication\//, "")))].filter((id) => !have.has(id)).slice(0, 60);
+  for (const id of wanted) {
+    const m = await get(`${base}Medication/${encodeURIComponent(id)}`).catch(() => null);
+    if (m && m.resourceType === "Medication") medications.push(m);
+  }
+  return { requests, medications };
 }
 
 // The results from a record that are new for this person and on this condition's charts. Vital signs are skipped on
@@ -4821,7 +4875,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack }) {
 // Turned on once the Android app can read Health Connect; until then Android setup skips that step.
 const HEALTH_CONNECT_READY = false;
 // The import page: choose where results come from, then review them. `imp` is { first, stage, batch, sources }.
-function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onHealthRecords, onApply, onMeds, onClose }) {
+function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppleHealth, onHealthRecords, onApply, onMeds, onImportMeds, onClose }) {
   const [files, setFiles] = useState([]);
   const [healthOk, setHealthOk] = useState(false);
   useEffect(() => { if (IOS_APP) healthAvailable().then(setHealthOk); }, []);
@@ -4875,13 +4929,14 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
       <div data-import-meds>
         <h2 className="text-2xl font-bold mb-2">Now add your medicines</h2>
         <p className="text-base mb-3">
-          Medicines are not imported. Lists in health records are often out of date, so you add yours yourself.
+          Import them from a photo or a file, or add them one at a time. You check each one before it is saved.
         </p>
         <p className="text-base mb-5">
           Add each medicine with the date you started it. Each one then shows as a line on your charts, so you can see what changed and when.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={onMeds}>Add my medicines</Button>
+          <Button onClick={onImportMeds}>Import medications</Button>
+          <Button kind="secondary" onClick={onMeds}>Add my medicines</Button>
           <Button kind="secondary" onClick={onClose}>Later</Button>
         </div>
       </div>
@@ -4988,7 +5043,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
                 <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Data, Import records.</p>
               )}
               <p className="text-sm mb-5" style={{ color: C.muted }}>
-                You check every result before it is saved. Medicines are not imported: you add them yourself next, so the list is right.
+                You check every result before it is saved. Your medicines come next.
               </p>
               <div className="flex flex-wrap gap-2">
                 {imp.batch.length > 0
@@ -5056,9 +5111,13 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
           </section>
         )}
 
-        <p className="text-sm mb-5" style={{ color: C.muted }}>
-          Medicines are not imported. You add them yourself on the Treatments tab, so the list is right.
-        </p>
+        <section className="p-4 mb-3 rounded-lg" style={box} data-import-meds-link>
+          <h3 className="text-base font-bold mb-1">Medicines</h3>
+          <p className="text-sm mb-3" style={{ color: C.muted }}>
+            Medicines have their own import page, where you check each one and add start dates.
+          </p>
+          <Button kind="secondary" onClick={onImportMeds}>Import medications</Button>
+        </section>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!imp.batch.length || reading} onClick={() => setImp({ ...imp, stage: "review" })}>
             {reading ? "Reading your files…" : !imp.batch.length ? "Nothing to check yet" : `Check results: ${imp.batch.length}`}
@@ -5081,6 +5140,415 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
         </div>
       </div>
       <div key={imp.stage} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
+    </div>
+  );
+}
+
+// ---------- Import medications ----------
+// One page for every way of bringing medicines in: a photo of a medication list, a PDF, Apple Health's Medications
+// (iPhone, iOS 26 and later) and the patient's health record (Epic MyChart). Photos and PDFs are read on the phone
+// (Apple's Vision or Google's ML Kit, and pdf.js); nothing is uploaded. src/medImport.js does the reading.
+// Import only ADDS medicines: one already in the list is never changed, stopped or removed. A medicine that looks like
+// one already in the list is marked "Already in your list" and left unticked. Start dates are added by the patient on
+// the last step (a health record suggests one, which the patient checks).
+const MED_CLASS_IDS = new Set(MEDS.filter((m) => m.className).map((m) => m.id));
+const MED_SOURCE = { photo: "Photo", pdf: "PDF file", health: "Apple Health", epic: "Health record" };
+const SOURCE_RANK = { epic: 3, health: 2, pdf: 1, photo: 1 };
+
+// A photo as a JPEG (base64), turned upright and at most 2600 pixels across, for the phone's text reader.
+async function photoBase64(file) {
+  let img;
+  try {
+    img = await createImageBitmap(file);
+  } catch (e) {
+    img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = URL.createObjectURL(file);
+    });
+  }
+  const k = Math.min(1, 2600 / Math.max(img.width, img.height, 1));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.width * k));
+  canvas.height = Math.max(1, Math.round(img.height * k));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const out = canvas.toDataURL("image/jpeg", 0.9).split(",")[1] || "";
+  canvas.width = 0; canvas.height = 0;
+  return out;
+}
+const textLines = (items) => linesOf((items || []).filter((it) => it && typeof it.text === "string")
+  .map((it) => ({ text: it.text, x: Number(it.x) || 0, y: Number(it.y) || 0, w: Number(it.w) || 0, h: Number(it.h) || 10 }))).map((l) => l.raw);
+
+// What a candidate becomes when saved. Only fields the app already keeps, plus `from` (where it came from).
+function medRecFromCand(c) {
+  const base = MEDS.find((x) => x.id === c.med) || {};
+  const rec = { id: uid(), med: c.med, start: "", stop: "", startDose: String(c.dose || "").trim(), doses: [], from: c.from };
+  if (c.med === "custom" || base.className) rec.customName = String(c.customName || c.name || "").trim().slice(0, 120);
+  else if (c.generic && normName(c.generic) && !normName(base.name || "").startsWith(normName(c.generic))) {
+    // A medicine the app lists as a group ("GLP-1 medicine"): the medicine's own name goes with its dose.
+    rec.startDose = `${c.generic}${rec.startDose ? ` ${rec.startDose}` : ""}`;
+  }
+  if (cleanFreq(c.freq)) rec.startFreq = c.freq;
+  if (c.med === "custom") { rec.charts = []; rec.historyOnly = true; }
+  if (c.from === "epic") {
+    rec.doses = (c.doses || []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.date <= today() && (d.dose || d.freq))
+      .map((d) => ({ id: uid(), date: d.date, dose: String(d.dose || "").trim(), ...(cleanFreq(d.freq) ? { freq: d.freq } : {}) }));
+  }
+  return rec;
+}
+
+// A medicine's name as the Treatments list shows it: a class ("ACE inhibitor") is translated, the drug's own name isn't.
+const MedTitle = ({ info }) => (info.drug ? <><span>{info.className}</span>{": "}<span data-no-translate>{info.drug}</span></> : <span>{info.name}</span>);
+
+function MedImport({ record, cond, region, graphNames, onSave, onDates, onClose }) {
+  const index = useMemo(() => buildMedIndex(MEDS, cond.meds.filter((id) => id !== "custom"), KNOWN_DRUGS), [cond.id]);
+  const existing = useMemo(() => (record.meds || []).filter((m) => !isSample(m)).map((m) => {
+    const e = effectiveMed(m);
+    return { id: m.id, med: e.med, customName: e.customName || "", name: medInfo(m).name, info: medInfo(m), stop: m.stop || "" };
+  }), [record.meds]);
+  const [stage, setStage] = useState("home");
+  const [cands, setCands] = useState([]);
+  const [notes, setNotes] = useState({});
+  const [busy, setBusy] = useState("");
+  const [stepText, setStepText] = useState("");
+  const [healthOk, setHealthOk] = useState(false);
+  const [search, setSearch] = useState("");
+  const [saved, setSaved] = useState([]); // the medicines just added, for the start dates step
+  const [dates, setDates] = useState({});
+  const photoRef = useRef(null);
+  const pdfRef = useRef(null);
+  const gone = useRef(false);
+  useEffect(() => () => { gone.current = true; }, []);
+  useEffect(() => { if (IOS_APP) healthMedsAvailable().then(setHealthOk); }, []);
+  const epicOk = NATIVE_APP && region !== "eu" && Boolean(EPIC.medsClientId || EPIC.medsSandboxClientId);
+  const systems = HEALTH_SYSTEMS.filter((s) => (s.sandbox ? EPIC.medsSandboxClientId : EPIC.medsClientId));
+
+  // Adds what a source found. The same medicine found twice is kept once (the health record's copy, which has dates).
+  const take = (found, from, srcName) => {
+    let added = 0;
+    setCands((list) => {
+      const next = [...list];
+      found.forEach((f) => {
+        const c = { ...f, key: uid(), from, srcName: srcName || MED_SOURCE[from], doses: f.doses || [], start: f.start || "" };
+        c.existing = findExisting(c, existing, index, MED_CLASS_IDS);
+        c.on = !c.existing;
+        const k = drugKey(c);
+        const at = next.findIndex((x) => drugKey(x) === k);
+        if (at >= 0) {
+          if ((SOURCE_RANK[from] || 0) > (SOURCE_RANK[next[at].from] || 0)) next[at] = { ...c, on: next[at].on && c.on };
+          return;
+        }
+        next.push(c);
+        added++;
+      });
+      return next;
+    });
+    return found.length;
+  };
+  const note = (k, text) => setNotes((n) => ({ ...n, [k]: text }));
+  const foundText = (n) => (n ? `Medicines found: ${n}` : "No medicines were found.");
+
+  const readPhotos = async (files) => {
+    setBusy("photo");
+    let total = 0, failed = 0;
+    for (const file of Array.from(files || [])) {
+      if (gone.current) return;
+      note("photo", "Reading the photo…");
+      try {
+        const items = await readTextInImage(await photoBase64(file));
+        total += take(medsFromLines(textLines(items), index), "photo");
+      } catch (e) { failed++; }
+    }
+    if (gone.current) return;
+    note("photo", failed && !total
+      ? "This photo couldn't be read. Try again in good light, with the whole list flat and in focus. If your app was just updated, close it and open it again."
+      : foundText(total));
+    setBusy("");
+  };
+
+  const readPdfs = async (files) => {
+    setBusy("pdf");
+    let total = 0, problem = "";
+    for (const file of Array.from(files || [])) {
+      if (gone.current) return;
+      try {
+        if (file.size > MAX_PDF_BYTES) { problem = "This file is too large to read on a phone."; continue; }
+        note("pdf", "Reading the file…");
+        const buf = await file.arrayBuffer();
+        const r = await readPdf(buf.slice(0), { stop: () => gone.current });
+        let lines = r.pages.flatMap((p) => p.lines.map((l) => l.raw));
+        // Pages that are pictures of paper (scans) are read by the phone's text reader, where the app has one.
+        if (r.scanned && textReaderAvailable()) {
+          note("pdf", "Reading scanned pages…");
+          const pics = await scannedPageImages(buf.slice(0), { stop: () => gone.current }).catch(() => []);
+          for (const p of pics) lines = lines.concat(textLines(await readTextInImage(p.jpeg).catch(() => [])));
+        }
+        total += take(medsFromLines(lines, index), "pdf", file.name);
+      } catch (e) {
+        problem = e && e.locked ? "This file is locked with a password, so it can't be read." : "This file couldn't be read. Check that it is a PDF.";
+      }
+    }
+    if (gone.current) return;
+    note("pdf", problem && !total ? problem : foundText(total));
+    setBusy("");
+  };
+
+  const readHealth = async () => {
+    setBusy("health");
+    note("health", "Waiting for Apple Health…");
+    try {
+      await healthMedsConnect();
+      const list = await healthMedsRead();
+      note("health", list.length ? foundText(take(medsFromHealth(list, index), "health")) : "No medicines were shared. In the Health app, your medicines are under Browse, Medications. You can choose which ones to share each time.");
+    } catch (e) {
+      note("health", e && e.message === "cancelled" ? "Nothing was shared." : "Apple Health couldn't be read on this iPhone.");
+    }
+    setBusy("");
+  };
+
+  const readEpic = async (system) => {
+    setStage("home");
+    setBusy("epic");
+    note("epic", `Signing in to ${dyn(system.name)}…`);
+    connectStep = (t) => { if (!gone.current) note("epic", t); };
+    try {
+      const r = await startSignIn(system, () => note("epic", "Signed in. Getting your medicines…"), { meds: true });
+      if (!r || !r.meds) throw new Error("Your health record couldn't be read.");
+      const found = medsFromFhir(r.meds.requests, r.meds.medications, index);
+      note("epic", foundText(take(found, "epic", system.name)));
+    } catch (e) {
+      note("epic", e && e.cancelled ? "Sign-in was cancelled." : (e && e.message) || "Your health record couldn't be read.");
+    } finally {
+      connectStep = () => {};
+    }
+    setBusy("");
+  };
+
+  const change = (key, patch) => setCands((list) => list.map((c) => {
+    if (c.key !== key) return c;
+    const next = { ...c, ...patch };
+    if (patch.name !== undefined) {
+      // A name typed in is matched again, so it goes on the right graphs.
+      const known = findMed(patch.name, index);
+      Object.assign(next, known ? { med: known.med, customName: known.customName, generic: known.generic } : { med: "custom", customName: patch.name, generic: patch.name });
+      next.existing = findExisting(next, existing, index, MED_CLASS_IDS);
+    }
+    return next;
+  }));
+  const chosen = cands.filter((c) => c.on && String(c.name || "").trim());
+
+  const save = () => {
+    const recs = chosen.map(medRecFromCand);
+    onSave(recs);
+    setSaved(recs.map((r) => ({ id: r.id, info: medInfo(r), dose: r.startDose })));
+    const starts = {};
+    recs.forEach((r, i) => { const c = chosen[i]; starts[r.id] = { start: c.from === "epic" && c.start && c.start <= today() ? c.start : "", stop: "", suggested: c.from === "epic" ? c.start || "" : "" }; });
+    setDates(starts);
+    setStage("dates");
+  };
+
+  const box = { background: C.surface, border: `1px solid ${C.line}` };
+  let body;
+  if (stage === "epic") {
+    const words = searchText(search).split(" ").filter(Boolean);
+    const matches = systems.length <= 5 ? systems : words.length ? systems.filter((s) => words.every((w) => searchText(`${s.name} ${s.note}`).includes(w))) : [];
+    body = (
+      <div data-med-import-epic>
+        <h2 className="text-2xl font-bold mb-2">Choose your health system</h2>
+        <p className="text-base mb-3">Type the name of the hospital or clinic whose MyChart you use, or its state.</p>
+        {systems.length > 5 && (
+          <input className={inputCls + " mb-3"} style={inputStyle} placeholder="For example: UAB, Mayo Clinic, Texas" aria-label="Search health systems"
+            value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
+        )}
+        <div className="mb-4">
+          {matches.slice(0, 40).map((s) => (
+            <button key={s.id} className="fx-press block w-full text-left p-3 mb-2 rounded-md focus:outline-none focus:ring-2" style={box} onClick={() => readEpic(s)}>
+              <span className="block text-base font-bold">{s.name}</span>
+              {s.note && <span className="block text-sm" style={{ color: C.muted }}>{s.note}</span>}
+            </button>
+          ))}
+          {matches.length === 0 && words.length > 0 && <p className="text-base" style={{ color: C.muted }}>No health systems match that search.</p>}
+        </div>
+        <p className="text-sm mb-4" style={{ color: C.muted }}>You sign in on your health system's own MyChart page. The app reads your medicine list and nothing else, and does not keep the connection.</p>
+        <Button kind="secondary" onClick={() => setStage("home")}>Back</Button>
+      </div>
+    );
+  } else if (stage === "review") {
+    const freqs = DOSE_FREQS;
+    body = (
+      <div data-med-import-review>
+        <h2 className="text-2xl font-bold mb-2">Check your medicines</h2>
+        <p className="text-base mb-2">Tick the medicines to add. Fix a name, dose or how often if it was read wrong.</p>
+        <p className="text-sm mb-4" style={{ color: C.muted }}>
+          Nothing is saved until you tap Add. Medicines already in your list are never changed. You add start dates on the next step: a medicine shows on graphs once it has one.
+        </p>
+        <ul>
+          {cands.map((c) => {
+            const preview = medRecFromCand(c);
+            const graphs = c.med === "custom" ? "" : graphNames(chartsForMed(preview));
+            const id = `medimp-${c.key}`;
+            return (
+              <li key={c.key} className="p-3 mb-3 rounded-lg" style={{ ...box, border: `${c.existing ? 2 : 1}px solid ${c.existing ? C.accent : C.line}` }} data-med-import-row>
+                <label className="flex items-start gap-2 mb-2">
+                  <input type="checkbox" checked={Boolean(c.on)} onChange={(e) => change(c.key, { on: e.target.checked })} className="mt-1"
+                    style={{ accentColor: "var(--accent)", width: 20, height: 20 }} aria-describedby={`${id}-info`} />
+                  <span className="text-base font-bold" data-no-translate>{c.name || "?"}</span>
+                </label>
+                {c.existing && (
+                  <p className="text-sm mb-2 p-2 rounded-md" role="note" style={{ background: C.accentSoft, color: C.ink }} data-med-import-dup>
+                    <span className="font-bold">Already in your list:</span>{" "}<MedTitle info={c.existing.info} />
+                    {c.existing.stop ? <span>{` (stopped ${fmtDate(toT(c.existing.stop))})`}</span> : null}
+                    <span className="block mt-1">Tick it only if you want to add it again. The one in your list is not changed.</span>
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="col-span-2 text-sm"><span className="block mb-1" style={{ color: C.muted }}>Medicine name</span>
+                    <input className={inputCls} style={inputStyle} data-no-translate value={c.name} onChange={(e) => change(c.key, { name: e.target.value })} />
+                  </label>
+                  <label className="text-sm"><span className="block mb-1" style={{ color: C.muted }}>Dose</span>
+                    <input className={inputCls} style={inputStyle} data-no-translate value={c.dose} placeholder="e.g. 10 mg" onChange={(e) => change(c.key, { dose: e.target.value })} />
+                  </label>
+                  <label className="text-sm"><span className="block mb-1" style={{ color: C.muted }}>How often?</span>
+                    <select className={inputCls} style={inputStyle} value={c.freq || ""} onChange={(e) => change(c.key, { freq: e.target.value })}>
+                      <option value="">Not chosen</option>
+                      {freqs.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p id={`${id}-info`} className="text-sm mt-2" style={{ color: C.muted }}>
+                  <span>From:</span>{" "}
+                  {c.from === "pdf" || c.from === "epic" ? <span data-no-translate>{c.srcName}</span> : <span>{MED_SOURCE[c.from]}</span>}
+                  <span className="block">
+                    {c.med === "custom" ? "Kept in your medication list only. You can choose graphs for it later under Treatments."
+                      : graphs ? <>Shown on: {graphs}</> : "Kept in your medication list."}
+                  </span>
+                  {c.from === "epic" && c.doses.length > 0 && <span className="block">{`Dose changes found: ${c.doses.length}`}</span>}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-2 mt-2">
+          <Button kind="go" disabled={!chosen.length} onClick={save}>{chosen.length ? `Add medicines: ${chosen.length}` : "Nothing ticked"}</Button>
+          <Button kind="secondary" onClick={() => setStage("home")}>Back</Button>
+        </div>
+      </div>
+    );
+  } else if (stage === "dates") {
+    const bad = Object.values(dates).some((d) => (d.start && d.start > today()) || (d.stop && d.stop > today()) || (d.start && d.stop && d.stop < d.start));
+    const set = (id, patch) => setDates((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
+    body = (
+      <div data-med-import-dates>
+        <h2 className="text-2xl font-bold mb-2">Add start dates</h2>
+        <p className="text-base mb-2">{`Medicines added: ${saved.length}`}</p>
+        <p className="text-sm mb-4" style={{ color: C.muted }}>
+          A medicine shows on your graphs once it has a start date. Add the date you started each one, if you know it. Add a stop date for any you no longer take. You can also do this later under Treatments.
+        </p>
+        <ul>
+          {saved.map((m) => {
+            const d = dates[m.id] || {};
+            const wrong = d.start && d.stop && d.stop < d.start;
+            return (
+              <li key={m.id} className="p-3 mb-3 rounded-lg" style={box} data-med-import-date>
+                <p className="text-base font-bold mb-2"><MedTitle info={m.info} />{m.dose ? <span className="font-normal" data-no-translate>{` ${m.dose}`}</span> : null}</p>
+                {d.suggested && (
+                  <p className="text-sm mb-2" style={{ color: C.muted }}>{`First ordered in your health record on ${fmtDate(toT(d.suggested))}. Check this date: it may not be when you started.`}</p>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-sm"><span className="block mb-1" style={{ color: C.muted }}>Start date</span>
+                    <input type="date" className={inputCls} style={inputStyle} max={today()} value={d.start || ""} onChange={(e) => set(m.id, { start: e.target.value })} />
+                  </label>
+                  <label className="text-sm"><span className="block mb-1" style={{ color: C.muted }}>Stop date (if stopped)</span>
+                    <input type="date" className={inputCls} style={inputStyle} max={today()} value={d.stop || ""} onChange={(e) => set(m.id, { stop: e.target.value })} />
+                  </label>
+                </div>
+                {wrong && <p className="text-sm mt-2" role="alert" style={{ color: C.error }}>The stop date is before the start date.</p>}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-2 mt-2">
+          <Button kind="go" disabled={bad} onClick={() => { onDates(dates); onClose(); }}>Save dates</Button>
+          <Button kind="secondary" onClick={onClose}>Later</Button>
+        </div>
+      </div>
+    );
+  } else {
+    const status = (k) => notes[k] && <p className="text-sm mt-2 font-bold" aria-live="polite">{notes[k]}</p>;
+    body = (
+      <div data-med-import-home>
+        <h2 className="text-2xl font-bold mb-2">Import medications</h2>
+        <p className="text-base mb-4">
+          Bring in your medicines instead of typing them. You check each one before it is added. Medicines already in your list are never changed or stopped.
+        </p>
+        {textReaderAvailable() && (
+          <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-photo>
+            <h3 className="text-base font-bold mb-1">Photo of a medication list</h3>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              Take a photo of a printed medication list, or choose one from your photos. Your phone reads it. The photo is not saved or sent anywhere. Handwriting can't be read.
+            </p>
+            <input ref={photoRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+              onChange={(e) => { readPhotos(e.target.files); e.target.value = ""; }} />
+            <Button kind="secondary" disabled={Boolean(busy)} onClick={() => photoRef.current && photoRef.current.click()}>
+              {IOS_APP ? "Take or choose a photo" : "Choose a photo"}
+            </Button>
+            {status("photo")}
+          </section>
+        )}
+        <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-pdf>
+          <h3 className="text-base font-bold mb-1">PDF file</h3>
+          <p className="text-sm mb-3" style={{ color: C.muted }}>
+            Choose a PDF with your medication list, such as a visit summary. Your phone reads it. The file stays on this phone.
+          </p>
+          <input ref={pdfRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+            onChange={(e) => { readPdfs(e.target.files); e.target.value = ""; }} />
+          <Button kind="secondary" disabled={Boolean(busy)} onClick={() => pdfRef.current && pdfRef.current.click()}>Choose a PDF file</Button>
+          {status("pdf")}
+        </section>
+        {IOS_APP && healthOk && (
+          <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-health>
+            <h3 className="text-base font-bold mb-1">Apple Health</h3>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              Bring in the medicines in the Health app's Medications list. Your iPhone asks which ones to share. Nothing is changed in Apple Health.
+            </p>
+            <Button kind="secondary" disabled={Boolean(busy)} onClick={readHealth}>Connect Apple Health</Button>
+            {status("health")}
+          </section>
+        )}
+        {epicOk && (
+          <section className="p-4 mb-3 rounded-lg" style={box} data-med-import-epic-card>
+            <h3 className="text-base font-bold mb-1">Your health record (Epic MyChart)</h3>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              Sign in to MyChart to copy the medicines you take now, with when each was first ordered and any dose changes.
+            </p>
+            <Button kind="secondary" disabled={Boolean(busy)} onClick={() => setStage("epic")}>Connect to MyChart</Button>
+            {status("epic")}
+          </section>
+        )}
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Button disabled={!cands.length || Boolean(busy)} onClick={() => setStage("review")}>
+            {busy ? "Reading…" : cands.length ? `Check medicines: ${cands.length}` : "Nothing to check yet"}
+          </Button>
+          <Button kind="secondary" onClick={onClose}>Close</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Import medications" className="fixed inset-0 z-50 overflow-y-auto" data-med-import
+      style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="sticky top-0 z-10" style={{ background: C.bg, borderBottom: `1px solid ${C.line}` }}>
+        <div className="max-w-xl mx-auto px-4 flex items-center justify-between" style={{ height: 52 }}>
+          <span className="text-base font-bold" style={{ color: C.accent }}>Import medications</span>
+          <button onClick={onClose} aria-label="Close" className="fx-press flex items-center justify-center rounded-md text-2xl leading-none focus:outline-none focus:ring-2"
+            style={{ width: 44, height: 44, color: C.muted, marginRight: -10 }}>×</button>
+        </div>
+      </div>
+      <div key={stage} className="fx-fade max-w-xl mx-auto px-4 py-5">{body}</div>
     </div>
   );
 }
@@ -6838,6 +7306,8 @@ function sanitizeRecord(p) {
     start: isDate(m.start) ? m.start : "",
     // "Document for history only" (3.30): an Other medicine kept in the list but not on any graph.
     ...(m.historyOnly === true ? { historyOnly: true } : {}),
+    // Where an imported medicine came from (Import medications, 3.30): a photo, a PDF, Apple Health or a health record.
+    ...(["photo", "pdf", "health", "epic"].includes(m.from) ? { from: m.from } : {}),
     stop: isDate(m.stop) ? m.stop : "",
     startDose: str(m.startDose),
     // How often it is taken (added in 3.30; see src/dose.js). Left out when not chosen.
@@ -10000,6 +10470,27 @@ function FabryTracker() {
   // `imp` is the import page while it's open: { first (part of first setup), stage: "home" | "review" | "meds",
   // batch (results found so far, none saved yet), files (PDFs read, by fingerprint) }.
   const [imp, setImp] = useState(null);
+  const [medImp, setMedImp] = useState(false); // the Import medications page
+  // Import medications: the chosen medicines are ADDED; nothing already in the list is touched.
+  const addImportedMeds = (recs) => {
+    if (!recs.length) return;
+    const ids = new Set(recs.map((r) => r.id));
+    const profileBefore = data.profile;
+    const startsInfusions = recs.some((r) => (MEDS.find((m) => m.id === r.med) || {}).infusion);
+    setData((d) => ({ ...d, meds: [...d.meds, ...recs],
+      profile: startsInfusions && d.profile.infusions === "no" ? { ...d.profile, infusions: "" } : d.profile }));
+    setToast({ text: `Medications added: ${recs.length}`, undo: () => setData((d) => ({ ...d, meds: d.meds.filter((m) => !ids.has(m.id)), profile: startsInfusions ? profileBefore : d.profile })) });
+  };
+  // The start and stop dates typed on the last step, for the medicines that import just added (and no others).
+  const datesForImported = (byId) => {
+    const ok = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") && v <= today() ? v : "");
+    setData((d) => ({ ...d, meds: d.meds.map((m) => {
+      const x = byId[m.id];
+      if (!x || !m.from || m.start || m.stop) return m;
+      const start = ok(x.start), stop = ok(x.stop);
+      return start || stop ? { ...m, start, stop: stop && (!start || stop >= start) ? stop : "" } : m;
+    }) }));
+  };
   const [tourHold, setTourHold] = useState(false); // first setup ended on the Treatments tab: the tour waits for the next visit
   // New results from automatic updates, waiting to be checked: { [person id]: candidates }.
   const [portalNew, setPortalNew] = useState({});
@@ -12089,6 +12580,14 @@ function FabryTracker() {
 
         {tab === "meds" && (
           <div>
+            <div className="p-4 mb-4 rounded-lg flex flex-wrap items-center justify-between gap-3" data-med-import-open
+              style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <p className="text-sm" style={{ flex: "1 1 200px" }}>
+                <span className="block text-base font-bold">Import medications</span>
+                <span style={{ color: C.muted }}>Bring in your medicines from a photo or a file instead of typing them. You check each one first.</span>
+              </p>
+              <Button kind="secondary" onClick={() => setMedImp(true)}>Import</Button>
+            </div>
             <div className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label="Treatment">
                 <select className={inputCls} style={inputStyle} value={medForm.med}
@@ -13116,7 +13615,12 @@ function FabryTracker() {
         <ImportHub imp={imp} setImp={setImp} record={data} cond={cond} region={region} units={units}
           onConnect={() => setConnect({ stage: "intro" })} onAppleHealth={() => setAppleHealth(true)}
           onHealthRecords={() => setHealthRecords(true)} onApply={applyImport}
-          onMeds={() => { setImp(null); setTourHold(true); setTab("meds"); }} onClose={() => setImp(null)} />
+          onMeds={() => { setImp(null); setTourHold(true); setTab("meds"); }} onImportMeds={() => { setImp(null); setTab("meds"); setMedImp(true); }}
+          onClose={() => setImp(null)} />
+      )}
+      {medImp && (
+        <MedImport record={data} cond={cond} region={region} graphNames={graphNames}
+          onSave={addImportedMeds} onDates={datesForImported} onClose={() => setMedImp(false)} />
       )}
       {connect && (
         <ConnectWizard connect={connect} setConnect={setConnect} region={region} units={units} profile={data.profile}

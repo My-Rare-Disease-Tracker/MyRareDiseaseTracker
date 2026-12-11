@@ -1,7 +1,7 @@
 /* My Rare Disease Tracker: name and permission messages in this language */
 "CFBundleDisplayName" = "My RDT";
 "NSFaceIDUsageDescription" = "Face ID åpner helsejournalen din uten at du skriver passordet. Ansiktsdataene dine blir på iPhonen.";
-"NSHealthShareUsageDescription" = "Hvis du kobler til Apple Helse, leser appen blodtrykk, hvilepuls, vekt og høyde og legger dem til i journalen din på denne iPhonen. Ingenting sendes til oss eller noen andre.";
+"NSHealthShareUsageDescription" = "Hvis du kobler til Apple Helse, leser appen blodtrykk, hvilepuls, vekt og høyde, og legemidlene du velger å dele, og legger dem til i journalen din på denne iPhonen. Ingenting sendes til oss eller noen andre.";
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker leser bare fra Apple Helse. Den skriver, endrer eller sletter aldri noe i Apple Helse.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "Hvis du velger å koble til Helsejournaler, leser appen laboratorieresultatene og de vitale tegnene sykehuset ditt har sendt til Helse-appen, og legger de du godkjenner, til i journalen din på denne iPhonen. Ingenting sendes til oss eller noen andre.";
-"NSCameraUsageDescription" = "Kameraet brukes bare når du velger å ta et bilde til en oppføring i Refleksjoner og uttrykk. Bildet lagres i journalen din på denne iPhonen. Ingenting sendes til oss eller andre.";
+"NSCameraUsageDescription" = "Kameraet brukes bare når du velger å ta et bilde: til en oppføring i Refleksjoner og uttrykk, eller av en legemiddelliste som skal importeres. Et bilde av en legemiddelliste leses på denne iPhonen og lagres ikke. Ingenting sendes til oss eller andre.";
