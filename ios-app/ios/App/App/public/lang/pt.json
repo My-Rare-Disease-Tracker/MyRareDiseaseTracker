@@ -4295,5 +4295,16 @@
   "Não foi possível abrir a planilha. Procure-a no app Arquivos.",
   "Abrir a planilha",
   "Planilha salva em Arquivos",
-  "Planilha salva em Downloads"
+  "Planilha salva em Downloads",
+  "Lendo a foto {0} de {1}…",
+  "Não foi possível ler esta foto. Tente de novo com boa luz, com a página inteira plana e em foco. Se o app acabou de ser atualizado, feche-o e abra de novo.",
+  "Foram vistos resultados de exames, mas não a data da coleta. Tire a foto de novo com a data aparecendo.",
+  "Nenhum resultado de exame nem medicamento foi encontrado.",
+  "Páginas que são imagens de papel (digitalizadas): {0}. Os resultados de exames e os medicamentos nelas foram lidos.",
+  "Tire uma foto de resultados de exames impressos ou de uma lista de medicamentos, ou escolha uma das suas fotos. Uma captura de tela dos seus resultados também serve. Seu celular a lê. A foto não é salva nem enviada para lugar nenhum. Letra à mão não pode ser lida.",
+  "Confira se a data dos resultados aparece na foto.",
+  "Seu celular pode ler resultados de exames e medicamentos em arquivos PDF e em fotos. Nada é enviado.",
+  "Foto {0}",
+  "De uma foto",
+  "Alguns resultados foram lidos de uma foto ou de uma página digitalizada, onde um número pode ser lido errado. Confira cada um com o seu papel."
 ]

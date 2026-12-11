@@ -4295,5 +4295,16 @@
   "Taulukkoa ei voitu avata. Etsi se Tiedostot-appista.",
   "Avaa taulukko",
   "Taulukko tallennettu Tiedostoihin",
-  "Taulukko tallennettu Latauksiin"
+  "Taulukko tallennettu Latauksiin",
+  "Luetaan kuvaa {0}/{1}…",
+  "Kuvaa ei voitu lukea. Yritä uudelleen hyvässä valossa niin, että koko sivu on suorassa ja tarkka. Jos sovellus juuri päivitettiin, sulje se ja avaa uudelleen.",
+  "Laboratoriotuloksia löytyi, mutta ei näytteenottopäivää. Ota kuva uudelleen niin, että päivämäärä näkyy.",
+  "Laboratoriotuloksia tai lääkkeitä ei löytynyt.",
+  "Sivut, jotka ovat kuvia paperista (skannauksia): {0}. Niissä olevat laboratoriotulokset ja lääkkeet luettiin.",
+  "Ota kuva tulostetuista laboratoriotuloksista tai lääkeluettelosta, tai valitse kuva kuvistasi. Myös kuvakaappaus tuloksistasi käy. Puhelimesi lukee sen. Kuvaa ei tallenneta eikä lähetetä minnekään. Käsialaa ei voi lukea.",
+  "Varmista, että tulosten päivämäärä näkyy kuvassa.",
+  "Puhelimesi voi lukea laboratoriotuloksia ja lääkkeitä PDF-tiedostoista ja kuvista. Mitään ei lähetetä minnekään.",
+  "Kuva {0}",
+  "Kuvasta",
+  "Osa tuloksista luettiin kuvasta tai skannatulta sivulta, jolloin numero voi lukeutua väärin. Vertaa jokaista paperiisi."
 ]

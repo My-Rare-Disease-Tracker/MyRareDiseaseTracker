@@ -4295,5 +4295,16 @@
   "No se pudo abrir la hoja de cálculo. Búsquela en la app Archivos.",
   "Abrir la hoja de cálculo",
   "Hoja de cálculo guardada en Archivos",
-  "Hoja de cálculo guardada en Descargas"
+  "Hoja de cálculo guardada en Descargas",
+  "Leyendo la foto {0} de {1}…",
+  "No se pudo leer esta foto. Inténtelo de nuevo con buena luz, con toda la página plana y enfocada. Si la app se acaba de actualizar, ciérrela y vuelva a abrirla.",
+  "Se vieron resultados de laboratorio, pero no la fecha en que se tomaron. Vuelva a tomar la foto con la fecha incluida.",
+  "No se encontraron resultados de laboratorio ni medicamentos.",
+  "Páginas que son imágenes de papel (escaneadas): {0}. Se leyeron los resultados de laboratorio y los medicamentos que hay en ellas.",
+  "Tome una foto de resultados de laboratorio impresos o de una lista de medicamentos, o elija una de sus fotos. También sirve una captura de pantalla de sus resultados. Su teléfono la lee. La foto no se guarda ni se envía a ningún sitio. No se puede leer la letra a mano.",
+  "Asegúrese de que la fecha de los resultados aparezca en la foto.",
+  "Su teléfono puede leer resultados de laboratorio y medicamentos en archivos PDF y en fotos. No se envía nada a ningún sitio.",
+  "Foto {0}",
+  "De una foto",
+  "Algunos resultados se leyeron de una foto o de una página escaneada, donde un número puede leerse mal. Compare cada uno con su papel."
 ]

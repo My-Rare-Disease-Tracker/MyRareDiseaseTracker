@@ -4295,5 +4295,16 @@
   "Tabulku se nepodařilo otevřít. Najděte ji v aplikaci Soubory.",
   "Otevřít tabulku",
   "Tabulka uložena v Souborech",
-  "Tabulka uložena ve Stažených souborech"
+  "Tabulka uložena ve Stažených souborech",
+  "Čte se fotka {0} z {1}…",
+  "Tuto fotku se nepodařilo přečíst. Zkuste to znovu při dobrém světle, s celou stránkou rovně a zaostřenou. Pokud se aplikace právě aktualizovala, zavřete ji a znovu otevřete.",
+  "Byly nalezeny laboratorní výsledky, ale ne datum odběru. Vyfoťte to znovu i s datem.",
+  "Nebyly nalezeny žádné laboratorní výsledky ani léky.",
+  "Strany, které jsou obrázky papíru (skeny): {0}. Laboratorní výsledky a léky na nich byly přečteny.",
+  "Vyfoťte vytištěné laboratorní výsledky nebo seznam léků, nebo vyberte fotku ze svých fotek. Funguje i snímek obrazovky s výsledky. Telefon ji přečte. Fotka se nikam neukládá ani neodesílá. Rukopis přečíst nelze.",
+  "Dbejte, aby na fotce bylo datum výsledků.",
+  "Telefon umí přečíst laboratorní výsledky a léky v souborech PDF i na fotkách. Nic se nikam neodesílá.",
+  "Fotka {0}",
+  "Z fotky",
+  "Některé výsledky byly přečteny z fotky nebo naskenované stránky, kde se číslo může přečíst špatně. Každý porovnejte se svým papírem."
 ]

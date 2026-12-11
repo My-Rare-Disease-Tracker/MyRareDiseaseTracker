@@ -1,7 +1,7 @@
 // Decides what happens to results found by an import (a PDF, a health record, Apple Health) before any are saved.
 // Pure functions with no app state, so they can be tested on their own (see test/importPlan.test.mjs).
 //
-// Each result found is a "candidate": { key, metric, date, value, from: "epic" | "health" | "pdf", srcName, page,
+// Each result found is a "candidate": { key, metric, date, value, from: "epic" | "health" | "pdf" | "photo" | "csv", srcName, page,
 // fhirId, flags }. Values are already in the unit the app saves in.
 //
 // planImport sorts the candidates into:
@@ -15,7 +15,7 @@ const DAY = 864e5;
 const days = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / DAY);
 const roundTo = (v, dp) => { const k = 10 ** dp; return Math.round(Number(v) * k) / k; };
 // The lab's own record first, then Apple Health, then what was read from a document.
-const RANK = { epic: 3, health: 2, pdf: 1 };
+const RANK = { epic: 3, health: 2, pdf: 1, photo: 1 };
 // The same number, allowing for rounding ("1.2" typed for a reported "1.18").
 export const nearlyEqual = (a, b, dp = 2) => {
   const diff = Math.abs(Number(a) - Number(b));
@@ -78,9 +78,9 @@ export function groupForSaving(cands, uid) {
   const open = {};
   cands.forEach((c) => {
     const tag = { from: c.from };
-    // A PDF and a spreadsheet the person filled in are not a health record.
-    if (c.from !== "pdf" && c.from !== "csv") tag.source = "record";
-    if (c.srcName) tag.src = String(c.from === "pdf" && c.page ? `${c.srcName} p.${c.page}` : c.srcName).slice(0, 120);
+    // A PDF, a photo and a spreadsheet the person filled in are not a health record.
+    if (c.from !== "pdf" && c.from !== "csv" && c.from !== "photo") tag.source = "record";
+    if (c.srcName) tag.src = String((c.from === "pdf" || c.from === "photo") && c.page ? `${c.srcName} p.${c.page}` : c.srcName).slice(0, 120);
     if (c.fhirId) { out.push({ id: uid(), date: c.date, [c.metric]: c.value, fhirId: c.fhirId, ...tag }); return; }
     const key = `${c.date}|${c.from}|${c.srcName || ""}|${c.page || ""}`;
     const e = open[key];

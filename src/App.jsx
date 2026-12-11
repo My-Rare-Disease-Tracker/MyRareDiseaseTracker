@@ -1025,7 +1025,7 @@ function exportRows(data, units, { forAI = false, period = null } = {}) {
     METRICS.forEach((m) => {
       if (forAI && m.kind === "text") return;
       if (hasVal(e[m.id])) rows.push([e.date, "Result", m.label, m.kind === "yesno" ? (Number(e[m.id]) ? "Yes" : "No") : m.kind === "titer" ? titerText(e[m.id]) : m.kind === "text" ? String(e[m.id]) : m.kind === "choice" ? choiceLabel(m, e[m.id]) : m.kind === "multi" ? multiLabels(m, e[m.id]).join(", ") : units.show(m.id, e[m.id]),
-        m.kind === "titer" ? "titer" : units.unit(m), [e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.from === "csv" ? "from a spreadsheet" : e.source === "record" ? "from health record" : "",
+        m.kind === "titer" ? "titer" : units.unit(m), [e.from === "pdf" ? "from a PDF lab report" : e.from === "health" ? "from Apple Health" : e.from === "csv" ? "from a spreadsheet" : e.from === "photo" ? "from a photo" : e.source === "record" ? "from health record" : "",
           flagNote(m, e)].filter(Boolean).join("; ")]);
     });
     ["L", "R"].forEach((ear) => {
@@ -1067,7 +1067,7 @@ function exportAbout(data, { forAI, period, exportDay }) {
     forAI
       ? `Day: days counted from the first item (day 0). This file was made on day ${exportDay}. Age is given for day 0 and for day ${exportDay}, so the age on any row can be worked out.`
       : `Date: the date of each item. This file was made on ${today()}.`,
-    `Sources: the Notes column says where a result came from. Blank means typed in by the person. "from health record" came from their patient portal, "from Apple Health" from Apple Health, "from a PDF lab report" was read from a lab report on the phone and can have reading errors, and "from a spreadsheet" was typed into a spreadsheet by the person and imported.`,
+    `Sources: the Notes column says where a result came from. Blank means typed in by the person. "from health record" came from their patient portal, "from Apple Health" from Apple Health, "from a PDF lab report" was read from a lab report on the phone and can have reading errors, "from a photo" was read from a photo on the phone and can have reading errors, and "from a spreadsheet" was typed into a spreadsheet by the person and imported.`,
     `Results from different sources on nearby days can disagree. Treat them as separate and point out the difference instead of averaging them.`,
     `eGFR rows are calculated by the app from creatinine, sex and the age on that day (CKD-EPI 2021 from age 18, bedside Schwartz under 18). They are not reported by a lab.`,
     `Treatments: a treatment with no "Treatment stopped" row was still being taken when the file was made.`,
@@ -4820,11 +4820,13 @@ const recordCandidates = (fresh, systemName) => fresh.map((e) => ({ key: uid(), 
 const healthCandidates = (byDate) => Object.entries(byDate).flatMap(([date, vals]) => Object.entries(vals).map(([metric, value]) => (
   { key: uid(), metric, date, value, from: "health", srcName: "Apple Health", flags: [] })));
 // Where a candidate came from, in words.
-const candSource = (c) => (c.from === "pdf" ? (c.page ? `${dyn(c.srcName)}, page ${c.page}` : dyn(c.srcName)) : c.from === "health" ? "Apple Health" : dyn(c.srcName || ""));
+const candSource = (c) => (c.from === "pdf" ? (c.page ? `${dyn(c.srcName)}, page ${c.page}` : dyn(c.srcName)) : c.from === "health" ? "Apple Health"
+  : c.from === "photo" ? (c.page ? `Photo ${c.page}` : "Photo") : dyn(c.srcName || ""));
 // Where a saved result came from, for the results list and the tables.
 const entrySource = (e, short) => (e.from === "pdf" ? (short ? "From a PDF" : "From a PDF lab report")
   : e.from === "health" ? "From Apple Health"
   : e.from === "csv" ? (short ? "From a spreadsheet" : "From a spreadsheet (CSV)")
+  : e.from === "photo" ? "From a photo"
   : e.source === "record" ? (short ? "From health record" : "From your health record") : "");
 const showValue = (units, c) => {
   const m = metricById(c.metric);
@@ -4923,7 +4925,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
   const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || typeof f === "object")).map((c) => c.key)));
   const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
   const [open, setOpen] = useState("");
-  const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" || p.cand.from === "csv" ? "mine" : "new");
+  const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" || p.cand.from === "csv" || p.cand.from === "photo" ? "mine" : "new");
   const toggle = (keys, on) => setOff((s) => { const n = new Set(s); keys.forEach((k) => (on ? n.delete(k) : n.add(k))); return n; });
   const chosen = [...plan.add.filter((c) => !off.has(c.key)), ...plan.probable.filter((p) => pick(p) !== "mine").map((p) => p.cand)];
   const apply = () => onApply({
@@ -4949,6 +4951,9 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
       )}
       {medsNext > 0 && (
         <p className="text-base mb-2 p-3 rounded-md" style={{ background: C.accentSoft }} data-import-meds-next><span className="font-bold">{`Medicines found: ${medsNext}`}</span>{" "}<span>Your medicines are on the next step.</span></p>
+      )}
+      {!nothing && batch.some((c) => c.pictured) && (
+        <p className="text-base mb-3 p-3 rounded-md" style={{ background: C.subtle }} data-import-pictured>Some results were read from a photo or a scanned page, where a number can be misread. Check each one against your paper.</p>
       )}
       {plan.inRecord > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because your record already has them: ${plan.inRecord}`}</p>}
       {plan.repeats > 0 && <p className="text-sm mb-1" style={{ color: C.muted }}>{`Left out because the same result was found more than once: ${plan.repeats}`}</p>}
@@ -5002,7 +5007,9 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
       {groups.map(({ m, list }) => {
         const keys = list.map((c) => c.key);
         const on = keys.filter((k) => !off.has(k)).length;
-        const names = [...new Set(list.map((c) => c.srcName).filter(Boolean))];
+        const names = [...new Set(list.map((c) => (c.from === "photo" ? tr("Photo") : c.srcName)).filter(Boolean))];
+        // Numbers read from a picture are always listed one by one, so each can be checked against the paper.
+        const each = open === m.id || list.some((c) => c.pictured);
         return (
           <section key={m.id} className="p-4 mb-3 rounded-lg" style={box} data-import-group={m.id}>
             <div className="flex justify-between gap-3">
@@ -5016,10 +5023,12 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
             <ImportSpark list={list} />
             <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
               <ImportCheck checked={on > 0} onChange={(v) => toggle(keys, v)} label="Add these results" />
-              <button className="text-sm underline" style={{ color: C.accent }} aria-expanded={open === m.id}
-                onClick={() => setOpen(open === m.id ? "" : m.id)}>{open === m.id ? "Hide the list" : "Show each result"}</button>
+              {!list.some((c) => c.pictured) && (
+                <button className="text-sm underline" style={{ color: C.accent }} aria-expanded={open === m.id}
+                  onClick={() => setOpen(open === m.id ? "" : m.id)}>{open === m.id ? "Hide the list" : "Show each result"}</button>
+              )}
             </div>
-            {open === m.id && (
+            {each && (
               <ul className="mt-2">
                 {list.map((c) => (
                   <li key={c.key} className="py-2" style={{ borderTop: `1px solid ${C.line}` }}>
@@ -5152,8 +5161,10 @@ async function photoBase64(file) {
   canvas.width = 0; canvas.height = 0;
   return out;
 }
-const textLines = (items) => linesOf((items || []).filter((it) => it && typeof it.text === "string")
-  .map((it) => ({ text: it.text, x: Number(it.x) || 0, y: Number(it.y) || 0, w: Number(it.w) || 0, h: Number(it.h) || 10 }))).map((l) => l.raw);
+// What the phone's text reader saw in a picture, as lines of words that keep where they sit (so lab tables can be read).
+const textRows = (items) => linesOf((items || []).filter((it) => it && typeof it.text === "string")
+  .map((it) => ({ text: it.text, x: Number(it.x) || 0, y: Number(it.y) || 0, w: Number(it.w) || 0, h: Number(it.h) || 10 })));
+const textLines = (items) => textRows(items).map((l) => l.raw);
 
 // What a candidate becomes when saved. Only fields the app already keeps, plus `from` (where it came from).
 function medRecFromCand(c) {
@@ -5264,8 +5275,18 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       if (r.scanned && textReaderAvailable()) {
         update(id, { scanning: true });
         const pics = await scannedPageImages(buf.slice(0), { stop: stopped }).catch(() => []);
-        for (const p of pics) lines = lines.concat(textLines(await readTextInImage(p.jpeg).catch(() => [])));
+        // Pages that are pictures of paper are read for lab results too, the same way as a photo.
+        const scannedPages = [];
+        for (const p of pics) {
+          const rows = textRows(await readTextInImage(p.jpeg).catch(() => []));
+          scannedPages.push({ page: p.page || scannedPages.length + 1, lines: rows });
+          lines = lines.concat(rows.map((l) => l.raw));
+        }
         scannedRead = pics.length > 0;
+        if (scannedPages.length) {
+          const more = findLabs(scannedPages, { allowed: condMetricIds(cond), region, latest: today() });
+          more.found.forEach((f) => labs.push({ ...f, key: uid(), from: "pdf", srcName: file.name, fileId: hash, pictured: true }));
+        }
       }
       if (gone.current) return;
       const meds = medsFromLines(lines, index, { skipLabLines: true });
@@ -5301,22 +5322,35 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     }
   };
 
-  // A photo of a printed medication list. Lab results aren't read from photos.
+  // Photos of a printed medication list or of lab results (a lab report, or a screenshot of results). Each photo is
+  // read for both. The photos chosen together are read as the pages of one report, so a date on the first photo counts
+  // for the results on the next one. Nothing is saved before the patient has checked it.
   const readPhotos = async (list) => {
+    const pics = Array.from(list || []);
+    if (!pics.length) return;
     setPhotoBusy(true);
-    let total = 0, failed = 0;
-    for (const file of Array.from(list || [])) {
+    let meds = 0, failed = 0;
+    const pages = [];
+    for (let i = 0; i < pics.length; i++) {
       if (gone.current) return;
-      setPhotoNote("Reading the photo…");
+      setPhotoNote(pics.length > 1 ? `Reading photo ${i + 1} of ${pics.length}…` : "Reading the photo…");
       try {
-        const items = await readTextInImage(await photoBase64(file));
-        total += take(medsFromLines(textLines(items), index, { skipLabLines: true }), "photo");
+        const rows = textRows(await readTextInImage(await photoBase64(pics[i])));
+        pages.push({ page: i + 1, lines: rows });
+        meds += take(medsFromLines(rows.map((l) => l.raw), index, { skipLabLines: true }), "photo");
       } catch (e) { failed++; }
     }
     if (gone.current) return;
-    setPhotoNote(failed && !total
-      ? "This photo couldn't be read. Try again in good light, with the whole list flat and in focus. If your app was just updated, close it and open it again."
-      : total ? `Medicines found: ${total}` : "No medicines were found.");
+    const out = findLabs(pages, { allowed: condMetricIds(cond), region, latest: today() });
+    const id = `photo:${uid()}`;
+    const labs = out.found.map((f) => ({ ...f, key: uid(), from: "photo", srcName: "Photo", page: pics.length > 1 ? f.page : 0, fileId: id, pictured: true }));
+    if (labs.length) setImp((s) => (s ? { ...s, batch: [...s.batch, ...labs] } : s));
+    const found = [labs.length > 0 && `Results found: ${labs.length}`, meds > 0 && `Medicines found: ${meds}`].filter(Boolean);
+    setPhotoNote(failed && !labs.length && !meds
+      ? "This photo couldn't be read. Try again in good light, with the whole page flat and in focus. If your app was just updated, close it and open it again."
+      : found.length ? found
+      : out.undated > 0 ? "Lab results were seen, but not the date they were taken. Take the photo again with the date on it."
+      : "No lab results or medicines were found.");
     setPhotoBusy(false);
   };
 
@@ -5519,7 +5553,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
                 {f.state === "done" && f.meds > 0 && <span className="block" style={{ color: C.muted }}>{`Medicines found: ${f.meds}`}</span>}
                 {f.state === "done" && f.scanned > 0 && (
                   <span className="block" style={{ color: C.muted }}>
-                    {f.scannedRead ? `Pages that are pictures of paper (scans): ${f.scanned}. Medicines on them were read. Lab results can't be read from scans yet.`
+                    {f.scannedRead ? `Pages that are pictures of paper (scans): ${f.scanned}. Lab results and medicines on them were read.`
                       : `Pages that are pictures of paper (scans): ${f.scanned}. This version can't read scanned pages yet.`}
                   </span>
                 )}
@@ -5535,15 +5569,15 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     const photoPart = photoOn && (
       <div className="mt-4 pt-3" style={{ borderTop: `1px solid ${C.line}` }} data-import-photo>
         <p className="text-sm mb-3" style={{ color: C.muted }}>
-          <span>Take a photo of a printed medication list, or choose one from your photos. Your phone reads it. The photo is not saved or sent anywhere. Handwriting can't be read.</span>{" "}
-          <span>Lab results can't be read from a photo yet.</span>
+          <span>Take a photo of printed lab results or a medication list, or choose one from your photos. A screenshot of your results works too. Your phone reads it. The photo is not saved or sent anywhere. Handwriting can't be read.</span>{" "}
+          <span>Make sure the date of the results is in the photo.</span>
         </p>
         <input ref={photoRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
           onChange={(e) => { readPhotos(e.target.files); e.target.value = ""; }} />
         <Button kind="secondary" disabled={reading} icon={<CameraIcon />} onClick={() => photoRef.current && photoRef.current.click()}>
           {IOS_APP ? "Take or choose a photo" : "Choose a photo"}
         </Button>
-        {photoNote && <p className="text-sm mt-2 font-bold" aria-live="polite">{photoNote}</p>}
+        {photoNote && <p className="text-sm mt-2 font-bold" aria-live="polite" data-photo-note>{[].concat(photoNote).map((t, i) => <span key={i} className="block">{t}</span>)}</p>}
       </div>
     );
     const sheetNote = (f) => (f.state === "done" ? `Results found: ${f.found}.`
@@ -5656,7 +5690,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
           ...(appleOn ? ["Your iPhone asks which kinds of data to share. You can turn on only some of them."] : [])],
           part: recordPart(!imp.gotRecord), done: Boolean(imp.gotRecord) }] : []),
         { id: "files", title: "Add data from a PDF or photo",
-          intro: photoOn ? "Your phone can read lab results and medicines in PDF files, and medicines in a photo of a printed list. Nothing is sent anywhere."
+          intro: photoOn ? "Your phone can read lab results and medicines in PDF files and in photos. Nothing is sent anywhere."
             : "If you have lab reports saved as PDF files, your phone can read the results in them. The files stay on this phone and are not sent anywhere.",
           how: ["In MyChart or another patient portal, open a test result and choose Download or Print, then Save as PDF.",
             "For a report sent by email, open the attachment and save it to Files.",
@@ -7597,7 +7631,7 @@ function sanitizeRecord(p) {
     const clean = { id: idStr(e.id) || uid(), date: e.date };
     if (str(e.fhirId)) clean.fhirId = str(e.fhirId);
     if (e.source === "record") clean.source = "record";
-    if (["pdf", "epic", "health", "csv"].includes(e.from)) clean.from = e.from;
+    if (["pdf", "epic", "health", "csv", "photo"].includes(e.from)) clean.from = e.from;
     if (str(e.src, 120)) clean.src = str(e.src, 120);
     METRICS.forEach((m) => {
       if (!hasVal(e[m.id])) return;

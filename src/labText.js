@@ -406,6 +406,30 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
       // A new "Collected" line means the table above has ended.
       if (own.some((d) => d.label === "collected")) { dateCols = null; testCols = null; }
       if (!named.length) return;
+      // The test's name on a line of its own, with its result on one of the next lines, the way phone apps and patient
+      // portals show results ("Creatinine" / "Normal range: 0.60 - 1.30 mg/dL" / "1.18 mg/dL"). Only taken when the
+      // number has a unit that belongs to the test, so a stray number is never read as a result.
+      if (named.length === 1 && !numberWords.length && !dateCols && !testCols) {
+        const h = named[0];
+        for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+          const nx = lines[j];
+          if (testsOn(nx).some((x) => fits(x.test, nameRegion(nx, x)))) break;
+          let k = 0;
+          while (k < nx.words.length && k < 3 && /^(?:your|value|result|results|:)$/.test(nx.fw[k].replace(/:$/, ""))) k++;
+          const n = k < nx.words.length ? readNumber(nx.words[k].t, region) : null;
+          if (!n) continue;
+          const after = nx.fw[k + 1] || "";
+          if (n.censored || /^(?:-|to)$/.test(after) || isRangeTok(nx.words[k].t)) continue;
+          const u = nx.words[k + 1] ? nx.words[k + 1].t : "";
+          const unit = (u && toSaved(h.test, 1, u) !== null && !readNumber(u, region)) ? { unit: u } : null;
+          if (unit || (h.test.units[0] === "" && !u)) {
+            const ownNx = dates[j].filter((d) => d.label !== "skip");
+            push(h.test, n.value, unit, ownNx.length === 1 ? { date: ownNx[0].date, sure: true } : dateFor(j), nx);
+          }
+          break;
+        }
+        return;
+      }
       named.forEach((h, k) => {
         const first = wordAt(line, h.e - 1) + 1;
         const stop = k + 1 < named.length ? named[k + 1].s : line.text.length;

@@ -4295,5 +4295,16 @@
   "The spreadsheet couldn't be opened. Look for it in the Files app.",
   "Open the spreadsheet",
   "Spreadsheet saved in Files",
-  "Spreadsheet saved in Downloads"
+  "Spreadsheet saved in Downloads",
+  "Reading photo {0} of {1}…",
+  "This photo couldn't be read. Try again in good light, with the whole page flat and in focus. If your app was just updated, close it and open it again.",
+  "Lab results were seen, but not the date they were taken. Take the photo again with the date on it.",
+  "No lab results or medicines were found.",
+  "Pages that are pictures of paper (scans): {0}. Lab results and medicines on them were read.",
+  "Take a photo of printed lab results or a medication list, or choose one from your photos. A screenshot of your results works too. Your phone reads it. The photo is not saved or sent anywhere. Handwriting can't be read.",
+  "Make sure the date of the results is in the photo.",
+  "Your phone can read lab results and medicines in PDF files and in photos. Nothing is sent anywhere.",
+  "Photo {0}",
+  "From a photo",
+  "Some results were read from a photo or a scanned page, where a number can be misread. Check each one against your paper."
 ]
