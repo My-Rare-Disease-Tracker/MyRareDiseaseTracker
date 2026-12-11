@@ -24,7 +24,9 @@ export const nearlyEqual = (a, b, dp = 2) => {
 
 // entries: the record's results ([{ id, date, <metric>: value, fhirId, source, from }]).
 // dp(metric): decimal places the app shows for that test. oncePerDay: tests kept as one value a day (vital signs).
-export function planImport(candidates, entries, { dp = () => 2, oncePerDay = new Set(), metricIds = null } = {}) {
+// same(candidate, existing): an extra test for "the record already has this", used for spreadsheets, whose numbers
+// were rounded to the unit shown when they were written out.
+export function planImport(candidates, entries, { dp = () => 2, oncePerDay = new Set(), metricIds = null, same = null } = {}) {
   const fhirIds = new Set((entries || []).map((e) => e.fhirId).filter(Boolean));
   let inRecord = 0, repeats = 0;
 
@@ -57,7 +59,7 @@ export function planImport(candidates, entries, { dp = () => 2, oncePerDay = new
   kept.forEach((c) => {
     const d = dp(c.metric);
     const list = have[c.metric] || [];
-    if (list.some((x) => x.date === c.date && (oncePerDay.has(c.metric) || roundTo(x.value, d) === roundTo(c.value, d)))) { inRecord++; return; }
+    if (list.some((x) => x.date === c.date && (oncePerDay.has(c.metric) || roundTo(x.value, d) === roundTo(c.value, d) || Boolean(same && same(c, x))))) { inRecord++; return; }
     const close = list.filter((x) => (x.typed || x.from !== c.from) && Math.abs(days(x.date, c.date)) <= 2 && nearlyEqual(x.value, c.value, d))
       .sort((x, y) => Math.abs(days(x.date, c.date)) - Math.abs(days(y.date, c.date)))[0];
     // One already in the record from a better source than this one: nothing to ask, the record's copy stays.
@@ -76,7 +78,8 @@ export function groupForSaving(cands, uid) {
   const open = {};
   cands.forEach((c) => {
     const tag = { from: c.from };
-    if (c.from !== "pdf") tag.source = "record";
+    // A PDF and a spreadsheet the person filled in are not a health record.
+    if (c.from !== "pdf" && c.from !== "csv") tag.source = "record";
     if (c.srcName) tag.src = String(c.from === "pdf" && c.page ? `${c.srcName} p.${c.page}` : c.srcName).slice(0, 120);
     if (c.fhirId) { out.push({ id: uid(), date: c.date, [c.metric]: c.value, fhirId: c.fhirId, ...tag }); return; }
     const key = `${c.date}|${c.from}|${c.srcName || ""}|${c.page || ""}`;
