@@ -4205,5 +4205,15 @@
   "Update my profile with the birth date from my record.",
   "Sex in my record:",
   "Check that the sex matches the one you want used to calculate kidney function.",
-  "Import data from PDF/photo"
+  "Import data from PDF/photo",
+  "What it is, how it affects the body, and how it is checked and treated.",
+  "How it is passed down in families, and what that means for your relatives.",
+  "Patient support groups",
+  "Studies from ClinicalTrials.gov, and alerts when a trial starts enrolling near you.",
+  "A new trial near you",
+  "New trials near you: {0}",
+  "The newest {0} articles published in the last six months, from PubMed.",
+  "About {0}",
+  "How {0} is inherited",
+  "Connect with other people living with {0} and with organizations that support them."
 ]
