@@ -71,7 +71,7 @@ export const PREMEDS = [
   { id: "claritin", name: "Loratadine (Claritin)", short: "Claritin", color: "#9A6200" },
   { id: "allegra", name: "Fexofenadine (Allegra)", short: "Allegra", color: "#6B4FA0" },
   { id: "cromolyn", name: "Cromolyn", short: "Cromolyn", color: "#0F6E78" },
-  { id: "solumedrol", name: "Methylprednisolone (Solu-Medrol)", short: "Solu-Medrol", color: "#B5651D" },
+  { id: "solumedrol", name: "Methylprednisolone (Solu-Medrol)", short: "Solu-Medrol", color: "#AF611C" },
 ];
 const PREMED_IDS = PREMEDS.map((x) => x.id);
 // Vitamin D supplements, for every condition with a vitamin D graph.
@@ -234,7 +234,7 @@ export const METRICS_EXTRA = [
 
 // Events logged with one tap from the quick log (like Fabry's stomach episodes).
 export const EVENT_TYPES = [
-  { id: "diarrhea", label: "Diarrhea", color: "#B5651D" },
+  { id: "diarrhea", label: "Diarrhea", color: "#AF611C" },
   { id: "constipation", label: "Constipation", color: "#4A6FA5" },
   { id: "stone", label: "Kidney stone", color: "#8A4B3C" },
   { id: "er", label: "ER visit", full: "Emergency room visit", color: "#B3261E" },
@@ -253,7 +253,7 @@ export const EVENT_TYPES = [
   { id: "migraine", label: "Migraine", full: "Migraine", color: "#6B3FA0" },
   { id: "headacheYes", label: "Yes", full: "Morning headache", color: "#8A2D5C" },
   { id: "headacheNo", label: "No", full: "No morning headache", color: "#4A6FA5" },
-  { id: "photoYes", label: "Yes", full: "Light sensitivity (photophobia)", color: "#B26A00" },
+  { id: "photoYes", label: "Yes", full: "Light sensitivity (photophobia)", color: "#A96500" },
   { id: "photoNo", label: "No", full: "No light sensitivity", color: "#4A6FA5" },
   { id: "toothPain", label: "Tooth pain", full: "Tooth pain", color: "#8A2D5C" },
   { id: "gumBleed", label: "Bleeding gums", full: "Bleeding gums", color: "#B3261E" },
@@ -363,10 +363,10 @@ export const MEDS_EXTRA = [
   { id: "potassiumSupp", group: "fanconi", name: "Potassium (citrate or chloride)", short: "Potassium", color: "#9A6200" },
   { id: "bicarbSupp", group: "fanconi", name: "Bicarbonate or citrate (sodium bicarbonate, Bicitra)", short: "Bicarbonate", color: "#6B4FA0" },
   { id: "phosSupp", group: "fanconi", name: "Phosphate supplement", short: "Phosphate", color: "#1D5FA8" },
-  { id: "growthHormone", group: "growth", name: "Growth hormone (somatropin)", short: "Growth hormone", color: "#138D75" },
+  { id: "growthHormone", group: "growth", name: "Growth hormone (somatropin)", short: "Growth hormone", color: "#12846D" },
   { id: "levothyroxine", group: "thyroid", name: "Levothyroxine (Synthroid)", short: "Levothyroxine", color: "#A04000" },
   { id: "levocarnitine", group: "carnitineSupp", name: "Levocarnitine (Carnitor)", short: "Levocarnitine", color: "#6B4FA0" },
-  { id: "copperTabs", group: "copperSupp", name: "Copper tablets", short: "Copper", color: "#B5651D" },
+  { id: "copperTabs", group: "copperSupp", name: "Copper tablets", short: "Copper", color: "#AF611C" },
   // XLH
   { id: "burosumab", group: "xlh", name: "Burosumab (Crysvita)", short: "Crysvita", color: "#C0392B" },
   { id: "xlhTrial", group: "xlh", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD" },
@@ -384,7 +384,7 @@ export const MEDS_EXTRA = [
   { id: "sulfonylurea", group: "diabetes", name: "Sulfonylurea (gliclazide, glipizide, glimepiride)", short: "Sulfonylurea", color: "#9A6200" },
   // HNF1B
   { id: "hnf1bTrial", group: "hnf1b", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD" },
-  { id: "magnesiumSupp", group: "magnesium", name: "Magnesium supplement", short: "Magnesium", color: "#138D75" },
+  { id: "magnesiumSupp", group: "magnesium", name: "Magnesium supplement", short: "Magnesium", color: "#12846D" },
   { id: "allopurinol", group: "urateLowering", name: "Allopurinol or febuxostat", short: "Allopurinol", color: "#A04000" },
   // Primary hyperoxaluria
   { id: "lumasiran", group: "ph", name: "Lumasiran (Oxlumo), PH1", short: "Oxlumo", color: "#C0392B" },
@@ -422,11 +422,11 @@ export const MEDS_EXTRA = [
   { id: "laronidase", group: "mps", name: "Laronidase (Aldurazyme), MPS I", short: "Aldurazyme", color: "#1D5FA8" },
   { id: "idursulfase", group: "mps", name: "Idursulfase (Elaprase), MPS II", short: "Elaprase", color: "#C0392B" },
   { id: "tividenofusp", group: "mps", name: "Tividenofusp alfa (Avlayah), MPS II", short: "Avlayah", color: "#B0457A" },
-  { id: "ux111", group: "mps", name: "UX111 gene therapy (Fayuvi), MPS IIIA", short: "Fayuvi", color: "#138D75" },
+  { id: "ux111", group: "mps", name: "UX111 gene therapy (Fayuvi), MPS IIIA", short: "Fayuvi", color: "#12846D" },
   { id: "elosulfase", group: "mps", name: "Elosulfase alfa (Vimizim), MPS IVA", short: "Vimizim", color: "#1F7A5A" },
   { id: "galsulfase", group: "mps", name: "Galsulfase (Naglazyme), MPS VI", short: "Naglazyme", color: "#9A6200" },
   { id: "vestronidase", group: "mps", name: "Vestronidase alfa (Mepsevii), MPS VII", short: "Mepsevii", color: "#6B4FA0" },
-  { id: "hsct", group: "mps", name: "Stem cell transplant (HSCT)", short: "Stem cell transplant", color: "#2E86C1" },
+  { id: "hsct", group: "mps", name: "Stem cell transplant (HSCT)", short: "Stem cell transplant", color: "#2A7AB0" },
   { id: "mpsTrial", group: "mps", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD" },
   // Shared: kidney replacement
   { id: "dialysis", group: "replacement", name: "Dialysis", short: "Dialysis", color: "#5D6D7E" },
@@ -445,7 +445,7 @@ export const MEDS_EXTRA = [
     { id: "sibeprenlimab", group: "igan", name: "Sibeprenlimab (Voyxact)", short: "Voyxact", color: "#1F7A5A", charts: ["igg", "injections"], opens: ["igg", "injections", "vaccines"], liveVaccine: true },
     { id: "atacicept", group: "igan", name: "Atacicept (Trutakna)", short: "Trutakna", color: "#0F6E78", charts: ["igg", "injections"], opens: ["igg", "injections", "vaccines"], liveVaccine: true },
     { id: "iganTrial", group: "igan", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD", charts: [], opens: [] },
-    { id: "steroid", group: "iganOther", name: "Corticosteroid (prednisone, methylprednisolone)", short: "Steroid", className: "Corticosteroid", color: "#B5651D", charts: ["glucose", "hba1c", "sbp", "dbp", "weight"], opens: [] },
+    { id: "steroid", group: "iganOther", name: "Corticosteroid (prednisone, methylprednisolone)", short: "Steroid", className: "Corticosteroid", color: "#AF611C", charts: ["glucose", "hba1c", "sbp", "dbp", "weight"], opens: [] },
     { id: "mycophenolate", group: "iganOther", name: "Mycophenolate (CellCept, Myfortic)", short: "Mycophenolate", color: "#A04000", charts: ["wbc", "plt", "ast", "alt", "medDiarrhea"], opens: ["wbc", "plt", "ast", "alt", "medDiarrhea"] },
     { id: "hcq", group: "iganOther", name: "Hydroxychloroquine (Plaquenil)", short: "Plaquenil", color: "#5D4037", charts: [], opens: ["eyeVisits"] },
     { id: "fishOil", group: "iganOther", name: "Fish oil (omega-3)", short: "Fish oil", color: "#00796B", charts: [], opens: [] },

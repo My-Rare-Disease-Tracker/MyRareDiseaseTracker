@@ -4133,5 +4133,15 @@
   "Importez-les à partir d'une photo ou d'un fichier, ou ajoutez-les un par un. Vous vérifiez chacun avant qu'il soit enregistré.",
   "Vous vérifiez chaque résultat avant qu'il soit enregistré. Vos médicaments viennent ensuite.",
   "Médicaments",
-  "Les médicaments ont leur propre page d'import, où vous vérifiez chacun et ajoutez les dates de début."
+  "Les médicaments ont leur propre page d'import, où vous vérifiez chacun et ajoutez les dates de début.",
+  "Importer des analyses",
+  "Partie {0} sur {1} : vos analyses",
+  "Partie {0} sur {1} : vos médicaments",
+  "Aucun document n'a été ajouté cette fois. Vous pouvez saisir des résultats dans Ajouter, ou en importer à tout moment depuis Données, Importer des analyses.",
+  "Importez vos analyses et constantes à partir de comptes rendus de laboratoire en PDF, de votre portail patient ou d'Apple Santé, au lieu de les saisir. Vous vérifiez tout avant l'enregistrement.",
+  "Importez vos analyses et constantes à partir de comptes rendus de laboratoire en PDF ou de votre portail patient, au lieu de les saisir. Vous vérifiez tout avant l'enregistrement.",
+  "Importez vos analyses",
+  "Touchez Données en bas de l'écran, puis Importer des analyses. Choisissez des comptes rendus de laboratoire en PDF enregistrés sur ce téléphone, connectez-vous à votre portail patient (Epic MyChart) ou connectez Apple Santé. Vous vérifiez chaque résultat avant tout enregistrement.",
+  "Importez vos médicaments",
+  "Touchez Importer des médicaments pour ajouter vos médicaments à partir d'une photo ou d'un fichier. Les médicaments déjà dans votre liste ne sont jamais modifiés. Ajoutez ensuite la date à laquelle vous avez commencé chacun, pour qu'il apparaisse sur vos graphiques."
 ]

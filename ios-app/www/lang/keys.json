@@ -4133,5 +4133,15 @@
   "Import them from a photo or a file, or add them one at a time. You check each one before it is saved.",
   "You check every result before it is saved. Your medicines come next.",
   "Medicines",
-  "Medicines have their own import page, where you check each one and add start dates."
+  "Medicines have their own import page, where you check each one and add start dates.",
+  "Import labs",
+  "Part {0} of {1}: your lab results",
+  "Part {0} of {1}: your medicines",
+  "No records were added this time. You can type results under Add, or bring in results any time from Data, Import labs.",
+  "Bring in lab results and vital signs from PDF lab reports, your patient portal or Apple Health, instead of typing them. You check everything before it is saved.",
+  "Bring in lab results and vital signs from PDF lab reports or your patient portal, instead of typing them. You check everything before it is saved.",
+  "Import your lab results",
+  "Tap Data at the bottom of the screen, then Import labs. Choose PDF lab reports saved on this phone, sign in to your patient portal (Epic MyChart), or connect Apple Health. You check each result before anything is saved.",
+  "Import your medicines",
+  "Tap Import medications to bring in your medicines from a photo or a file. Medicines already in your list are never changed. Then add the date you started each one, so it shows on your graphs."
 ]

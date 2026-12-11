@@ -206,12 +206,14 @@ const THEMES = {
     "on-accent": "#FFFFFF", subtle: "#F5F8FA", chip: "#DCE4E9", grid: "#E6EBEF", guide: "#9AA5B1", error: "#B3261E",
     "accent-soft": "#E6F2F3", field: "#FAFBFC", invert: "#1B2B3A", "on-invert": "#FFFFFF", hero: "#0B4F57",
     "hero-text": "#A9D3D6", "hero-sub": "#7FB3B8", shadow: "rgba(27,43,58,0.15)", scrim: "rgba(14,23,29,0.45)", mix: "100%",
+    go: "#1E7A3C", "on-go": "#FFFFFF",
   },
   dark: {
     bg: "#060A12", surface: "#0E1623", ink: "#E6EDF5", muted: "#9AAEC2", line: "#22324A", accent: "#46C8E6",
     "on-accent": "#04121A", subtle: "#121C2C", chip: "#1A2740", grid: "#1A2639", guide: "#6A819A", error: "#FF8A80",
     "accent-soft": "#0E2A3A", field: "#0A111C", invert: "#E6EDF5", "on-invert": "#060A12", hero: "#03060C",
     "hero-text": "#A9D3D6", "hero-sub": "#7FB3B8", shadow: "rgba(0,0,0,0.5)", scrim: "rgba(0,0,0,0.6)", mix: "62%",
+    go: "#74AD86", "on-go": "#04121A",
   },
 };
 const vars = (t) => Object.entries(t).map(([k, v]) => `--${k}:${v};`).join("");
@@ -229,8 +231,8 @@ html,body{background:var(--bg);color:var(--ink)}
 // "Easier to see" settings: bigger text everywhere (charts too) and high contrast. Kept on this device only.
 export const TEXT_KEY = "fabry-tracker-textsize";
 export const CONTRAST_KEY = "fabry-tracker-contrast";
-const HC_LIGHT = "--muted:#14223A !important;--line:#4A5866 !important;--grid:#B4BEC8 !important;--guide:#14223A !important;--accent:#08535B !important;";
-const HC_DARK = "--muted:#E6EDF5 !important;--line:#8DA2B8 !important;--grid:#3A4C64 !important;--guide:#E6EDF5 !important;--accent:#7FE0F5 !important;";
+const HC_LIGHT = "--muted:#14223A !important;--line:#4A5866 !important;--grid:#B4BEC8 !important;--guide:#14223A !important;--accent:#08535B !important;--go:#155E2D !important;";
+const HC_DARK = "--muted:#E6EDF5 !important;--line:#8DA2B8 !important;--grid:#3A4C64 !important;--guide:#E6EDF5 !important;--accent:#7FE0F5 !important;--go:#9BD8AC !important;";
 const A11Y_CSS = `:root[data-text="large"]{font-size:112.5%}
 :root[data-text="largest"]{font-size:125%}
 :root[data-text="large"] svg text{font-size:12.5px}
@@ -290,6 +292,12 @@ const C = Object.fromEntries(Object.keys(THEMES.light).map((k) => [
 ]));
 // Data colors (treatments, symptoms) are lightened in dark mode so they stay readable.
 const hue = (hex) => `color-mix(in srgb, ${hex} var(--mix), #FFFFFF)`;
+// Colors of a 1-to-10 score button. The color deepens toward the top number. Up to 7 the number is written in the
+// normal text color on a light tint; above 7 it is white on a nearly solid color. Both keep the number easy to read
+// (contrast of at least 4.5 to 1), which white on a mid tint did not.
+const scoreTone = (rgb, depth) => (depth > 7
+  ? { background: `rgba(${rgb},${Math.min(1, 0.93 + (depth - 7) * 0.0234).toFixed(3)})`, color: "#FFFFFF" }
+  : { background: `rgba(${rgb},${0.06 + depth * 0.07})`, color: C.ink });
 
 const THEME_KEY = "fabry-tracker-theme";
 const THEME_OPTIONS = [
@@ -505,8 +513,8 @@ const MEDS = [
     examples: ["Losartan", "Valsartan", "Irbesartan", "Olmesartan", "Telmisartan", "Candesartan", "Azilsartan"] },
   { id: "sglt2", group: "kidney", name: "SGLT2 inhibitor (dapagliflozin, empagliflozin)", short: "SGLT2i", className: "SGLT2 inhibitor", color: hue("#1F7A5A") },
   { id: "statin", group: "statin", name: "Statin (atorvastatin, rosuvastatin and others)", short: "Statin", className: "Statin", color: hue("#7A5C2E") },
-  { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#138D75") },
-  { id: "pregabalin", group: "pain", name: "Pregabalin (Lyrica)", short: "Lyrica", color: hue("#2E86C1") },
+  { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#12846D") },
+  { id: "pregabalin", group: "pain", name: "Pregabalin (Lyrica)", short: "Lyrica", color: hue("#2A7AB0") },
   { id: "carbamazepine", group: "pain", name: "Carbamazepine (Tegretol or Carbatrol)", short: "Carbamazepine", color: hue("#A04000") },
   { id: "amitriptyline", group: "pain", name: "Amitriptyline (Elavil)", short: "Elavil", color: hue("#6C3483") },
   { id: "opioid", group: "pain", name: "Opioid (narcotic) pain medicine", short: "Opioid", color: hue("#7B241C") },
@@ -3177,7 +3185,7 @@ function QuickInfusion({ standing, onSave }) {
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <button key={n} onClick={() => setF({ ...f, sev: n })} aria-pressed={f.sev === n} aria-label={`Reaction ${n} out of 10`}
                 className="fx-press py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2"
-                style={{ background: `rgba(179,38,30,${0.06 + n * 0.07})`, color: n > 6 ? "#FFFFFF" : C.ink,
+                style={{ ...scoreTone("179,38,30", n),
                   boxShadow: f.sev === n ? `0 0 0 3px ${C.surface}, 0 0 0 6px ${C.accent}` : "none" }}>
                 {n}
               </button>
@@ -3426,7 +3434,7 @@ function TiterChart({ metric, entries, meds, domain, onTable }) {
 
 // Hearing charts. Like an audiogram, 0 dB is at the top and lower on the chart means more hearing loss.
 const EAR_COLORS = { L: "#1D5FA8", R: "#B3261E" }; // audiology convention: left blue, right red
-const HZ_COLORS = { 4000: "#B26A00", 8000: "#6B4FA0" };
+const HZ_COLORS = { 4000: "#A96500", 8000: "#6B4FA0" };
 const HZ_NAME = (hz) => (hz >= 1000 ? `${hz / 1000}k Hz` : `${hz} Hz`);
 function HearingChart({ kind, entries, meds, domain, onTable }) {
   const [infoBtn, infoBubble] = useInfo(kind);
@@ -3877,21 +3885,6 @@ function PortalLinkList({ links, onStop }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function AppleHealthCard({ onOpen, lastHealth }) {
-  const [can, setCan] = useState(false);
-  useEffect(() => { healthAvailable().then(setCan); }, []);
-  if (!IOS_APP || !can) return null;
-  return (
-    <div className="mt-3" data-apple-health>
-      <p className="text-sm mb-2" style={{ color: C.muted }}>
-        Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.
-        {lastHealth ? ` Last added ${fmtDate(toT(lastHealth.date))}.` : ""}
-      </p>
-      <Button kind="secondary" onClick={onOpen}>{lastHealth ? "Update from Apple Health" : "Connect Apple Health"}</Button>
-    </div>
   );
 }
 
@@ -4927,6 +4920,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
   } else if (imp.stage === "meds") {
     body = (
       <div data-import-meds>
+        {imp.first && <p className="text-sm font-bold mb-1" style={{ color: C.muted }}>Part 2 of 2: your medicines</p>}
         <h2 className="text-2xl font-bold mb-2">Now add your medicines</h2>
         <p className="text-base mb-3">
           Import them from a photo or a file, or add them one at a time. You check each one before it is saved.
@@ -5023,6 +5017,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
       );
       body = (
         <div data-import-home data-import-guided={last ? "done" : st.id}>
+          <p className="text-sm font-bold mb-1" style={{ color: C.muted }}>Part 1 of 2: your lab results</p>
           {at === 0 && (
             <p className="text-base mb-4">
               Next, add the results you already have, so you don't have to type them. We'll go through each way one at a time. Skip any that don't apply to you.
@@ -5040,7 +5035,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
                   {count("health") > 0 && <li>{`From Apple Health: ${count("health")}`}</li>}
                 </ul>
               ) : (
-                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in records any time from Data, Import records.</p>
+                <p className="text-base mb-4">No records were added this time. You can type results under Add, or bring in results any time from Data, Import labs.</p>
               )}
               <p className="text-sm mb-5" style={{ color: C.muted }}>
                 You check every result before it is saved. Your medicines come next.
@@ -5078,7 +5073,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
     } else {
     body = (
       <div data-import-home>
-        <h2 className="text-2xl font-bold mb-2">Import records</h2>
+        <h2 className="text-2xl font-bold mb-2">Import labs</h2>
         <p className="text-base mb-4">
           Bring in the results you already have, so you don't have to type them. You can use more than one way. The same result is never added twice, and you check everything before it is saved.
         </p>
@@ -5111,13 +5106,6 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
           </section>
         )}
 
-        <section className="p-4 mb-3 rounded-lg" style={box} data-import-meds-link>
-          <h3 className="text-base font-bold mb-1">Medicines</h3>
-          <p className="text-sm mb-3" style={{ color: C.muted }}>
-            Medicines have their own import page, where you check each one and add start dates.
-          </p>
-          <Button kind="secondary" onClick={onImportMeds}>Import medications</Button>
-        </section>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!imp.batch.length || reading} onClick={() => setImp({ ...imp, stage: "review" })}>
             {reading ? "Reading your files…" : !imp.batch.length ? "Nothing to check yet" : `Check results: ${imp.batch.length}`}
@@ -5128,7 +5116,7 @@ function ImportHub({ imp, setImp, record, cond, region, units, onConnect, onAppl
     );
     }
   }
-  const title = imp.first ? "Add your records" : "Import records";
+  const title = imp.first ? "Add your records" : "Import labs";
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto" data-import-hub
       style={{ background: C.bg, color: C.ink, paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
@@ -6100,30 +6088,14 @@ const ALL_TOUR_STEPS = [
   {
     tab: "data",
     target: "data-import",
-    title: "Import from a PDF lab report",
-    body: "Tap Data at the bottom of the screen, then Import records, then Choose PDF files. Pick a lab report saved on this phone (for example, one you downloaded from your patient portal). The app reads the results on this phone. You check each one before anything is saved.",
+    title: "Import your lab results",
+    body: "Tap Data at the bottom of the screen, then Import labs. Choose PDF lab reports saved on this phone, sign in to your patient portal (Epic MyChart), or connect Apple Health. You check each result before anything is saved.",
   },
   {
     tab: "data",
-    target: "data-epic",
-    only: "epic",
-    title: "Import from Epic MyChart",
-    body: "Tap Connect to your Health Record (Epic), find your hospital or clinic, and sign in to MyChart. Your lab results and vital signs come straight to this phone, and you check them before they are saved. After that, the app looks for new results each time you open it and asks you before adding them.",
-  },
-  {
-    tab: "data",
-    target: "data-apple-health",
-    only: "appleHealth",
-    title: "Import vital signs from Apple Health",
-    body: "Tap Connect Apple Health to bring in your blood pressure, resting heart rate, weight and height from the Health app. Your iPhone asks which ones you want to share. Tap Update from Apple Health anytime to bring in newer ones.",
-  },
-  {
-    tab: "data",
-    target: "data-health-records",
-    fallback: "data-apple-health",
-    only: "appleHealth",
-    title: "Import health records from Apple Health",
-    body: "If your hospital or clinic is connected in the Health app (Health Records), tap Connect Health Records to bring in your lab results and vital signs from there. As with every import, you check them before they are saved.",
+    target: "data-meds-import",
+    title: "Import your medicines",
+    body: "Tap Import medications to bring in your medicines from a photo or a file. Medicines already in your list are never changed. Then add the date you started each one, so it shows on your graphs.",
   },
   {
     tab: "data",
@@ -6995,13 +6967,12 @@ function Field({ label, children, info }) {
   );
 }
 
-// kind "go": bright green as soon as it can be pressed (and the usual faded look until then). The text on the green is
-// near-black, which reads at about 9:1 in the light and dark looks and every color palette.
-const GO_GREEN = "#22C55E";
-const GO_INK = "#04220F";
+// kind "go": turns green with a soft halo as soon as it can be pressed (and the usual faded look until then). The
+// green is the app's own (the Green palette's): deep with white text in the light look, soft with near-black text in
+// the dark look. Both read at more than 5:1.
 function Button({ children, onClick, kind = "primary", disabled }) {
   const style = kind === "go" && !disabled
-    ? { background: GO_GREEN, color: GO_INK, border: `2px solid ${GO_INK}` }
+    ? { background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }
     : kind === "primary" || kind === "go"
     ? { background: C.accent, color: C.onAccent }
     : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
@@ -11212,11 +11183,11 @@ function FabryTracker() {
   // Run the tour once, the first time the main screen appears.
   const onMainScreen = loaded && termsOk && !showWelcome && (data.onboarded || data.profile.birthDate || data.entries.length > 0);
   useEffect(() => {
-    if (onMainScreen && tourSeen === false && !tourOn && !connect && !imp && !tourHold) {
+    if (onMainScreen && tourSeen === false && !tourOn && !connect && !imp && !medImp && !tourHold) {
       setTab("trends");
       setTourOn(true);
     }
-  }, [onMainScreen, tourSeen, Boolean(imp), tourHold]);
+  }, [onMainScreen, tourSeen, Boolean(imp), medImp, tourHold]);
 
   // ----- Notification settings (kept on this phone; no health information) -----
   const [notify, setNotify] = useState(readNotify);
@@ -12131,7 +12102,7 @@ function FabryTracker() {
                         aria-label={row.hours ? `Log hours of ${row.name} today: ${n}` : `Log ${row.name || row.id} ${n} out of 10`}
                         aria-pressed={row.daily ? todays : undefined}
                         className={`fx-press py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 ${popped === `${row.id}-${n}` ? "fx-pop" : ""}`}
-                        style={{ background: `rgba(${row.rgb},${0.06 + depth * 0.07})`, color: depth > 6 ? "#FFFFFF" : C.ink,
+                        style={{ ...scoreTone(row.rgb, depth),
                           outline: todays ? `3px solid ${C.ink}` : undefined, outlineOffset: todays ? 1 : undefined }}>
                         {n}
                       </button>
@@ -12442,11 +12413,11 @@ function FabryTracker() {
         {tab === "add" && (
           <div>
             <section className="p-4 mb-4 rounded-lg" data-import-card style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h2 className="text-base font-bold mb-1">Import records</h2>
+              <h2 className="text-base font-bold mb-1">Import labs</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
                 Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
               </p>
-              <Button kind="secondary" onClick={openImport}>Import records</Button>
+              <Button kind="secondary" onClick={openImport}>Import labs</Button>
             </section>
             <div className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <Field label="Date of test">
@@ -13301,31 +13272,24 @@ function FabryTracker() {
         {/* Data: bringing records in, Analyze with AI, exports, restoring a backup and the stored data. */}
         {tab === "data" && (
           <div>
+            {/* Two ways in: lab results (PDF reports, Epic MyChart, Apple Health, on one page) and medicines. */}
             <section className="p-4 mb-5 rounded-lg" data-import-card data-tour="data-import" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h2 className="text-base font-bold mb-1">Import records</h2>
+              <h2 className="text-base font-bold mb-1">Import labs</h2>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
-                Bring in results from PDF lab reports or your patient portal instead of typing them. You check everything before it is saved.
+                <span>{IOS_APP ? "Bring in lab results and vital signs from PDF lab reports, your patient portal or Apple Health, instead of typing them. You check everything before it is saved."
+                  : "Bring in lab results and vital signs from PDF lab reports or your patient portal, instead of typing them. You check everything before it is saved."}</span>
+                {data.lastImport ? <span>{` Last added ${fmtDate(toT(data.lastImport.date))}.`}</span> : null}
               </p>
-              <Button onClick={openImport}>Import records</Button>
+              <PortalLinkList links={data.portalLinks} onStop={unlinkPortal} />
+              <Button onClick={openImport}>Import labs</Button>
             </section>
-            {region !== "eu" && (
-              <section className="p-4 mb-5 rounded-lg" data-tour="data-epic" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <h2 className="text-base font-bold mb-1">Connect to your Health Record (Epic)</h2>
-                <p className="text-sm mb-3" style={{ color: C.muted }}>
-                  Copy your lab results from Epic MyChart instead of typing them.
-                  {data.lastImport ? ` Last added ${fmtDate(toT(data.lastImport.date))} from ${data.lastImport.source}.` : ""}
-                </p>
-                <PortalLinkList links={data.portalLinks} onStop={unlinkPortal} />
-                <Button onClick={() => setConnect({ stage: "intro" })}>Connect to your Health Record (Epic)</Button>
-              </section>
-            )}
-            {IOS_APP && (
-              <section className="p-4 mb-5 rounded-lg" data-tour="data-apple-health" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <h2 className="text-base font-bold mb-1">Connect to your Apple Health</h2>
-                <AppleHealthCard onOpen={() => setAppleHealth(true)} lastHealth={data.lastHealth} />
-                <HealthRecordsCard onOpen={() => setHealthRecords(true)} />
-              </section>
-            )}
+            <section className="p-4 mb-5 rounded-lg" data-tour="data-meds-import" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">Import medications</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Bring in your medicines from a photo or a file instead of typing them. You check each one first.
+              </p>
+              <Button onClick={() => setMedImp(true)}>Import medications</Button>
+            </section>
 
             <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
               <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>

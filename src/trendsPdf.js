@@ -178,26 +178,33 @@ export async function makeTrendsPdf(root, info) {
   text("My Rare Disease Tracker", M + 104, y + 76);
   y += 120;
   ctx.fillStyle = INK;
-  setFont(26, 700);
-  wrap([info.name, info.condition].filter(Boolean).join(" · "), CW).forEach((l) => { text(l, M, y); y += 34; });
-  setFont(22, 400);
+  // Text that isn't a chart (who this is, the medication list) is set a little larger: 25px is 12 point on paper.
+  const TEXT = 25;
+  const TEXT_LINE = 34;
+  setFont(29, 700);
+  wrap([info.name, info.condition].filter(Boolean).join(" · "), CW).forEach((l) => { text(l, M, y); y += 38; });
+  setFont(TEXT, 400);
   ctx.fillStyle = MUTED;
-  (info.lines || []).forEach((s) => wrap(s, CW).forEach((l) => { text(l, M, y); y += 30; }));
-  y += 8;
+  (info.lines || []).forEach((s) => wrap(s, CW).forEach((l) => { text(l, M, y); y += TEXT_LINE; }));
+  y += 10;
   // The medication list: what is being taken now, then what was stopped.
   const medGroups = [[tr("Current treatments"), info.treatments || []], [tr("Stopped"), info.stoppedTreatments || []]].filter((g) => g[1].length);
   if (medGroups.length) {
     ctx.fillStyle = INK;
-    setFont(26, 700);
-    text(tr("Medication list"), M, y + 6);
-    y += 42;
+    room(46 + 38 + TEXT_LINE);
+    setFont(29, 700);
+    text(tr("Medication list"), M, y + 8);
+    y += 46;
     medGroups.forEach(([title, list]) => {
-      room(70);
+      room(38 + TEXT_LINE);
       ctx.fillStyle = INK;
-      setFont(22, 700);
+      setFont(TEXT, 700);
       text(title, M, y + 4);
-      y += 34;
-      list.forEach((s) => wrap(`• ${s}`, CW).forEach((l) => { room(30); ctx.fillStyle = INK; setFont(22, 400); text(l, M, y); y += 30; }));
+      y += 38;
+      list.forEach((s) => {
+        setFont(TEXT, 400);
+        wrap(`• ${s}`, CW).forEach((l) => { room(TEXT_LINE); ctx.fillStyle = INK; setFont(TEXT, 400); text(l, M, y); y += TEXT_LINE; });
+      });
       y += 10;
     });
   }
@@ -220,12 +227,12 @@ export async function makeTrendsPdf(root, info) {
     const valW = c.value[0] ? (setFont(20, 700), ctx.measureText(c.value[0]).width) : 0;
     setFont(22, 700);
     const titleLines = c.title ? wrap(c.title, COLW - valW - 16).slice(0, 2) : [];
-    setFont(16, 400);
+    setFont(18, 400);
     let sumLines = c.ch.summary ? wrap(c.ch.summary, COLW) : [];
-    if (sumLines.length > 4) sumLines = [...sumLines.slice(0, 3), `${sumLines[3].replace(/\s+\S*$/, "")}…`];
+    if (sumLines.length > 5) sumLines = [...sumLines.slice(0, 4), `${sumLines[4].replace(/\s+\S*$/, "")}…`];
     const chartH = c.ch.h * (COLW / c.ch.w);
     const headH = Math.max(titleLines.length * 28, c.value[1] ? 50 : 28) + 8;
-    return { titleLines, sumLines, chartH, headH, h: headH + chartH + 10 + sumLines.length * 21 + 20 };
+    return { titleLines, sumLines, chartH, headH, h: headH + chartH + 10 + sumLines.length * 23 + 20 };
   };
   const drawCell = (c, m, x0) => {
     let yy = y;
@@ -233,13 +240,13 @@ export async function makeTrendsPdf(root, info) {
     setFont(22, 700);
     m.titleLines.forEach((l, k) => text(l, x0, yy + 22 + k * 28));
     if (c.value[0]) { setFont(20, 700); text(c.value[0], x0 + COLW, yy + 22, "right"); }
-    if (c.value[1]) { setFont(15, 400); ctx.fillStyle = MUTED; text(c.value[1], x0 + COLW, yy + 44, "right"); }
+    if (c.value[1]) { setFont(17, 400); ctx.fillStyle = MUTED; text(c.value[1], x0 + COLW, yy + 45, "right"); }
     yy += m.headH;
     ctx.drawImage(c.ch.img, rtl ? W - x0 - COLW : x0, yy, COLW, m.chartH);
     yy += m.chartH + 10;
     ctx.fillStyle = MUTED;
-    setFont(16, 400);
-    m.sumLines.forEach((l) => { text(l, x0, yy + 15); yy += 21; });
+    setFont(18, 400);
+    m.sumLines.forEach((l) => { text(l, x0, yy + 16); yy += 23; });
   };
   const bottom = () => H - M - 22;
   let i = 0;
@@ -276,7 +283,7 @@ export async function makeTrendsPdf(root, info) {
   pages.forEach((c, i) => {
     ctx = c.getContext("2d");
     ctx.fillStyle = MUTED;
-    setFont(17, 400);
+    setFont(18, 400);
     const foot = `${tr("Made by the patient from their own records. Not a medical record.")}  ·  ${info.made}`;
     wrap(foot, CW - 160).forEach((l, k) => text(l, M, H - 46 + k * 22));
     text(tr(`Page ${i + 1} of ${total}`), W - M, H - 46, "right");

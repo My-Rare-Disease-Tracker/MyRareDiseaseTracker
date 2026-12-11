@@ -4133,5 +4133,15 @@
   "Impórtelos desde una foto o un archivo, o añádalos uno por uno. Revisa cada uno antes de que se guarde.",
   "Revisa cada resultado antes de que se guarde. Después vienen sus medicamentos.",
   "Medicamentos",
-  "Los medicamentos tienen su propia página de importación, donde revisa cada uno y añade las fechas de inicio."
+  "Los medicamentos tienen su propia página de importación, donde revisa cada uno y añade las fechas de inicio.",
+  "Importar análisis",
+  "Parte {0} de {1}: sus análisis",
+  "Parte {0} de {1}: sus medicamentos",
+  "Esta vez no se añadió ningún registro. Puede escribir resultados en Agregar, o traerlos en cualquier momento desde Datos, Importar análisis.",
+  "Traiga análisis y signos vitales desde informes de laboratorio en PDF, su portal del paciente o Apple Salud, en lugar de escribirlos. Revisa todo antes de que se guarde.",
+  "Traiga análisis y signos vitales desde informes de laboratorio en PDF o su portal del paciente, en lugar de escribirlos. Revisa todo antes de que se guarde.",
+  "Importe sus análisis",
+  "Toque Datos en la parte inferior de la pantalla y luego Importar análisis. Elija informes de laboratorio en PDF guardados en este teléfono, inicie sesión en su portal del paciente (Epic MyChart) o conecte Apple Salud. Revisa cada resultado antes de que se guarde nada.",
+  "Importe sus medicamentos",
+  "Toque Importar medicamentos para traer sus medicamentos desde una foto o un archivo. Los medicamentos que ya están en su lista nunca se cambian. Después añada la fecha en que empezó cada uno, para que aparezca en sus gráficas."
 ]
