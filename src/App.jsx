@@ -13340,8 +13340,7 @@ function FabryTracker() {
               </ul>
               {/* The spreadsheet for AI has no name, so the questions speak of "a patient" and "this person". */}
               <p className="text-sm mb-2" data-ai-own-questions>
-                The AI isn't told whose results these are. Ask it in your own words about anything you want to understand,
-                such as what a change might mean or what to ask your care team about it.
+                The AI isn't told whose results these are. Ask it in your own words about anything you want to understand about the data.
               </p>
               <p className="text-sm mb-2" data-ai-left-out>
                 The spreadsheet for AI is made to leave out information that identifies a person. It has no name, birth
