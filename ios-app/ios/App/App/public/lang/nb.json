@@ -4239,5 +4239,7 @@
   "Skjul",
   "Utmattelse ({0} til {1})",
   "Smerte ({0} til {1})",
-  "Trykk på et tall for å registrere dagens smerte eller utmattelse, fra {0} til {1}. Noen sykdommer har også knapper for ting som en mageepisode, en nyrestein eller et fall. Trykket feil? Trykk Angre med en gang, eller rett det senere med «Vis tabell og legg til/rediger resultater» under grafen. Trykk på overskriften for å skjule hurtigregistreringen."
+  "Trykk på et tall for å registrere dagens smerte eller utmattelse, fra {0} til {1}. Noen sykdommer har også knapper for ting som en mageepisode, en nyrestein eller et fall. Trykket feil? Trykk Angre med en gang, eller rett det senere med «Vis tabell og legg til/rediger resultater» under grafen. Trykk på overskriften for å skjule hurtigregistreringen.",
+  "Skriv inn en verdi fra {0} til {1}.",
+  "verdi"
 ]

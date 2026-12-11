@@ -4239,5 +4239,7 @@
   "Collapse",
   "Fatigue ({0} to {1})",
   "Pain ({0} to {1})",
-  "Tap a number to record today's pain or fatigue, from {0} to {1}. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo right away, or fix it later with \"View table and add/edit results\" under its graph. Touch the heading to fold the quick log away."
+  "Tap a number to record today's pain or fatigue, from {0} to {1}. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo right away, or fix it later with \"View table and add/edit results\" under its graph. Touch the heading to fold the quick log away.",
+  "Enter a score from {0} to {1}.",
+  "value"
 ]

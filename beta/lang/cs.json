@@ -4239,5 +4239,7 @@
   "Sbalit",
   "Únava ({0} až {1})",
   "Bolest ({0} až {1})",
-  "Klepnutím na číslo zaznamenáte dnešní bolest nebo únavu, od {0} do {1}. Některá onemocnění mají také tlačítka na jedno klepnutí, například pro žaludeční potíže, ledvinový kámen nebo pád. Klepli jste na špatné? Hned klepněte na Zpět, nebo to později opravte pomocí „Zobrazit tabulku a přidat/upravit výsledky“ pod grafem. Klepnutím na nadpis rychlý záznam sbalíte."
+  "Klepnutím na číslo zaznamenáte dnešní bolest nebo únavu, od {0} do {1}. Některá onemocnění mají také tlačítka na jedno klepnutí, například pro žaludeční potíže, ledvinový kámen nebo pád. Klepli jste na špatné? Hned klepněte na Zpět, nebo to později opravte pomocí „Zobrazit tabulku a přidat/upravit výsledky“ pod grafem. Klepnutím na nadpis rychlý záznam sbalíte.",
+  "Zadejte skóre od {0} do {1}.",
+  "hodnota"
 ]

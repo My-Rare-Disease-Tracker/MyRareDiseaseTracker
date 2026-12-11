@@ -4239,5 +4239,7 @@
   "Replier",
   "Fatigue ({0} à {1})",
   "Douleur ({0} à {1})",
-  "Touchez un chiffre pour noter la douleur ou la fatigue du jour, de {0} à {1}. Certaines maladies ont aussi des boutons en un geste pour des choses comme un épisode digestif, un calcul rénal ou une chute. Vous vous êtes trompé ? Touchez Annuler tout de suite, ou corrigez-le plus tard avec « Voir le tableau et ajouter/modifier des résultats » sous son graphique. Touchez le titre pour replier la saisie rapide."
+  "Touchez un chiffre pour noter la douleur ou la fatigue du jour, de {0} à {1}. Certaines maladies ont aussi des boutons en un geste pour des choses comme un épisode digestif, un calcul rénal ou une chute. Vous vous êtes trompé ? Touchez Annuler tout de suite, ou corrigez-le plus tard avec « Voir le tableau et ajouter/modifier des résultats » sous son graphique. Touchez le titre pour replier la saisie rapide.",
+  "Saisissez un score de {0} à {1}.",
+  "valeur"
 ]

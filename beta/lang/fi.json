@@ -4239,5 +4239,7 @@
   "Pienennä",
   "Uupumus ({0}–{1})",
   "Kipu ({0}–{1})",
-  "Napauta numeroa kirjataksesi tämän päivän kivun tai uupumuksen asteikolla {0}–{1}. Joissakin sairauksissa on myös yhden napautuksen painikkeita esimerkiksi vatsaoireelle, munuaiskivelle tai kaatumiselle. Napautitko väärää? Napauta heti Kumoa tai korjaa myöhemmin kohdasta ”Näytä taulukko ja lisää/muokkaa tuloksia” kaavion alla. Napauta otsikkoa pienentääksesi pikakirjauksen."
+  "Napauta numeroa kirjataksesi tämän päivän kivun tai uupumuksen asteikolla {0}–{1}. Joissakin sairauksissa on myös yhden napautuksen painikkeita esimerkiksi vatsaoireelle, munuaiskivelle tai kaatumiselle. Napautitko väärää? Napauta heti Kumoa tai korjaa myöhemmin kohdasta ”Näytä taulukko ja lisää/muokkaa tuloksia” kaavion alla. Napauta otsikkoa pienentääksesi pikakirjauksen.",
+  "Anna pisteet väliltä {0}–{1}.",
+  "arvo"
 ]

@@ -4239,5 +4239,7 @@
   "Contraer",
   "Cansancio ({0} a {1})",
   "Dolor ({0} a {1})",
-  "Toque un número para registrar el dolor o el cansancio de hoy, de {0} a {1}. Algunas enfermedades también tienen botones de un toque para cosas como un episodio estomacal, un cálculo renal o una caída. ¿Tocó el equivocado? Toque Deshacer enseguida, o corríjalo después con «Ver tabla y añadir/editar resultados» debajo de su gráfico. Toque el título para plegar el registro rápido."
+  "Toque un número para registrar el dolor o el cansancio de hoy, de {0} a {1}. Algunas enfermedades también tienen botones de un toque para cosas como un episodio estomacal, un cálculo renal o una caída. ¿Tocó el equivocado? Toque Deshacer enseguida, o corríjalo después con «Ver tabla y añadir/editar resultados» debajo de su gráfico. Toque el título para plegar el registro rápido.",
+  "Introduzca una puntuación de {0} a {1}.",
+  "valor"
 ]

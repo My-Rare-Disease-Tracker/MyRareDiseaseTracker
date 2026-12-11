@@ -8817,9 +8817,10 @@ function DataTableDialog({ title, note, columns, rows, add, onClose }) {
         if (val > today()) { setErr("The date can't be in the future."); return; }
       }
       if (f.type === "number") {
-        if (!hasVal(val) && f.required !== false) { setErr(`Enter ${f.label.toLowerCase()}.`); return; }
+        // A field can bring its own message (rangeMsg), so one translated sentence covers every name it might have.
+        if (!hasVal(val) && f.required !== false) { setErr(f.rangeMsg || `Enter ${f.label.toLowerCase()}.`); return; }
         if (hasVal(val) && (!isFinite(Number(val)) || Number(val) < (f.min ?? 0) || (f.max !== undefined && Number(val) > f.max))) {
-          setErr(f.max !== undefined ? `${f.label} must be from ${f.min ?? 0} to ${f.max}.` : `${f.label} must be a number of ${f.min ?? 0} or more.`);
+          setErr(f.rangeMsg ? f.rangeMsg : f.max !== undefined ? `${f.label} must be from ${f.min ?? 0} to ${f.max}.` : `${f.label} must be a number of ${f.min ?? 0} or more.`);
           return;
         }
       }
@@ -11991,22 +11992,27 @@ function FabryTracker() {
       };
     }
     if (table.kind === "symptoms") {
-      // A new row can have a pain score, a fatigue score or both, each from 1 to 10.
-      const painName = metricLabel(cond, metricById("pain")).replace(/\s*\(1–10\)$/, "");
-      const scoreField = (id, label) => ({ name: id, label: `${label} (1 to 10)`, type: "number", min: 1, max: 10, required: false, value: "",
+      // A new row can have a pain score, a fatigue score or both. Scores run from 1 to 10, or from 0 where the
+      // condition's quick log starts at 0 (bone pain).
+      const painName = metricLabel(cond, metricById("pain")).replace(/\s*\(\d+–\d+\)$/, "");
+      const lowest = (id) => ((quickScores(cond).find((r) => r.id === id) || {}).min === 0 ? 0 : 1);
+      const scoreField = (id, label, value) => ({ name: id, label: `${label} (${lowest(id)} to 10)`, type: "number", min: lowest(id), max: 10, value,
+        rangeMsg: `Enter a score from ${lowest(id)} to 10.` });
+      const newScore = (id, label) => ({ ...scoreField(id, label, ""), required: false,
         validate: (val, all) => (!hasVal(val) && !hasVal(all.pain) && !hasVal(all.fatigue) ? "Enter a pain score, a fatigue score or both." : "") });
       return {
-        add: { fields: [dateField(today()), scoreField("pain", painName), scoreField("fatigue", "Fatigue")],
+        add: { fields: [dateField(today()), newScore("pain", painName), newScore("fatigue", "Fatigue")],
           onSave: (v) => addValues({ pain: hasVal(v.pain) ? Number(v.pain) : "", fatigue: hasVal(v.fatigue) ? Number(v.fatigue) : "" }, v.date,
             hasVal(v.pain) && hasVal(v.fatigue) ? "Pain and fatigue" : hasVal(v.pain) ? painName : "Fatigue") },
         title: "Pain and fatigue",
         columns: [{ key: "type", label: "Score" }, { key: "value", label: "1 to 10" }, { key: "src", label: "", muted: true }],
         rows: data.entries.flatMap((e) => SYMPTOMS.filter((sy) => hasVal(e[sy.id])).map((sy) => {
-          const name = sy.id === "pain" ? (metricLabel(cond, metricById("pain")).replace(/\s*\(1–10\)$/, "")) : sy.label;
+          const name = sy.id === "pain" ? painName : sy.label;
           return {
             id: `${e.id}-${sy.id}`, date: e.date, label: `${name} ${e[sy.id]}/10`,
             cells: { type: name, value: `${e[sy.id]}/10`, src: tag(e) },
-            edit: { fields: [dateField(e.date), { name: "value", label: `${name} (1 to 10)`, type: "number", min: 0, max: 10, value: String(e[sy.id]) }],
+            // A score saved by an older version (a 0, say) can still be opened and corrected.
+            edit: { fields: [dateField(e.date), { ...scoreField(sy.id, name, String(e[sy.id])), name: "value", min: 0 }],
               onSave: (v) => correctValues(e.id, { [sy.id]: Number(v.value) }, v.date, name) },
             onDelete: () => deleteValues(e.id, [sy.id], name),
           };
