@@ -301,11 +301,27 @@ export function medFromLine(text, index, next = []) {
   return { name, dose, freq, ...(known ? { med: known.med, customName: known.customName, generic: known.generic } : { med: "custom", customName: name, generic: name }) };
 }
 
+// A line of a lab report ("Vitamin B12 460 pg/mL 232 - 1245"): a number with a unit labs use, or a reference range at
+// the end. Such a line names a test, not a medicine, unless it also carries a medicine strength ("81 mg").
+const LAB_UNIT = /\d\s*(mg\/dl|g\/dl|ng\/ml|ng\/dl|pg\/ml|[uµμ]g\/dl|[uµμ]g\/l|mcg\/dl|mmol\/l|[uµμ]mol\/l|nmol\/l|pmol\/l|meq\/l|m?iu\/l|[uµμ]iu\/ml|u\/l|ml\/min|mg\/g|g\/g|mg\/l|g\/l|fl|k\/[uµμ]l|\/[uµμ]l|x10|%)(?![a-z])/i;
+const LAB_RANGE = /\d\s*[-–]\s*\d+(\.\d+)?\s*$/;
+const MED_WORDS = /cream|ointment|gel|solution|lotion|drops|spray|foam|patch|shampoo|apply|daily|twice|times|every|bedtime|needed|tablet|capsule/i;
+export const looksLikeLabLine = (line) => {
+  const t = String(line || "");
+  if (!LAB_UNIT.test(t) && !LAB_RANGE.test(t)) return false;
+  const st = strengthOf(t);
+  // A percentage is a strength only on a line that reads like a medicine ("hydrocortisone 1 % cream"), not "A1c 5.6 %".
+  return !st || (/%$/.test(st.text) && !MED_WORDS.test(t));
+};
+
 // Every medicine on the pages of a medication list. lines: the text of each line, in reading order.
-export function medsFromLines(lines, index) {
+// opts.skipLabLines: for a file that may be a lab report (Import data reads every PDF for both), lines that are lab
+// results are passed over, so "Vitamin B12" or "Iron" on a lab report isn't offered as a medicine.
+export function medsFromLines(lines, index, opts = {}) {
   const out = [];
   const list = (lines || []).map((l) => String(l || ""));
   list.forEach((l, i) => {
+    if (opts.skipLabLines && looksLikeLabLine(l)) return;
     const m = medFromLine(l, index, list.slice(i + 1, i + 3));
     if (m) out.push(m);
   });

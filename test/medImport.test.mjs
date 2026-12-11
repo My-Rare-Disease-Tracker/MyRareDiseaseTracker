@@ -1,6 +1,6 @@
 // Run: node test/medImport.test.mjs
 import assert from "node:assert/strict";
-import { buildMedIndex, findMed, medsFromLines, medFromLine, medsFromHealth, medsFromFhir, findExisting, freqFromText, strengthOf, drugKey } from "../src/medImport.js";
+import { buildMedIndex, findMed, medsFromLines, medFromLine, medsFromHealth, medsFromFhir, findExisting, freqFromText, strengthOf, drugKey, looksLikeLabLine } from "../src/medImport.js";
 
 // A small stand-in for the app's medicine list.
 const MEDS = [
@@ -104,4 +104,16 @@ assert.equal(ex("Enalapril 5 mg"), null, "another ACE inhibitor is a different m
 assert.equal(ex("Potassium citrate 10 mEq"), null);
 assert.equal(ex("Losartan 50 mg"), null);
 assert.equal(drugKey({ generic: "Lisinopril" }), "lisinopril");
+// A lab report read for medicines too (Import data reads every PDF for both): test names are not medicines.
+{
+  const report = ["Vitamin B12                  460         pg/mL      232 - 1245", "Iron                         80          ug/dL      27 - 159",
+    "Folate (Folic Acid), Serum   12.0        ng/mL", "Magnesium 2.0 mg/dL 1.6 - 2.3", "Hemoglobin A1c 5.6 %", "Aspirin 81 mg daily"];
+  assert.equal(looksLikeLabLine(report[0]), true);
+  assert.equal(looksLikeLabLine("Lisinopril 20 mg tablet - Take 1 tablet by mouth daily"), false);
+  assert.equal(looksLikeLabLine("Vitamin D3 2000 units daily"), false);
+  assert.equal(looksLikeLabLine("Potassium chloride 20 mEq daily"), false);
+  assert.deepEqual(medsFromLines(report, idx, { skipLabLines: true }).map((m) => m.name), ["Aspirin"]);
+  assert.ok(medsFromLines(report, idx).length > 1, "without the option the old behavior is unchanged");
+}
+
 console.log("medImport tests passed");
