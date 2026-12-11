@@ -4288,5 +4288,12 @@
   "Registro di sintomi ed eventi",
   "Data di inizio non registrata",
   "Gli eventi sono stati registrati a partire da questo giorno. Nessun evento prima significa che non ne è stato registrato nessuno, non che non ne siano avvenuti.",
-  "Variante genetica"
+  "Variante genetica",
+  "Il Suo foglio di calcolo è salvato nell'app File.",
+  "Il Suo foglio di calcolo è salvato nella cartella Download del Suo telefono.",
+  "Il Suo telefono lo ha aperto in un'app che mostra i fogli di calcolo, oppure ha mostrato un elenco di app a cui può inviarlo.",
+  "Non è stato possibile aprire il foglio di calcolo. Lo cerchi nell'app File.",
+  "Apri il foglio di calcolo",
+  "Foglio di calcolo salvato in File",
+  "Foglio di calcolo salvato in Download"
 ]

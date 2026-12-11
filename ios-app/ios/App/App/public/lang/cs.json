@@ -4288,5 +4288,12 @@
   "Záznam příznaků a událostí",
   "Datum zahájení není zaznamenáno",
   "Události se zaznamenávaly od tohoto dne. Žádné události před ním znamenají, že žádné nebyly zaznamenány, ne že žádné nenastaly.",
-  "Genová varianta"
+  "Genová varianta",
+  "Vaše tabulka je uložená v aplikaci Soubory.",
+  "Vaše tabulka je uložená ve složce Stažené soubory ve vašem telefonu.",
+  "Telefon ji otevřel v aplikaci, která zobrazuje tabulky, nebo ukázal seznam aplikací, do kterých ji můžete poslat.",
+  "Tabulku se nepodařilo otevřít. Najděte ji v aplikaci Soubory.",
+  "Otevřít tabulku",
+  "Tabulka uložena v Souborech",
+  "Tabulka uložena ve Stažených souborech"
 ]

@@ -375,9 +375,11 @@ export async function saveBinaryInApp(bytes, filename, mime) {
   return false;
 }
 
-// Saves the charts PDF and opens it straight away, with a Share button.
-// - iPhone: FileExportPlugin (SceneDelegate.swift) saves it in Files (On My iPhone > My RDT) and opens Apple's preview.
-// - Android: Exporter.saveAndOpenBase64 (MainActivity) saves it in Downloads and opens the phone's PDF viewer.
+// Saves a file made in the app (the charts PDF, the spreadsheet) and opens it straight away, with a Share button.
+// - iPhone: FileExportPlugin (SceneDelegate.swift) saves it in Files (On My iPhone > My RDT) and opens Apple's preview,
+//   which shows a PDF as pages and a CSV spreadsheet as a table.
+// - Android: Exporter.saveAndOpenBase64 (MainActivity) saves it in Downloads and opens it in an app on the phone that
+//   shows that kind of file (or, when there is none, the list of apps it can be sent to).
 // Returns "opened", "saved" (saved but couldn't be opened), "failed", or "" when this app version can't do it
 // (the caller then falls back to saveBinaryInApp).
 const toBase64 = (bytes) => {
@@ -385,9 +387,9 @@ const toBase64 = (bytes) => {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 };
-export async function savePdfAndOpen(bytes, filename) {
+export async function savePdfAndOpen(bytes, filename, mime = "application/pdf") {
   if (ANDROID_APP && window.AndroidExport && typeof window.AndroidExport.saveAndOpenBase64 === "function") {
-    try { return String(window.AndroidExport.saveAndOpenBase64(toBase64(bytes), filename, "application/pdf") || "failed"); }
+    try { return String(window.AndroidExport.saveAndOpenBase64(toBase64(bytes), filename, mime) || "failed"); }
     catch (e) { return "failed"; }
   }
   if (IOS_APP) {

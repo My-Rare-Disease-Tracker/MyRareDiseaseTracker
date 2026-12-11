@@ -4288,5 +4288,12 @@
   "Registro de síntomas y eventos",
   "Fecha de inicio no registrada",
   "Los eventos se registraron a partir de este día. Que no haya eventos antes significa que no se registró ninguno, no que no ocurriera ninguno.",
-  "Variante genética"
+  "Variante genética",
+  "Su hoja de cálculo está guardada en la app Archivos.",
+  "Su hoja de cálculo está guardada en la carpeta Descargas de su teléfono.",
+  "Su teléfono la abrió en una aplicación que muestra hojas de cálculo, o mostró una lista de aplicaciones a las que puede enviarla.",
+  "No se pudo abrir la hoja de cálculo. Búsquela en la app Archivos.",
+  "Abrir la hoja de cálculo",
+  "Hoja de cálculo guardada en Archivos",
+  "Hoja de cálculo guardada en Descargas"
 ]
