@@ -4295,5 +4295,16 @@
   "Regnearket kunne ikke åpnes. Se etter det i Filer-appen.",
   "Åpne regnearket",
   "Regneark lagret i Filer",
-  "Regneark lagret i Nedlastinger"
+  "Regneark lagret i Nedlastinger",
+  "Leser bilde {0} av {1}…",
+  "Bildet kunne ikke leses. Prøv igjen i godt lys, med hele siden flat og i fokus. Hvis appen nettopp ble oppdatert, lukk den og åpne den igjen.",
+  "Laboratorieresultater ble funnet, men ikke datoen prøven ble tatt. Ta bildet på nytt med datoen med.",
+  "Ingen laboratorieresultater eller legemidler ble funnet.",
+  "Sider som er bilder av papir (skannet): {0}. Laboratorieresultatene og legemidlene på dem ble lest.",
+  "Ta bilde av utskrevne laboratorieresultater eller en legemiddelliste, eller velg et av bildene dine. Et skjermbilde av resultatene dine fungerer også. Telefonen leser det. Bildet lagres ikke og sendes ikke noe sted. Håndskrift kan ikke leses.",
+  "Pass på at datoen for resultatene er med på bildet.",
+  "Telefonen kan lese laboratorieresultater og legemidler i PDF-filer og på bilder. Ingenting sendes noe sted.",
+  "Bilde {0}",
+  "Fra et bilde",
+  "Noen resultater ble lest fra et bilde eller en skannet side, der et tall kan bli lest feil. Sammenlign hvert av dem med papiret ditt."
 ]

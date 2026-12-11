@@ -4295,5 +4295,16 @@
   "Die Tabelle konnte nicht geöffnet werden. Suchen Sie sie in der App Dateien.",
   "Tabelle öffnen",
   "Tabelle in Dateien gespeichert",
-  "Tabelle in Downloads gespeichert"
+  "Tabelle in Downloads gespeichert",
+  "Foto {0} von {1} wird gelesen…",
+  "Dieses Foto konnte nicht gelesen werden. Versuchen Sie es erneut bei gutem Licht, mit der ganzen Seite flach und scharf. Wenn die App gerade aktualisiert wurde, schließen Sie sie und öffnen Sie sie erneut.",
+  "Laborwerte wurden erkannt, aber nicht das Datum der Abnahme. Machen Sie das Foto noch einmal mit dem Datum darauf.",
+  "Es wurden keine Laborwerte und keine Medikamente gefunden.",
+  "Seiten, die Bilder von Papier sind (Scans): {0}. Die Laborwerte und Medikamente darauf wurden gelesen.",
+  "Fotografieren Sie gedruckte Laborwerte oder eine Medikamentenliste, oder wählen Sie ein Foto aus Ihren Fotos. Ein Screenshot Ihrer Ergebnisse geht auch. Ihr Telefon liest es. Das Foto wird nicht gespeichert und nirgendwohin gesendet. Handschrift kann nicht gelesen werden.",
+  "Achten Sie darauf, dass das Datum der Ergebnisse auf dem Foto ist.",
+  "Ihr Telefon kann Laborwerte und Medikamente in PDF-Dateien und auf Fotos lesen. Es wird nichts gesendet.",
+  "Foto {0}",
+  "Aus einem Foto",
+  "Einige Ergebnisse wurden von einem Foto oder einer gescannten Seite gelesen, wo eine Zahl falsch erkannt werden kann. Vergleichen Sie jedes mit Ihrem Papier."
 ]

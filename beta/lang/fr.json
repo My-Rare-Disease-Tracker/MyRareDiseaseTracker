@@ -4295,5 +4295,16 @@
   "Le tableur n'a pas pu être ouvert. Cherchez-le dans l'app Fichiers.",
   "Ouvrir le tableur",
   "Tableur enregistré dans Fichiers",
-  "Tableur enregistré dans Téléchargements"
+  "Tableur enregistré dans Téléchargements",
+  "Lecture de la photo {0} sur {1}…",
+  "Cette photo n'a pas pu être lue. Réessayez avec une bonne lumière, la page entière bien à plat et nette. Si l'app vient d'être mise à jour, fermez-la puis rouvrez-la.",
+  "Des résultats d’analyses ont été vus, mais pas la date du prélèvement. Reprenez la photo avec la date visible.",
+  "Aucun résultat d’analyses ni médicament n’a été trouvé.",
+  "Pages qui sont des images de papier (numérisations) : {0}. Les résultats d’analyses et les médicaments qui s’y trouvent ont été lus.",
+  "Prenez en photo des résultats d’analyses imprimés ou une liste de médicaments, ou choisissez-en une dans vos photos. Une capture d’écran de vos résultats fonctionne aussi. Votre téléphone la lit. La photo n’est ni enregistrée ni envoyée nulle part. L’écriture manuscrite ne peut pas être lue.",
+  "Vérifiez que la date des résultats figure sur la photo.",
+  "Votre téléphone peut lire les résultats d’analyses et les médicaments dans les fichiers PDF et sur les photos. Rien n’est envoyé nulle part.",
+  "Photo {0}",
+  "D’une photo",
+  "Certains résultats ont été lus sur une photo ou une page numérisée, où un chiffre peut être mal lu. Comparez chacun avec votre document papier."
 ]
