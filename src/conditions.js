@@ -248,7 +248,7 @@ export const EVENT_TYPES = [
   { id: "gout", label: "Gout flare", color: "#8A2D5C" },
   { id: "edemaMild", label: "Mild", full: "Mild swelling", color: "#3A78AE" },
   { id: "edemaModerate", label: "Moderate", full: "Moderate swelling", color: "#24578A" },
-  { id: "edemaSevere", label: "Severe", full: "Severe swelling", color: "#13325A" },
+  { id: "edemaSevere", label: "Severe", full: "Severe swelling", color: "#1A3A62" },
   { id: "palpitations", label: "Palpitations", full: "Palpitations", color: "#A4243B" },
   { id: "migraine", label: "Migraine", full: "Migraine", color: "#6B3FA0" },
   { id: "headacheYes", label: "Yes", full: "Morning headache", color: "#8A2D5C" },

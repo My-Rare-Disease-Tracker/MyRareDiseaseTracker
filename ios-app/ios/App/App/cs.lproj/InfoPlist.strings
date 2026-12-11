@@ -5,3 +5,4 @@
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker z aplikace Zdraví pouze čte. Nikdy v ní nic nezapisuje, nemění ani nemaže.";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "Pokud se rozhodnete připojit Zdravotní záznamy, aplikace přečte laboratorní výsledky a životní funkce, které vaše nemocnice odeslala do aplikace Zdraví, a ty, které schválíte, přidá do vašeho záznamu v tomto iPhonu. Nic se neodesílá nám ani nikomu jinému.";
 "NSCameraUsageDescription" = "Fotoaparát se používá jen tehdy, když se rozhodnete pořídit fotku: k záznamu v části Úvahy a vyjádření, nebo seznamu léků k importu. Fotka seznamu léků se přečte v tomto iPhonu a neukládá se. Nic se neodesílá nám ani nikomu jinému.";
+"NSLocationWhenInUseUsageDescription" = "Vaše poloha se použije jen tehdy, když ji zvolíte pro upozornění na klinická hodnocení, aby se našla nejbližší centra. Zůstává v tomto iPhonu a nikdy se neodesílá nám ani nikomu jinému.";

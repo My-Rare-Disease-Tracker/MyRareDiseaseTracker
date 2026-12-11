@@ -3981,7 +3981,7 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
   const [found, setFound] = useState(null);
   const [err, setErr] = useState("");
   // The Health app's Medications list can be read on iOS 26 and later.
-  const [medsOk, setMedsOk] = useState(false);
+  const [medsOk, setMedsOk] = useState(null); // null until the iPhone has answered
   useEffect(() => { if (IOS_APP) healthMedsAvailable().then(setMedsOk); }, []);
   const medIndex = useMemo(() => medIndexFor(cond), [cond.id]);
   const wanted = new Set(["heightCm", ...cond.categories.flatMap((c) => c.charts).filter((k) => ["sbp", "dbp", "hr", "weight"].includes(k))]);
@@ -4031,6 +4031,10 @@ function AppleHealthDialog({ cond, entries, onAdd, onClose }) {
           <li className="mb-1">It only reads. Nothing is written to Apple Health, and nothing is sent to us or anyone else.</li>
           <li className="mb-1">Days that already have a result are left as they are.</li>
           {medsOk && <li className="mb-1">It can also read the medicines in the Health app's Medications list, if you choose to share them.</li>}
+          <li className="mb-1" data-health-meds-note>
+            Medicines can be imported from Apple Health only on an iPhone with iOS 26 or newer.
+            {medsOk === false && " This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."}
+          </li>
           <li>You can stop sharing anytime in the Health app: tap your picture, then Apps, then this app.</li>
         </ul>
         {err && <p className="text-sm mb-3" role="alert" style={{ color: C.error }}>{err}</p>}
@@ -5034,7 +5038,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   const [photoNote, setPhotoNote] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [healthOk, setHealthOk] = useState(false);
-  const [healthMedsOk, setHealthMedsOk] = useState(false);
+  const [healthMedsOk, setHealthMedsOk] = useState(null); // null until the iPhone has answered
   const [saved, setSaved] = useState([]); // the medicines just added, for the start dates step
   const [dates, setDates] = useState({});
   const added = useRef({ labs: 0, meds: 0 });
@@ -5365,7 +5369,11 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         {appleOn && (
           <div className={epicOn ? "pt-3" : ""} style={epicOn ? { borderTop: `1px solid ${C.line}` } : undefined} data-import-health>
             <h4 className="text-base font-bold mb-1">Apple Health</h4>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>{appleText}</p>
+            <p className="text-sm mb-2" style={{ color: C.muted }}>{appleText}</p>
+            <p className="text-sm mb-3" style={{ color: C.muted }} data-health-meds-note>
+              Medicines can be imported from Apple Health only on an iPhone with iOS 26 or newer.
+              {healthMedsOk === false && " This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."}
+            </p>
             <Button kind={main && !epicOn ? "primary" : "secondary"} disabled={reading} onClick={onAppleHealth}>Connect Apple Health</Button>
             <HealthRecordsCard onOpen={onHealthRecords} />
           </div>
@@ -6093,7 +6101,7 @@ const ALL_TOUR_STEPS = [
   {
     tab: "news",
     target: "learn-support",
-    title: "Patient support",
+    title: "Patient support groups",
     body: "Find patient organizations and support groups for your condition, with links to their websites and communities.",
   },
   {
@@ -8330,13 +8338,15 @@ function NoteEvent({ grp, onSave }) {
 }
 
 // Basic information on how the condition is inherited (replaces the family testing list).
-function InheritanceCard({ cond, mode, type, onType }) {
+function InheritanceCard({ cond, mode, type, onType, bare }) {
+  // bare: inside the folded Learn tab section, which already has the heading and the box.
+  const box = bare ? {} : { className: "p-4 mb-4 rounded-lg", style: { background: C.surface, border: `1px solid ${C.line}` } };
   const pattern = { xl: "X-linked", xlr: "X-linked recessive", ar: "Autosomal recessive", ad: "Autosomal dominant" }[mode];
   // For conditions with several inheritance patterns (like Alport syndrome), the type is chosen first.
   if (cond.askTypeForInheritance && !type) {
     return (
-      <section className="p-4 mb-4 rounded-lg" aria-labelledby="inheritance" data-choose-type style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-        <h3 id="inheritance" className="text-base font-bold mb-1">How {cond.short} is inherited</h3>
+      <section {...box} aria-labelledby={bare ? undefined : "inheritance"} data-choose-type>
+        {!bare && <h3 id="inheritance" className="text-base font-bold mb-1">How {cond.short} is inherited</h3>}
         <p className="text-sm mb-3">
           {cond.short} can be inherited in different ways. Which type is your diagnosis? Your genetic test report says which
           one you have.
@@ -8357,8 +8367,8 @@ function InheritanceCard({ cond, mode, type, onType }) {
     );
   }
   return (
-    <section className="p-4 mb-4 rounded-lg" aria-labelledby="inheritance" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-      <h3 id="inheritance" className="text-base font-bold mb-1">How {cond.short} is inherited</h3>
+    <section {...box} aria-labelledby={bare ? undefined : "inheritance"}>
+      {!bare && <h3 id="inheritance" className="text-base font-bold mb-1">How {cond.short} is inherited</h3>}
       {cond.askTypeForInheritance && (
         <p className="text-sm mb-1" style={{ color: C.muted }}>
           Your type: {type}. <button onClick={() => onType("")} className="underline focus:outline-none focus:ring-2" style={{ color: C.accent }}>Change type</button>
@@ -9530,8 +9540,9 @@ function TrialAlertsCard({ cond, where, watch, region, checking, error, onCheck,
   );
 }
 
-// On the Profile tab: country and, optionally, city or the phone's location, with what they're for.
-function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
+// Country and, optionally, city, state and the phone's location, for trial alerts. The same boxes are on the Learn tab
+// and in first setup, so a person can set them up either place.
+function TrialPlaceFields({ where, onChange, countryLabel = "Country (optional)" }) {
   const [locating, setLocating] = useState(false);
   const [locNote, setLocNote] = useState("");
   const options = useMemo(() => countryOptions(dateLocale()), [currentLang()]);
@@ -9548,10 +9559,81 @@ function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
       setLocNote("Your phone didn't share its location. You can type your city instead.");
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
   };
+  return (
+    <>
+      <Field label={countryLabel}>
+        <select className={inputCls} style={inputStyle} value={where.country || ""} data-trial-country
+          onChange={(e) => onChange({ country: e.target.value })}>
+          <option value="">Not set: no trial alerts</option>
+          {options.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
+        </select>
+      </Field>
+      {where.country && (
+        <>
+          <p className="text-sm mb-3" style={{ color: C.muted }}>
+            With only a country, alerts list the trial sites in that country. Add a city or your phone's location to see the closest site first.
+          </p>
+          <div className="grid grid-cols-2 gap-2 items-end">
+            <Field label="City (optional)">
+              <input className={inputCls} style={inputStyle} value={where.city || ""} maxLength={80} autoComplete="address-level2" data-trial-city
+                onChange={(e) => onChange({ city: e.target.value })} />
+            </Field>
+            <Field label="State or province (optional)">
+              <input className={inputCls} style={inputStyle} value={where.area || ""} maxLength={80} autoComplete="address-level1" data-trial-area
+                onChange={(e) => onChange({ area: e.target.value })} />
+            </Field>
+          </div>
+          {where.near ? (
+            <p className="text-sm mb-3">
+              Using this phone's location (saved only here).{" "}
+              <button className="underline font-bold" style={{ color: C.accent }} onClick={() => onChange({ near: null })}>Forget my location</button>
+            </p>
+          ) : (
+            <div className="mb-3">
+              <Button kind="secondary" onClick={usePhone} disabled={locating}>{locating ? "Finding your location…" : "Use my phone's location instead"}</Button>
+              {locNote && <p className="text-sm mt-2" role="status" style={{ color: C.error }}>{locNote}</p>}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+// A Learn tab section that starts folded: the heading and one line on what's inside. Touching it opens it.
+function LearnFold({ id, title, blurb, badge, open, onToggle, tour, children }) {
+  const tid = `learn-fold-${id}-title`;
+  const did = `learn-fold-${id}-blurb`;
+  return (
+    <section className="mb-3 rounded-lg" data-tour={tour} data-learn-fold={id} aria-labelledby={tid}
+      style={{ background: C.surface, border: `1px solid ${open ? C.accent : C.line}` }}>
+      <h2 className="text-lg font-bold">
+        <button type="button" aria-expanded={Boolean(open)} aria-controls={`learn-fold-${id}`} aria-labelledby={tid} aria-describedby={badge ? `${did} ${did}-new` : did}
+          onClick={onToggle} data-learn-toggle={id}
+          className="fx-press w-full flex items-start justify-between gap-3 text-left rounded-lg p-4 focus:outline-none focus:ring-2"
+          style={{ minHeight: 44, color: C.ink }}>
+          <span className="flex-1 min-w-0">
+            <span id={tid} className="block">{title}</span>
+            <span id={did} className="block text-sm font-normal mt-1" style={{ color: C.muted }}>{blurb}</span>
+            {badge && <span id={`${did}-new`} className="inline-block text-xs font-bold mt-2 px-2 py-0.5 rounded-full" style={{ background: C.accent, color: C.onAccent }}>{badge}</span>}
+          </span>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+            style={{ flexShrink: 0, marginTop: 2, transform: open ? "rotate(180deg)" : "none", transition: REDUCED ? "none" : "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+      </h2>
+      <div id={`learn-fold-${id}`} hidden={!open} className="px-4 pb-4">
+        {open && children}
+      </div>
+    </section>
+  );
+}
+
+// On the Learn tab: country and, optionally, city or the phone's location, with what they're for.
+function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
   const off = watch && watch.off;
   return (
     <section id="trial-location" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}`, scrollMarginTop: 72 }}>
-      <h2 className="text-base font-bold mb-1">Clinical Trial Proximity Alerts</h2>
+      <h3 className="text-base font-bold mb-1">Clinical Trial Proximity Alerts</h3>
       <p className="text-sm mb-2" style={{ color: C.muted }}>
         {isSelf
           ? "The app regularly looks for new trials of your condition that are enrolling, and tells you about the ones with a site in your country, with the closest site and how to contact it."
@@ -9566,39 +9648,8 @@ function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
         </p>
         <p className="mt-1">All of this is optional. Without a country, there are no trial alerts.</p>
       </div>
-      <Field label="Country (optional)">
-        <select className={inputCls} style={inputStyle} value={where.country || ""}
-          onChange={(e) => onChange({ country: e.target.value })}>
-          <option value="">Not set: no trial alerts</option>
-          {options.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
-        </select>
-      </Field>
+      <TrialPlaceFields where={where} onChange={onChange} />
       {where.country && (
-        <>
-          <p className="text-sm mb-3" style={{ color: C.muted }}>
-            With only a country, alerts list the trial sites in that country. Add a city or your phone's location to see the closest site first.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="City (optional)">
-              <input className={inputCls} style={inputStyle} value={where.city || ""} maxLength={80} autoComplete="address-level2"
-                onChange={(e) => onChange({ city: e.target.value })} />
-            </Field>
-            <Field label="State or province (optional)">
-              <input className={inputCls} style={inputStyle} value={where.area || ""} maxLength={80} autoComplete="address-level1"
-                onChange={(e) => onChange({ area: e.target.value })} />
-            </Field>
-          </div>
-          {where.near ? (
-            <p className="text-sm mb-3">
-              Using this phone's location (saved only here).{" "}
-              <button className="underline font-bold" style={{ color: C.accent }} onClick={() => onChange({ near: null })}>Forget my location</button>
-            </p>
-          ) : (
-            <div className="mb-3">
-              <Button kind="secondary" onClick={usePhone} disabled={locating}>{locating ? "Finding your location…" : "Use my phone's location instead"}</Button>
-              {locNote && <p className="text-sm mt-2" style={{ color: C.error }}>{locNote}</p>}
-            </div>
-          )}
           <label className="flex items-start gap-3 text-base mt-2" style={{ cursor: "pointer" }}>
             <input type="checkbox" checked={!off} onChange={onSilence} style={{ width: 22, height: 22, marginTop: 2, accentColor: "var(--accent)" }} />
             <span>
@@ -9608,7 +9659,6 @@ function TrialLocationCard({ where, watch, isSelf, onChange, onSilence }) {
               </span>
             </span>
           </label>
-        </>
       )}
     </section>
   );
@@ -10125,6 +10175,9 @@ function FabryTracker() {
   const [collapsed, setCollapsed] = useState({});
   // Charts with nothing on them yet are folded down to one line. This holds the empty ones the person opened anyway.
   const [openEmpty, setOpenEmpty] = useState({});
+  // Which Learn tab sections are open. They all start folded each time the app opens.
+  const [learnOpen, setLearnOpen] = useState({});
+  const toggleLearn = (id) => setLearnOpen((x) => ({ ...x, [id]: !x[id] }));
   const [wideChart, setWideChart] = useState(""); // the chart open in the wide (sideways) view
   const [showDoneTrials, setShowDoneTrials] = useState(false); // reviewed trials, under the Learn tab's trial list
   const [showDonePubs, setShowDonePubs] = useState(false); // reviewed articles, under the Learn tab's research list
@@ -10205,7 +10258,7 @@ function FabryTracker() {
     setTheme(t);
     window.storage.set(THEME_KEY, t, false).catch(() => {});
   };
-  const [setup, setSetup] = useState({ birthDate: "", sex: "", mutation: "", condition: "", phenotype: "", country: "", infusions: "" });
+  const [setup, setSetup] = useState({ birthDate: "", sex: "", mutation: "", condition: "", phenotype: "", country: "", city: "", area: "", near: null, infusions: "" });
 
   useEffect(() => {
     (async () => {
@@ -11423,8 +11476,11 @@ function FabryTracker() {
     lastTab.current = tab;
   }, [tab]);
   const toggleAlerts = () => setData((d) => ({ ...d, trialAlerts: { ...(d.trialAlerts || {}), off: !(d.trialAlerts && d.trialAlerts.off) } }));
+  // Places inside a folded Learn tab section open that section first.
+  const LEARN_PLACES = { "trial-alerts": "trials", "trial-location": "trials", "trial-alerts-box": "trials", "recent-research": "research" };
   const goTo = (t, elId) => {
     setTab(t);
+    if (LEARN_PLACES[elId]) setLearnOpen((x) => ({ ...x, [LEARN_PLACES[elId]]: true }));
     setTimeout(() => { const el = document.getElementById(elId); if (el) el.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); }, 120);
   };
 
@@ -11828,7 +11884,8 @@ function FabryTracker() {
         onboarded: true,
         // "Skip for now" keeps only the infusions answer, if one was given.
         profile: save
-          ? { ...d.profile, birthDate: setup.birthDate, sex: setup.sex, mutation: setup.mutation.trim(), phenotype: setup.phenotype, country: setup.country, infusions }
+          ? { ...d.profile, birthDate: setup.birthDate, sex: setup.sex, mutation: setup.mutation.trim(), phenotype: setup.phenotype, country: setup.country,
+              ...(setup.country ? { city: setup.city.trim(), area: setup.area.trim(), near: setup.near } : {}), infusions }
           : { ...d.profile, infusions },
       }));
       // Next step of first setup: bringing in records (the health record, then PDF files and photos, then by hand).
@@ -11923,16 +11980,17 @@ function FabryTracker() {
             </>)}
             <div className="mt-4 mb-4 pt-4" style={{ borderTop: `1px solid ${C.line}` }}>
               <h3 className="text-base font-bold mb-2" style={{ color: C.ink }}>Clinical Trial Proximity Alerts</h3>
-              <Field label="Your country (optional)">
-                <select className={inputCls} style={darkInput} value={setup.country}
-                  onChange={(e) => setSetup({ ...setup, country: e.target.value })}>
-                  <option value="">Skip: no trial alerts</option>
-                  {countryOptions(dateLocale()).map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
-                </select>
-              </Field>
-              <p className="text-sm -mt-1" style={{ color: C.muted }}>
-                Choose your country and you'll be notified of clinical trials for your condition that are enrolling in your
-                country. Your country stays only on this phone. It is never sent to us or anyone else.
+              {/* The same boxes as on the Learn tab: country, then city, state or the phone's location. */}
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                {other
+                  ? "The app regularly looks for new trials of this person's condition that are enrolling, and tells you about the ones with a site in their country, with the closest site and how to contact it."
+                  : "The app regularly looks for new trials of your condition that are enrolling, and tells you about the ones with a site in your country, with the closest site and how to contact it."}
+              </p>
+              <TrialPlaceFields where={setup} onChange={(patch) => setSetup((x) => ({ ...x, ...patch }))} />
+              <p className="text-sm" style={{ color: C.muted }}>
+                {other
+                  ? "Your country, city and location are used only to find trial sites near them. They are saved in this record on this phone, locked with your password, and are never sent to us, to ClinicalTrials.gov or to anyone else. The app downloads the list of enrolling trials and picks out the nearby ones on this phone."
+                  : "Your country, city and location are used only to find trial sites near you. They are saved in this record on this phone, locked with your password, and are never sent to us, to ClinicalTrials.gov or to anyone else. The app downloads the list of enrolling trials and picks out the nearby ones on this phone."}
               </p>
             </div>
             <div className="pt-4" style={{ borderTop: `1px solid ${C.line}` }}>
@@ -12920,9 +12978,9 @@ function FabryTracker() {
 
         {tab === "news" && (
           <div>
-            <section data-tour="learn-about" className="p-4 mb-6 rounded-lg" aria-labelledby="about-condition"
-              style={{ background: C.accentSoft, border: `1px solid ${C.accent}` }}>
-              <h2 id="about-condition" className="text-lg font-bold mb-2">About {cond.name}</h2>
+            {/* Every section starts folded, with one line on what's inside. Touching a heading opens it. */}
+            <LearnFold id="about" tour="learn-about" title={`About ${cond.name}`} open={learnOpen.about} onToggle={() => toggleLearn("about")}
+              blurb="What it is, how it affects the body, and how it is checked and treated.">
               {cond.about.map((t, i) => (typeof t === "string" ? <p key={i} className="text-base mb-2">{t}</p> : (
                 <div key={i} className="mb-3">
                   <h4 className="text-base font-bold mb-1">{t.heading}</h4>
@@ -12948,20 +13006,17 @@ function FabryTracker() {
               <p className="text-sm" style={{ color: C.muted }}>
                 General information to help you talk with your care team. Everyone's situation is different.
               </p>
-            </section>
+            </LearnFold>
             {cond.genetic !== false && (
-            <div data-tour="learn-inheritance">
-            <InheritanceCard cond={cond} mode={inheritanceOf(cond, data.profile)} type={data.profile.phenotype}
+            <LearnFold id="inheritance" tour="learn-inheritance" title={`How ${cond.short} is inherited`} open={learnOpen.inheritance}
+              onToggle={() => toggleLearn("inheritance")} blurb="How it is passed down in families, and what that means for your relatives.">
+            <InheritanceCard bare cond={cond} mode={inheritanceOf(cond, data.profile)} type={data.profile.phenotype}
               onType={(t) => setData((d) => ({ ...d, profile: { ...d.profile, phenotype: t } }))} />
-            </div>
+            </LearnFold>
             )}
 
-            <div data-tour="learn-support">
-              <h2 className="text-lg font-bold mb-2">Patient support</h2>
-              <p className="text-sm mb-3" style={{ color: C.muted }}>
-                Connect with other people living with {cond.name} and with organizations that support them.
-              </p>
-            </div>
+            <LearnFold id="support" tour="learn-support" title="Patient support groups" open={learnOpen.support} onToggle={() => toggleLearn("support")}
+              blurb={`Connect with other people living with ${cond.name} and with organizations that support them.`}>
             {supportOrgs(cond, region).length === 0 && (
               <p className="text-sm mb-3" style={{ color: C.muted }}>No patient organizations are listed for this condition yet.</p>
             )}
@@ -12981,13 +13036,14 @@ function FabryTracker() {
                 </div>
               </section>
             ))}
+            </LearnFold>
 
-            <div data-tour="learn-trials" className="mt-6">
-              <h2 className="text-lg font-bold mb-2">Clinical trials</h2>
-              <p className="text-sm mb-3" style={{ color: C.muted }}>
-                {cond.name} studies registered on ClinicalTrials.gov. Ask your care team whether a trial might be right for you.
-              </p>
-            </div>
+            <LearnFold id="trials" tour="learn-trials" title="Clinical trials" open={learnOpen.trials} onToggle={() => toggleLearn("trials")}
+              badge={alertUnread.length > 0 ? (alertUnread.length === 1 ? "A new trial near you" : `New trials near you: ${alertUnread.length}`) : null}
+              blurb="Studies from ClinicalTrials.gov, and alerts when a trial starts enrolling near you.">
+            <p className="text-sm mb-3" style={{ color: C.muted }}>
+              {cond.name} studies registered on ClinicalTrials.gov. Ask your care team whether a trial might be right for you.
+            </p>
             <div id="trial-alerts-box" style={{ scrollMarginTop: 72 }}>
               <TrialAlertsCard cond={cond} where={where} watch={watch ? { ...watch, off: alertsOff } : (alertsOff ? { off: true } : null)}
                 region={region} checking={alertChecking} error={alertError} onCheck={checkTrialAlerts}
@@ -13061,6 +13117,7 @@ function FabryTracker() {
                 </div>
               );
             })()}
+            </LearnFold>
 
             {pubItems.length > 0 && (
               <section id="new-publications" className="p-4 mt-6 rounded-lg" aria-labelledby="new-pubs-title" data-new-publications
@@ -13089,13 +13146,12 @@ function FabryTracker() {
                 )}
               </section>
             )}
-            <div data-tour="learn-research" id="recent-research" className="mt-6" style={{ scrollMarginTop: 72 }}>
-              <h2 className="text-lg font-bold mb-2">Recent research</h2>
-              <p className="text-base mb-1">The newest {cond.name} articles published in the last six months, from PubMed.</p>
+            <div id="recent-research" style={{ scrollMarginTop: 72 }}>
+            <LearnFold id="research" tour="learn-research" title="Recent research" open={learnOpen.research} onToggle={() => toggleLearn("research")}
+              blurb={`The newest ${cond.name} articles published in the last six months, from PubMed.`}>
               <p className="text-sm mb-3" style={{ color: C.muted }}>
                 Searching sends only the topic you choose. Your health information stays on this device.
               </p>
-            </div>
             <div className="flex flex-wrap gap-2 mb-3">
               {newsTopics(cond).map((t) => (
                 <button key={t.id} onClick={() => setTopic(t.id)}
@@ -13164,6 +13220,8 @@ function FabryTracker() {
               These articles are written for health professionals. Talk with your care team before changing anything
               about your treatment.
             </p>
+            </LearnFold>
+            </div>
 
             <h2 className="text-lg font-bold mb-2 mt-8">About the developers</h2>
             {APP_INFO.developers.map((dev) => (

@@ -5,3 +5,4 @@
 "NSHealthUpdateUsageDescription" = "My Rare Disease Tracker 只會讀取 Apple「健康」中的資料，絕不會寫入、更改或刪除「健康」中的任何內容。";
 "NSHealthClinicalHealthRecordsShareUsageDescription" = "如果您選擇連接健康記錄，本應用程式會讀取您的醫院傳送到「健康」App 的化驗結果和生命徵象，並把您確認的結果新增到這支 iPhone 上的記錄中。不會向我們或任何人傳送任何內容。";
 "NSCameraUsageDescription" = "僅當您選擇拍照時才會使用相機：為「思考與表達」中的項目拍照，或拍攝要匯入的藥物清單。藥物清單的照片在這支 iPhone 上讀取，不會保留。不會向我們或任何其他人傳送任何內容。";
+"NSLocationWhenInUseUsageDescription" = "只有當您為臨床試驗提醒選擇使用位置時，才會使用您的位置來尋找離您最近的試驗地點。位置資訊只保存在這支 iPhone 上，絕不會傳送給我們或任何其他人。";
