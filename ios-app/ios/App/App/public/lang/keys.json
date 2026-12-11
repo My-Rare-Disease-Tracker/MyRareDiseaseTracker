@@ -4224,5 +4224,13 @@
   "New research couldn't be loaded right now (the request took too long). You can search PubMed with the link below.",
   "New research couldn't be loaded right now (status {0}). You can search PubMed with the link below.",
   "Medicines can be imported from Apple Health only on an iPhone with iOS {0} or newer.",
-  "This iPhone has an older version of iOS, so medicines will not be imported from Apple Health."
+  "This iPhone has an older version of iOS, so medicines will not be imported from Apple Health.",
+  "Continue to medications",
+  "Now check your medicines",
+  "After you connect, the app looks for new results each time you open it and asks you to check them. To stop, open Data and choose Stop.",
+  "If MyChart asks how long to allow access, choose the longest time it offers. New results then keep coming in by themselves until that time runs out.",
+  "Connect again",
+  "Stop",
+  "Setting up automatic updates…",
+  "Each time you open My Rare Disease Tracker, it checks {0} for new results and asks you to check them, until the time you allowed in MyChart runs out. After that, connect again here. Results you've already added won't be added twice."
 ]

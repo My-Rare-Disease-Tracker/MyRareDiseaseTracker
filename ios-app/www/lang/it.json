@@ -4224,5 +4224,13 @@
   "Non è stato possibile caricare nuove ricerche in questo momento (la richiesta ha impiegato troppo tempo). Può cercare su PubMed con il link qui sotto.",
   "Non è stato possibile caricare nuove ricerche in questo momento (errore {0}). Può cercare su PubMed con il link qui sotto.",
   "I farmaci possono essere importati da Apple Health solo su un iPhone con iOS {0} o versioni successive.",
-  "Questo iPhone ha una versione precedente di iOS, quindi i farmaci non verranno importati da Apple Health."
+  "Questo iPhone ha una versione precedente di iOS, quindi i farmaci non verranno importati da Apple Health.",
+  "Continua con i farmaci",
+  "Ora controlla i tuoi farmaci",
+  "Dopo il collegamento, l'app cerca nuovi risultati ogni volta che la apre e Le chiede di controllarli. Per interrompere, apra Dati e scelga Interrompi.",
+  "Se MyChart chiede per quanto tempo consentire l'accesso, scelga il periodo più lungo disponibile. I nuovi risultati continueranno così ad arrivare da soli fino alla scadenza di quel periodo.",
+  "Collega di nuovo",
+  "Interrompi",
+  "Configurazione degli aggiornamenti automatici…",
+  "Ogni volta che apre My Rare Disease Tracker, l'app cerca nuovi risultati presso {0} e Le chiede di controllarli, fino alla scadenza del periodo che ha consentito in MyChart. Dopo, effettui di nuovo il collegamento qui. I risultati già aggiunti non verranno duplicati."
 ]

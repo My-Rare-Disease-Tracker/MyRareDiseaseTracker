@@ -4224,5 +4224,13 @@
   "Ny forskning kunne ikke lastes inn akkurat nå (forespørselen tok for lang tid). Du kan søke i PubMed med lenken nedenfor.",
   "Ny forskning kunne ikke lastes inn akkurat nå (feil {0}). Du kan søke i PubMed med lenken nedenfor.",
   "Legemidler kan bare importeres fra Apple Health på en iPhone med iOS {0} eller nyere.",
-  "Denne iPhonen har en eldre versjon av iOS, så legemidler blir ikke importert fra Apple Health."
+  "Denne iPhonen har en eldre versjon av iOS, så legemidler blir ikke importert fra Apple Health.",
+  "Fortsett til legemidlene",
+  "Sjekk nå legemidlene dine",
+  "Når du har koblet til, ser appen etter nye resultater hver gang du åpner den, og ber deg sjekke dem. For å stoppe åpner du Data og velger Stopp.",
+  "Hvis MyChart spør hvor lenge tilgangen skal vare, velger du den lengste tiden som tilbys. Da fortsetter nye resultater å komme inn av seg selv til den tiden er ute.",
+  "Koble til på nytt",
+  "Stopp",
+  "Setter opp automatiske oppdateringer…",
+  "Hver gang du åpner My Rare Disease Tracker, ser den etter nye resultater hos {0} og ber deg sjekke dem, til tiden du tillot i MyChart, er ute. Etter det kobler du til på nytt her. Resultater du allerede har lagt til, blir ikke lagt til to ganger."
 ]

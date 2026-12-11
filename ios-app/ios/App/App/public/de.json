@@ -4224,5 +4224,13 @@
   "Neue Forschung konnte gerade nicht geladen werden (die Anfrage hat zu lange gedauert). Über den Link unten können Sie in PubMed suchen.",
   "Neue Forschung konnte gerade nicht geladen werden (Fehler {0}). Über den Link unten können Sie in PubMed suchen.",
   "Medikamente können nur auf einem iPhone mit iOS {0} oder neuer aus Apple Health importiert werden.",
-  "Dieses iPhone hat eine ältere iOS-Version, daher werden keine Medikamente aus Apple Health importiert."
+  "Dieses iPhone hat eine ältere iOS-Version, daher werden keine Medikamente aus Apple Health importiert.",
+  "Weiter zu den Medikamenten",
+  "Prüfen Sie jetzt Ihre Medikamente",
+  "Nach dem Verbinden sucht die App bei jedem Öffnen nach neuen Ergebnissen und bittet Sie, sie zu prüfen. Zum Beenden öffnen Sie „Daten“ und wählen „Beenden“.",
+  "Wenn MyChart fragt, wie lange der Zugriff erlaubt sein soll, wählen Sie die längste angebotene Dauer. Neue Ergebnisse kommen dann von selbst, bis diese Zeit abgelaufen ist.",
+  "Erneut verbinden",
+  "Beenden",
+  "Automatische Aktualisierungen werden eingerichtet…",
+  "Bei jedem Öffnen sucht My Rare Disease Tracker bei {0} nach neuen Ergebnissen und bittet Sie, sie zu prüfen, bis die Zeit abgelaufen ist, die Sie in MyChart erlaubt haben. Verbinden Sie sich danach hier erneut. Bereits hinzugefügte Ergebnisse werden nicht doppelt übernommen."
 ]
