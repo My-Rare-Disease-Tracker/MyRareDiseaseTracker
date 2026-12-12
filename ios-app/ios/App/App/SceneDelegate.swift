@@ -8,6 +8,7 @@ import AuthenticationServices
 import UserNotifications
 import QuickLook
 import Vision
+import StoreKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -42,6 +43,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FileExportPlugin())
         bridge?.registerPluginInstance(TextReaderPlugin())
         bridge?.registerPluginInstance(PictureFilesPlugin())
+        bridge?.registerPluginInstance(ReviewPlugin())
         WatchLink.shared.start()
     }
 }
@@ -687,6 +689,7 @@ public class PortalKeyPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "publicKey", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sign", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "removeAll", returnType: CAPPluginReturnPromise),
     ]
 
     private func tagData(_ name: String) -> Data { "com.myrarediseasetracker.portal.\(name)".data(using: .utf8)! }
@@ -783,6 +786,44 @@ public class PortalKeyPlugin: CAPPlugin, CAPBridgedPlugin {
         let query: [String: Any] = [kSecClass as String: kSecClassKey, kSecAttrApplicationTag as String: tagData(name)]
         SecItemDelete(query as CFDictionary)
         call.resolve()
+    }
+
+    // "Delete my account": removes every health record connection key this app made, for every person on the phone.
+    @objc func removeAll(_ call: CAPPluginCall) {
+        let prefix = "com.myrarediseasetracker.portal.".data(using: .utf8)!
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassKey,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var found: CFTypeRef?
+        if SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let items = found as? [[String: Any]] {
+            for item in items {
+                guard let tag = item[kSecAttrApplicationTag as String] as? Data, tag.starts(with: prefix) else { continue }
+                SecItemDelete([kSecClass as String: kSecClassKey, kSecAttrApplicationTag as String: tag] as CFDictionary)
+            }
+        }
+        call.resolve()
+    }
+}
+
+
+// "Rate the app": asks iOS to show Apple's own rating box, so the star rating and review go to the App Store.
+// Apple decides whether the box appears (at most a few times a year, and never in TestFlight). Nothing goes to us.
+@objc(ReviewPlugin)
+public class ReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "ReviewPlugin"
+    public let jsName = "Review"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func request(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
+            if let scene = scene { SKStoreReviewController.requestReview(in: scene) }
+            call.resolve(["asked": scene != nil])
+        }
     }
 }
 

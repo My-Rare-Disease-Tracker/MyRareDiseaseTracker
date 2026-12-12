@@ -4391,5 +4391,22 @@
   "Utelat disse",
   "Lesing av laboratorieresultater fra et bilde kan gi varierende resultater. Hvis de samme feilene dukker opp igjen og igjen, er det mer nøyaktig å skrive inn resultatene for hånd.",
   "Rapporten din sier {0}. Det betyr at resultatet var for lavt til at laboratoriet kunne måle det. Hvis du legger det til, lagres det som {1}.",
-  "Rapporten din sier {0}. Det betyr at resultatet var for høyt til at laboratoriet kunne måle det. Hvis du legger det til, lagres det som {1}."
+  "Rapporten din sier {0}. Det betyr at resultatet var for høyt til at laboratoriet kunne måle det. Hvis du legger det til, lagres det som {1}.",
+  "Hvis du vurderer eller anmelder appen, gjør du det i App Store eller på Google Play, etter Apples eller Googles egne vilkår. Vurderingen og anmeldelsen din går til dem, ikke til oss. Ikke ta med helseopplysninger eller personlige opplysninger i en anmeldelse.",
+  "Gi appen en vurdering og skriv en anmeldelse i App Store.",
+  "Gi appen en vurdering og skriv en anmeldelse på Google Play.",
+  "Slett kontoen min",
+  "Sletter kontoen din og alle journaler på denne telefonen for godt. Det kan ikke angres.",
+  "Er du sikker på at du vil slette kontoen din?",
+  "Dette sletter for godt alt denne appen lagrer på denne telefonen:",
+  "Kontoen din, passordet, gjenopprettingskoden og innlogging med Face ID eller fingeravtrykk",
+  "Alle journaler på denne telefonen, også familiemedlemmers journaler",
+  "Alle resultater, behandlinger, dagbokinnlegg og bilder",
+  "Tilkoblinger til helsejournalene dine og Apple Helse, og påminnelsene dine",
+  "Dette kan ikke angres. Ingenting lagres noe annet sted, så vi kan ikke hente det tilbake for deg.",
+  "Hvis du kan komme til å trenge dataene dine, eksporter først en sikkerhetskopi (Data, deretter Eksporter data).",
+  "Journaler som helsetjenesten din og Apple Helse har, endres ikke.",
+  "Ja, slett kontoen min",
+  "Nei, behold kontoen min",
+  "Sletter kontoen din…"
 ]

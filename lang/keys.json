@@ -4391,5 +4391,22 @@
   "Leave these out",
   "Reading lab results from a photo can give mixed results. If the same mistakes keep showing up, typing the results in by hand is more accurate.",
   "Your report says {0}. That means the result was too low for the lab to measure. If you add it, it is saved as {1}.",
-  "Your report says {0}. That means the result was too high for the lab to measure. If you add it, it is saved as {1}."
+  "Your report says {0}. That means the result was too high for the lab to measure. If you add it, it is saved as {1}.",
+  "If you rate or review the app, you do so in the App Store or Google Play, under Apple's or Google's own terms. Your rating and review go to them, not to us. Do not include health or personal information in a review.",
+  "Rate the app and write a review in the App Store.",
+  "Rate the app and write a review on Google Play.",
+  "Delete my account",
+  "Permanently deletes your account and every record on this phone. It can't be undone.",
+  "Are you sure you want to delete your account?",
+  "This permanently deletes everything this app keeps on this phone:",
+  "Your account, password, recovery code and Face ID or fingerprint login",
+  "Every record on this phone, including family members' records",
+  "All results, treatments, journal entries and pictures",
+  "Connections to your health records and Apple Health, and your reminders",
+  "This can't be undone. Nothing is stored anywhere else, so we can't get it back for you.",
+  "If you might need your data, export a backup first (Data, then Export data).",
+  "Records kept by your health system and in Apple Health are not changed.",
+  "Yes, delete my account",
+  "No, keep my account",
+  "Deleting your account…"
 ]

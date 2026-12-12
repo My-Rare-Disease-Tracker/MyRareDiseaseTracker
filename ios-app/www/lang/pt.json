@@ -4391,5 +4391,22 @@
   "Deixar estes de fora",
   "A leitura de resultados de exames a partir de uma foto pode dar resultados irregulares. Se os mesmos erros continuarem aparecendo, digitar os resultados à mão é mais preciso.",
   "Seu laudo diz {0}. Isso significa que o resultado era baixo demais para o laboratório medir. Se você o adicionar, ele é salvo como {1}.",
-  "Seu laudo diz {0}. Isso significa que o resultado era alto demais para o laboratório medir. Se você o adicionar, ele é salvo como {1}."
+  "Seu laudo diz {0}. Isso significa que o resultado era alto demais para o laboratório medir. Se você o adicionar, ele é salvo como {1}.",
+  "Se você avaliar ou comentar o app, isso é feito na App Store ou no Google Play, de acordo com os termos da Apple ou do Google. Sua avaliação e seu comentário vão para eles, não para nós. Não inclua informações de saúde ou pessoais em uma avaliação.",
+  "Avalie o app e escreva um comentário na App Store.",
+  "Avalie o app e escreva um comentário no Google Play.",
+  "Excluir minha conta",
+  "Exclui permanentemente sua conta e todos os registros deste celular. Não é possível desfazer.",
+  "Tem certeza de que deseja excluir sua conta?",
+  "Isso exclui permanentemente tudo o que este app guarda neste celular:",
+  "Sua conta, senha, código de recuperação e login com Face ID ou impressão digital",
+  "Todos os registros deste celular, incluindo os de familiares",
+  "Todos os resultados, tratamentos, entradas do diário e imagens",
+  "As conexões com seus registros de saúde e com o Apple Saúde, e seus lembretes",
+  "Não é possível desfazer. Nada fica guardado em outro lugar, então não podemos recuperar para você.",
+  "Se você puder precisar dos seus dados, exporte antes um backup (Dados e depois Exportar dados).",
+  "Os registros mantidos pelo seu serviço de saúde e no Apple Saúde não são alterados.",
+  "Sim, excluir minha conta",
+  "Não, manter minha conta",
+  "Excluindo sua conta…"
 ]

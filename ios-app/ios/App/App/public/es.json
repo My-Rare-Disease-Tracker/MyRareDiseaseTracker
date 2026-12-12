@@ -4391,5 +4391,22 @@
   "Omitir estos",
   "Leer resultados de laboratorio a partir de una foto puede dar resultados irregulares. Si los mismos errores se repiten, escribir los resultados a mano es más exacto.",
   "Su informe dice {0}. Eso significa que el resultado era demasiado bajo para que el laboratorio pudiera medirlo. Si lo añade, se guarda como {1}.",
-  "Su informe dice {0}. Eso significa que el resultado era demasiado alto para que el laboratorio pudiera medirlo. Si lo añade, se guarda como {1}."
+  "Su informe dice {0}. Eso significa que el resultado era demasiado alto para que el laboratorio pudiera medirlo. Si lo añade, se guarda como {1}.",
+  "Si valora o reseña la app, lo hace en el App Store o en Google Play, según las condiciones propias de Apple o de Google. Su valoración y su reseña van a ellos, no a nosotros. No incluya información de salud ni personal en una reseña.",
+  "Valore la app y escriba una reseña en el App Store.",
+  "Valore la app y escriba una reseña en Google Play.",
+  "Eliminar mi cuenta",
+  "Elimina para siempre su cuenta y todos los registros de este teléfono. No se puede deshacer.",
+  "¿Está seguro de que desea eliminar su cuenta?",
+  "Esto elimina para siempre todo lo que esta app guarda en este teléfono:",
+  "Su cuenta, contraseña, código de recuperación e inicio de sesión con Face ID o huella dactilar",
+  "Todos los registros de este teléfono, incluidos los de sus familiares",
+  "Todos los resultados, tratamientos, entradas del diario e imágenes",
+  "Las conexiones con sus registros de salud y Apple Salud, y sus recordatorios",
+  "No se puede deshacer. No se guarda nada en ningún otro lugar, así que no podemos recuperarlo por usted.",
+  "Si pudiera necesitar sus datos, exporte primero una copia de seguridad (Datos y luego Exportar datos).",
+  "Los registros que guardan su sistema de salud y Apple Salud no cambian.",
+  "Sí, eliminar mi cuenta",
+  "No, conservar mi cuenta",
+  "Eliminando su cuenta…"
 ]

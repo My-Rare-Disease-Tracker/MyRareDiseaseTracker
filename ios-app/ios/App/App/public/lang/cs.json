@@ -4391,5 +4391,22 @@
   "Tyto vynechat",
   "Čtení laboratorních výsledků z fotografie může dávat nestejné výsledky. Pokud se stále objevují stejné chyby, je přesnější zadat výsledky ručně.",
   "Ve vaší zprávě je uvedeno {0}. To znamená, že výsledek byl příliš nízký na to, aby ho laboratoř změřila. Pokud ho přidáte, uloží se jako {1}.",
-  "Ve vaší zprávě je uvedeno {0}. To znamená, že výsledek byl příliš vysoký na to, aby ho laboratoř změřila. Pokud ho přidáte, uloží se jako {1}."
+  "Ve vaší zprávě je uvedeno {0}. To znamená, že výsledek byl příliš vysoký na to, aby ho laboratoř změřila. Pokud ho přidáte, uloží se jako {1}.",
+  "Pokud aplikaci hodnotíte nebo recenzujete, děláte to v App Store nebo na Google Play podle vlastních podmínek společnosti Apple nebo Google. Vaše hodnocení a recenze jdou k nim, ne k nám. Do recenze neuvádějte zdravotní ani osobní údaje.",
+  "Ohodnoťte aplikaci a napište recenzi v App Store.",
+  "Ohodnoťte aplikaci a napište recenzi na Google Play.",
+  "Smazat můj účet",
+  "Trvale smaže váš účet a všechny záznamy v tomto telefonu. Nelze to vrátit zpět.",
+  "Opravdu chcete smazat svůj účet?",
+  "Tímto se trvale smaže vše, co tato aplikace v tomto telefonu uchovává:",
+  "Váš účet, heslo, kód pro obnovení a přihlášení pomocí Face ID nebo otisku prstu",
+  "Všechny záznamy v tomto telefonu, včetně záznamů členů rodiny",
+  "Všechny výsledky, léčby, záznamy v deníku a obrázky",
+  "Propojení s vašimi zdravotními záznamy a se Zdravím (Apple) a vaše připomínky",
+  "Nelze to vrátit zpět. Nic není uloženo jinde, takže vám to nemůžeme obnovit.",
+  "Pokud byste svá data mohli potřebovat, nejprve exportujte zálohu (Data, potom Exportovat data).",
+  "Záznamy vedené vaším zdravotnickým zařízením a ve Zdraví (Apple) se nemění.",
+  "Ano, smazat můj účet",
+  "Ne, ponechat můj účet",
+  "Mazání účtu…"
 ]

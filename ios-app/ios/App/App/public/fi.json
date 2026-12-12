@@ -4391,5 +4391,22 @@
   "Jätä nämä pois",
   "Laboratoriotulosten lukeminen kuvasta voi onnistua vaihtelevasti. Jos samat virheet toistuvat, tulosten kirjoittaminen käsin on tarkempaa.",
   "Raportissasi lukee {0}. Se tarkoittaa, että tulos oli liian pieni laboratorion mitattavaksi. Jos lisäät sen, se tallennetaan arvona {1}.",
-  "Raportissasi lukee {0}. Se tarkoittaa, että tulos oli liian suuri laboratorion mitattavaksi. Jos lisäät sen, se tallennetaan arvona {1}."
+  "Raportissasi lukee {0}. Se tarkoittaa, että tulos oli liian suuri laboratorion mitattavaksi. Jos lisäät sen, se tallennetaan arvona {1}.",
+  "Jos arvioit sovelluksen tai kirjoitat siitä arvostelun, teet sen App Storessa tai Google Playssa Applen tai Googlen omien ehtojen mukaisesti. Arviosi ja arvostelusi menevät heille, eivät meille. Älä lisää arvosteluun terveys- tai henkilötietoja.",
+  "Arvioi sovellus ja kirjoita arvostelu App Storessa.",
+  "Arvioi sovellus ja kirjoita arvostelu Google Playssa.",
+  "Poista tilini",
+  "Poistaa tilisi ja kaikki tämän puhelimen tiedot pysyvästi. Tätä ei voi perua.",
+  "Haluatko varmasti poistaa tilisi?",
+  "Tämä poistaa pysyvästi kaiken, mitä tämä sovellus säilyttää tässä puhelimessa:",
+  "Tilisi, salasanasi, palautuskoodisi ja kirjautumisen Face ID:llä tai sormenjäljellä",
+  "Kaikki tämän puhelimen tiedot, myös perheenjäsenten tiedot",
+  "Kaikki tulokset, hoidot, päiväkirjamerkinnät ja kuvat",
+  "Yhteydet terveystietoihisi ja Applen Terveys -appiin sekä muistutuksesi",
+  "Tätä ei voi perua. Mitään ei säilytetä muualla, joten emme voi palauttaa sitä sinulle.",
+  "Jos saatat tarvita tietojasi, vie ensin varmuuskopio (Tiedot, sitten Vie tiedot).",
+  "Terveydenhuoltosi ja Applen Terveys -apin säilyttämät tiedot eivät muutu.",
+  "Kyllä, poista tilini",
+  "Ei, säilytä tilini",
+  "Tiliäsi poistetaan…"
 ]

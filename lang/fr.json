@@ -4391,5 +4391,22 @@
   "Ne pas les ajouter",
   "La lecture de résultats d’analyses à partir d’une photo peut donner des résultats inégaux. Si les mêmes erreurs reviennent, saisir les résultats à la main est plus fiable.",
   "Votre compte rendu indique {0}. Cela signifie que le résultat était trop bas pour être mesuré par le laboratoire. Si vous l’ajoutez, il est enregistré comme {1}.",
-  "Votre compte rendu indique {0}. Cela signifie que le résultat était trop élevé pour être mesuré par le laboratoire. Si vous l’ajoutez, il est enregistré comme {1}."
+  "Votre compte rendu indique {0}. Cela signifie que le résultat était trop élevé pour être mesuré par le laboratoire. Si vous l’ajoutez, il est enregistré comme {1}.",
+  "Si vous notez ou évaluez l'app, vous le faites dans l'App Store ou sur Google Play, selon les conditions propres d'Apple ou de Google. Votre note et votre avis leur sont envoyés, pas à nous. N'incluez aucune information de santé ou personnelle dans un avis.",
+  "Notez l'app et rédigez un avis dans l'App Store.",
+  "Notez l'app et rédigez un avis sur Google Play.",
+  "Supprimer mon compte",
+  "Supprime définitivement votre compte et tous les dossiers de ce téléphone. Cette action est irréversible.",
+  "Voulez-vous vraiment supprimer votre compte ?",
+  "Cette action supprime définitivement tout ce que cette app conserve sur ce téléphone :",
+  "Votre compte, votre mot de passe, votre code de récupération et la connexion par Face ID ou empreinte digitale",
+  "Tous les dossiers de ce téléphone, y compris ceux des membres de votre famille",
+  "Tous les résultats, traitements, entrées du journal et images",
+  "Les connexions à vos dossiers de santé et à Apple Santé, ainsi que vos rappels",
+  "Cette action est irréversible. Rien n'est conservé ailleurs, nous ne pouvons donc pas le récupérer pour vous.",
+  "Si vous risquez d'avoir besoin de vos données, exportez d'abord une sauvegarde (Données, puis Exporter des données).",
+  "Les dossiers conservés par votre établissement de santé et dans Apple Santé ne sont pas modifiés.",
+  "Oui, supprimer mon compte",
+  "Non, garder mon compte",
+  "Suppression de votre compte…"
 ]

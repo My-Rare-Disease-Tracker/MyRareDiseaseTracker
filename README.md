@@ -470,16 +470,14 @@ after 10 minutes in the background, not while it stays on screen.
 
 ## App reviews
 
-**Settings → Rate the app** (and **Rate the app** at the bottom of Learn) lets people give 1 to 5 stars and an optional
-comment. Reviews are anonymous; only the stars, the comment and the app version are sent.
+**Settings → Rate the app** (and **Rate the app** at the bottom of Learn) sends people to the store: on iPhone the
+App Store's "Write a Review" page when `APP_INFO.appStoreId` (App Store Connect → App Information → Apple ID) is filled
+in, otherwise Apple's own rating box (iOS decides whether it shows; it never shows in TestFlight). On Android it opens
+the app's Google Play page. Nothing goes to us. Only a copy opened outside the phone apps (the beta page) keeps the
+old star form, which opens an email to customerservice@myrarediseasetracker.com.
 
-They go to a Google Form owned by rarediseasetracker@gmail.com, which collects them in a Google Sheet with a summary
-(average stars, a bar chart and every comment). To connect it, put the form's ID and the three question numbers in
-`APP_INFO.reviews` in `src/App.jsx`, taken from the form's pre-filled link:
-`https://docs.google.com/forms/d/e/<formId>/viewform?usp=pp_url&entry.<rating>=5&entry.<comment>=x&entry.<version>=x`.
-Until then, **Send review** opens an email to customerservice@myrarediseasetracker.com with the review filled in.
-
-The app asks "Tell us what you think of the My Rare Disease Tracker." a week after first use, then every 6 weeks
+On iPhone, when a reminder is due, the app asks iOS for Apple's rating box instead (Apple allows no other rating
+prompt). On Android the app asks "Tell us what you think of the My Rare Disease Tracker." a week after first use, then every 6 weeks
 (after a review or "Not now"), never during the terms, setup, tour or Epic sign-in. "Don't ask again" stops it.
 The timings are `REVIEW_FIRST_DAYS` and `REVIEW_EVERY_DAYS` in `src/App.jsx`.
 
