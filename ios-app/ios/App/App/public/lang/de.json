@@ -4383,5 +4383,13 @@
   "Tippen Sie oben auf das Zahnrad, um sich abzumelden, Ihr Passwort zu ändern, Face ID oder die Anmeldung per Fingerabdruck einzuschalten, Ihre Mitteilungen auszuwählen, den Text größer oder die Farben kräftiger zu machen, zwischen hellem und dunklem Modus zu wechseln, die Nutzungsbedingungen und die Datenschutzerklärung zu lesen, Kontakt mit uns aufzunehmen und diesen Rundgang erneut anzusehen.",
   "Apple Watch und automatische Importe",
   "Auf dem iPhone finden Sie unter „Einstellungen“ auch die Apple Watch-App, wenn eine Uhr gekoppelt ist, und können dort automatische Importe aus Apple Health oder Epic beenden.",
-  "Importieren Sie zuerst Ihre neuesten Ergebnisse mit „Daten importieren“, tragen Sie sie unter „Ergebnisse“ ein oder erfassen Sie, wie Sie sich heute fühlen."
+  "Importieren Sie zuerst Ihre neuesten Ergebnisse mit „Daten importieren“, tragen Sie sie unter „Ergebnisse“ ein oder erfassen Sie, wie Sie sich heute fühlen.",
+  "Ergebnisse ohne Datum gefunden: {0}",
+  "Das Datum, an dem diese Untersuchungen gemacht wurden, ist auf dem Foto nicht zu sehen. Es steht meist oben auf der ersten Seite des Befunds. Geben Sie es hier ein, um diese Ergebnisse zu prüfen und hinzuzufügen.",
+  "Datum der Untersuchungen",
+  "Dieses Datum verwenden",
+  "Diese weglassen",
+  "Das Lesen von Laborwerten aus einem Foto kann unterschiedlich gut gelingen. Wenn dieselben Fehler immer wieder auftreten, ist das Eintippen der Werte von Hand genauer.",
+  "In Ihrem Befund steht {0}. Das bedeutet, dass der Wert zu niedrig war, um vom Labor gemessen zu werden. Wenn Sie ihn hinzufügen, wird er als {1} gespeichert.",
+  "In Ihrem Befund steht {0}. Das bedeutet, dass der Wert zu hoch war, um vom Labor gemessen zu werden. Wenn Sie ihn hinzufügen, wird er als {1} gespeichert."
 ]

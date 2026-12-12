@@ -4990,7 +4990,8 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
   const flagged = plan.add.filter((c) => flagsOf(c).length);
   const plain = plan.add.filter((c) => !flagsOf(c).length);
   // Left out to begin with: numbers that look unusual or implausible. Everything else starts ticked.
-  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || typeof f === "object")).map((c) => c.key)));
+  // A result printed as "<0.30" or ">150" is not a measured number, so it starts unticked too: the patient decides.
+  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || f === "below" || f === "above" || typeof f === "object")).map((c) => c.key)));
   const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
   const [open, setOpen] = useState("");
   const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" || p.cand.from === "csv" || p.cand.from === "photo" ? "mine" : "new");
@@ -5004,6 +5005,8 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
   const groups = METRICS.filter((m) => plain.some((c) => c.metric === m.id)).map((m) => ({ m, list: plain.filter((c) => c.metric === m.id) }));
   const flagText = (c, f) => (typeof f === "object" ? rangeText(units, c.metric, f) : f === "unit" ? `The unit wasn't written next to this result, so ${dyn(c.unit || "")} was assumed.`
     : f === "date" ? "The date wasn't clearly marked on the page. Check it against your report."
+    : f === "below" ? `Your report says ${dyn(c.limit || "")}. That means the result was too low for the lab to measure. If you add it, it is saved as ${dyn(showValue(units, c))}.`
+    : f === "above" ? `Your report says ${dyn(c.limit || "")}. That means the result was too high for the lab to measure. If you add it, it is saved as ${dyn(showValue(units, c))}.`
     : "This number looks unusual for this test. Check it against your report before you add it.");
   const nothing = !plan.add.length && !plan.probable.length;
   const box = { background: C.surface, border: `1px solid ${C.line}` };
@@ -5119,6 +5122,29 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
         {!chosen.length && medsNext > 0 && <Button onClick={apply}>Continue to medications</Button>}
         {onBack && <Button kind="secondary" onClick={onBack}>Add more records</Button>}
         <Button kind="secondary" onClick={onCancel}>{nothing && !medsNext ? "Close" : "Cancel import"}</Button>
+      </div>
+    </div>
+  );
+}
+
+// Results that were read from a photo in full, except that the date they were taken isn't in the picture (a report's
+// second page, say). The patient types the date, and the results then go to review like any others. Nothing is saved here.
+function PhotoDate({ list, units, onUse, onSkip }) {
+  const [date, setDate] = useState("");
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today() && date >= "1950-01-01";
+  return (
+    <div className="mt-3 p-3 rounded-md" role="group" aria-labelledby="photo-date-title" style={{ background: C.accentSoft, border: `2px solid ${C.accent}` }} data-photo-date>
+      <p id="photo-date-title" className="text-base font-bold mb-1">{`Results found without a date: ${list.length}`}</p>
+      <ul className="text-sm mb-2">
+        {list.map((c) => <li key={c.key}><span className="font-bold">{`${term(metricById(c.metric).label)}:`}</span>{" "}<span data-no-translate>{c.limit || showValue(units, c)}</span></li>)}
+      </ul>
+      <p className="text-sm mb-2">The date these tests were taken isn't in the photo. It is usually printed at the top of the first page of the report. Enter it here to check and add these results.</p>
+      <label className="block text-sm font-bold mb-2"><span className="block mb-1">Date the tests were taken</span>
+        <input type="date" className={inputCls} style={inputStyle} value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!ok} onClick={() => onUse(date)}>Use this date</Button>
+        <Button kind="secondary" onClick={onSkip}>Leave these out</Button>
       </div>
     </div>
   );
@@ -5281,6 +5307,9 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   const [photoText, setPhotoText] = useState([]);
   const [photoTextOpen, setPhotoTextOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // Results read from the last photos whose date isn't in the picture: the patient can type the date (see PhotoDate).
+  const [photoUndated, setPhotoUndated] = useState([]);
+  const photoCount = useRef(0); // results offered from the last photos, for the note under the button
   const [healthOk, setHealthOk] = useState(false);
   const [healthMedsOk, setHealthMedsOk] = useState(null); // null until the iPhone has answered
   const [saved, setSaved] = useState([]); // the medicines just added, for the start dates step
@@ -5406,6 +5435,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     const seen = [];
     setPhotoText([]);
     setPhotoTextOpen(false);
+    setPhotoUndated([]);
     for (let i = 0; i < pics.length; i++) {
       if (gone.current) return;
       setPhotoNote(pics.length > 1 ? `Reading photo ${i + 1} of ${pics.length}…` : "Reading the photo…");
@@ -5420,25 +5450,40 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     if (gone.current) return;
     const out = findLabs(pages, { allowed: condMetricIds(cond), region, latest: today() });
     const id = `photo:${uid()}`;
-    const labs = out.found.map((f) => ({ ...f, key: uid(), from: "photo", srcName: "Photo", page: pics.length > 1 ? f.page : 0, fileId: id, pictured: true }));
+    const cand = (f) => ({ ...f, key: uid(), from: "photo", srcName: "Photo", page: pics.length > 1 ? f.page : 0, fileId: id, pictured: true });
+    const labs = out.found.map(cand);
     if (labs.length) setImp((s) => (s ? { ...s, batch: [...s.batch, ...labs] } : s));
+    // Read in full except for the date: offered once the patient has typed the date (the same number twice is kept once).
+    const noDate = (out.noDate || []).filter((f, k, all) => all.findIndex((x) => x.metric === f.metric && x.value === f.value) === k).map(cand);
+    setPhotoUndated(noDate);
+    photoCount.current = labs.length;
     const found = [labs.length > 0 && `Results found: ${labs.length}`, meds > 0 && `Medicines found: ${meds}`].filter(Boolean);
     // Why a lab result that was seen isn't offered. This is said even when medicines or other results were found, so a
     // photo of lab results never ends with only "Medicines found".
     const why = [
-      out.undated > 0 && (labs.length
+      out.undated > (out.noDate || []).length && (labs.length
         ? "Some lab results were left out because their date couldn't be read. Take the photo again with the date on it."
         : "Lab results were seen, but not the date they were taken. Take the photo again with the date on it."),
       out.badUnit > 0 && "A lab result was seen, but its unit couldn't be read. You can add it by hand.",
     ].filter(Boolean);
     // Results were read, but only for tests this condition has no chart for.
-    if (!labs.length && !why.length && findLabs(pages, { region, latest: today() }).found.length) why.push("Lab results were read, but none of them are tests on your charts.");
-    setPhotoNote(failed && !labs.length && !meds
+    if (!labs.length && !why.length && !noDate.length && findLabs(pages, { region, latest: today() }).found.length) why.push("Lab results were read, but none of them are tests on your charts.");
+    setPhotoNote(failed && !labs.length && !meds && !noDate.length
       ? "This photo couldn't be read. Try again in good light, with the whole page flat and in focus. If your app was just updated, close it and open it again."
       : found.length || why.length ? [...found, ...why]
+      : noDate.length ? ""
       : "No lab results or medicines were found.");
     setPhotoText(seen.slice(0, 400));
     setPhotoBusy(false);
+  };
+
+  // The date typed for results whose date wasn't in the photo: they join the results to review, like any other.
+  const datePhotoResults = (date) => {
+    const labs = photoUndated.map((c) => ({ ...c, date }));
+    setImp((s) => (s ? { ...s, batch: [...s.batch, ...labs] } : s));
+    setPhotoUndated([]);
+    photoCount.current += labs.length;
+    setPhotoNote((n) => [`Results found: ${photoCount.current}`, ...[].concat(n || []).filter((t) => !/^Results found: /.test(t))]);
   };
 
   // Medicines found by a connection (the MyChart sign-in, Apple Health) arrive through `imp.medQueue`.
@@ -5665,6 +5710,8 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
           {IOS_APP ? "Take or choose a photo" : "Choose a photo"}
         </Button>
         {photoNote && <p className="text-sm mt-2 font-bold" aria-live="polite" data-photo-note>{[].concat(photoNote).map((t, i) => <span key={i} className="block">{t}</span>)}</p>}
+        {photoUndated.length > 0 && !photoBusy && <PhotoDate list={photoUndated} units={units} onUse={datePhotoResults} onSkip={() => setPhotoUndated([])} />}
+        <p className="text-sm mt-3" style={{ color: C.muted }} data-photo-caution>Reading lab results from a photo can give mixed results. If the same mistakes keep showing up, typing the results in by hand is more accurate.</p>
         {/* What the phone's reader made of the photo, so a person can see why something was or wasn't found. */}
         {photoText.length > 0 && !photoBusy && (
           <div className="mt-2" data-photo-text>
@@ -10222,20 +10269,21 @@ function TrialPlaceFields({ where, onChange, countryLabel = "Country (optional)"
 
 // A Learn tab section that starts folded: the heading and one line on what's inside. Touching it opens it.
 // It is also used on the Data and You tabs and in Settings (`level` 3 and `soft` there: a smaller heading on a tinted box).
-function LearnFold({ id, title, blurb, badge, open, onToggle, tour, level = 2, soft, children }) {
+// accent: the title in the accent color and an accent border, like the Import data box on the Data tab (Eric, Dec 12, 2026).
+function LearnFold({ id, title, blurb, badge, open, onToggle, tour, level = 2, soft, accent, children }) {
   const tid = `learn-fold-${id}-title`;
   const did = `learn-fold-${id}-blurb`;
   const H = level === 3 ? "h3" : "h2";
   return (
     <section className={soft ? "mb-5 rounded-md" : "mb-3 rounded-lg"} data-tour={tour} data-learn-fold={id} aria-labelledby={tid}
-      style={{ background: soft ? C.subtle : C.surface, border: `1px solid ${open ? C.accent : C.line}` }}>
+      style={{ background: soft ? C.subtle : C.surface, border: accent ? `2px solid ${C.accent}` : `1px solid ${open ? C.accent : C.line}` }}>
       <H className={level === 3 ? "text-base font-bold" : "text-lg font-bold"}>
         <button type="button" aria-expanded={Boolean(open)} aria-controls={`learn-fold-${id}`} aria-labelledby={tid} aria-describedby={badge ? `${did} ${did}-new` : did}
           onClick={onToggle} data-learn-toggle={id}
           className={`fx-press w-full flex items-start justify-between gap-3 text-left rounded-lg focus:outline-none focus:ring-2 ${soft ? "p-3" : "p-4"}`}
           style={{ minHeight: 44, color: C.ink }}>
           <span className="flex-1 min-w-0">
-            <span id={tid} className="block">{title}</span>
+            <span id={tid} className="block" style={accent ? { color: C.accent } : undefined}>{title}</span>
             <span id={did} className="block text-sm font-normal mt-1" style={{ color: C.muted }}>{blurb}</span>
             {badge && <span id={`${did}-new`} className="inline-block text-xs font-bold mt-2 px-2 py-0.5 rounded-full" style={{ background: C.accent, color: C.onAccent }}>{badge}</span>}
           </span>
@@ -14453,7 +14501,7 @@ function FabryTracker() {
             </section>
 
             {/* Use AI, Export data: folded like the Learn tab sections, with one line on what's inside (Eric, Dec 12, 2026). */}
-            <LearnFold id="ai" tour="profile-ai" title="Using artificial intelligence (AI) with your results" open={learnOpen.ai} onToggle={() => toggleLearn("ai")}
+            <LearnFold id="ai" accent tour="profile-ai" title="Using artificial intelligence (AI) with your results" open={learnOpen.ai} onToggle={() => toggleLearn("ai")}
               blurb="Copy your results into an AI tool of your choice and ask it questions.">
               <p className="text-sm mb-2">
                 Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export a spreadsheet made for
@@ -14536,7 +14584,7 @@ function FabryTracker() {
             </LearnFold>
 
             <div id="export" style={{ scrollMarginTop: 72 }}>
-            <LearnFold id="export" tour="profile-backup" title="Export data" open={learnOpen.export} onToggle={() => toggleLearn("export")}
+            <LearnFold id="export" accent tour="profile-backup" title="Export data" open={learnOpen.export} onToggle={() => toggleLearn("export")}
               blurb="Save a backup, a spreadsheet (CSV) or a PDF of the charts.">
             <h3 className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h3>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
@@ -14650,7 +14698,7 @@ function FabryTracker() {
             </div>
 
             <div data-tour="profile-restore">
-              <h2 className="text-base font-bold mb-2 mt-5">Restore from a backup</h2>
+              <h2 className="text-lg font-bold mb-2 mt-5" style={{ color: C.accent }}>Restore from a backup</h2>
               <OpenRecordFile label="Choose a backup file"
                 badText={`That file isn't a ${APP_INFO.name} backup. Choose a .json file exported from this app.`}
                 onReady={(r) => setPendingImport(r)} />
@@ -14687,7 +14735,7 @@ function FabryTracker() {
               </div>
             )}
 
-            <h2 className="text-base font-bold mb-2 mt-5">Your data</h2>
+            <h2 className="text-lg font-bold mb-2 mt-5" style={{ color: C.accent }}>Your data</h2>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               Everything is stored only in this browser on this device. Clearing your browser's data erases it, so
               export a backup now and then{family ? " for each person" : ""}.

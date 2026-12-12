@@ -4383,5 +4383,13 @@
   "Toque na engrenagem no topo da tela para sair da conta, alterar a sua senha, ativar o Face ID ou o login por impressão digital, escolher quais notificações receber, aumentar o texto ou deixar as cores mais fortes, alternar entre o modo claro e o escuro, ler os termos de uso e a declaração de privacidade, falar conosco e rever este tour.",
   "Apple Watch e importações automáticas",
   "No iPhone, é também em Configurações que você encontra o app do Apple Watch quando há um relógio emparelhado, e onde pode parar as importações automáticas do Apple Health ou do Epic.",
-  "Comece importando os seus resultados mais recentes com Importar dados, digitando-os na aba Resultados ou registrando como você se sente hoje."
+  "Comece importando os seus resultados mais recentes com Importar dados, digitando-os na aba Resultados ou registrando como você se sente hoje.",
+  "Resultados encontrados sem data: {0}",
+  "A data em que estes exames foram feitos não aparece na foto. Ela costuma estar impressa no alto da primeira página do laudo. Digite-a aqui para conferir e adicionar estes resultados.",
+  "Data em que os exames foram feitos",
+  "Usar esta data",
+  "Deixar estes de fora",
+  "A leitura de resultados de exames a partir de uma foto pode dar resultados irregulares. Se os mesmos erros continuarem aparecendo, digitar os resultados à mão é mais preciso.",
+  "Seu laudo diz {0}. Isso significa que o resultado era baixo demais para o laboratório medir. Se você o adicionar, ele é salvo como {1}.",
+  "Seu laudo diz {0}. Isso significa que o resultado era alto demais para o laboratório medir. Se você o adicionar, ele é salvo como {1}."
 ]

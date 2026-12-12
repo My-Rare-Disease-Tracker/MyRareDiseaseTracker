@@ -4383,5 +4383,13 @@
   "Touchez la roue dentée en haut de l’écran pour vous déconnecter, changer votre mot de passe, activer Face ID ou la connexion par empreinte, choisir les notifications que vous recevez, agrandir le texte ou renforcer les couleurs, passer du mode clair au mode sombre, lire les conditions d’utilisation et la déclaration de confidentialité, nous contacter et revoir cette visite guidée.",
   "Apple Watch et importations automatiques",
   "Sur iPhone, c’est aussi dans Réglages que vous trouvez l’app Apple Watch lorsqu’une montre est jumelée, et que vous pouvez arrêter les importations automatiques depuis Apple Health ou Epic.",
-  "Commencez par importer vos derniers résultats avec Importer des données, par les saisir dans l’onglet Résultats, ou par noter comment vous vous sentez aujourd’hui."
+  "Commencez par importer vos derniers résultats avec Importer des données, par les saisir dans l’onglet Résultats, ou par noter comment vous vous sentez aujourd’hui.",
+  "Résultats trouvés sans date : {0}",
+  "La date à laquelle ces analyses ont été faites n’apparaît pas sur la photo. Elle est en général imprimée en haut de la première page du compte rendu. Saisissez-la ici pour vérifier et ajouter ces résultats.",
+  "Date des analyses",
+  "Utiliser cette date",
+  "Ne pas les ajouter",
+  "La lecture de résultats d’analyses à partir d’une photo peut donner des résultats inégaux. Si les mêmes erreurs reviennent, saisir les résultats à la main est plus fiable.",
+  "Votre compte rendu indique {0}. Cela signifie que le résultat était trop bas pour être mesuré par le laboratoire. Si vous l’ajoutez, il est enregistré comme {1}.",
+  "Votre compte rendu indique {0}. Cela signifie que le résultat était trop élevé pour être mesuré par le laboratoire. Si vous l’ajoutez, il est enregistré comme {1}."
 ]

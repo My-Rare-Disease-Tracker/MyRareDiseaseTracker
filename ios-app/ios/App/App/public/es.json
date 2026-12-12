@@ -4383,5 +4383,13 @@
   "Toque el engranaje en la parte superior de la pantalla para cerrar sesión, cambiar su contraseña, activar Face ID o el inicio de sesión con huella, elegir qué notificaciones recibe, agrandar el texto o intensificar los colores, cambiar entre modo claro y oscuro, leer los términos de uso y la declaración de privacidad, contactarnos y volver a ver este recorrido.",
   "Apple Watch e importaciones automáticas",
   "En el iPhone, Configuración es también donde encuentra la app del Apple Watch cuando hay un reloj enlazado, y donde puede detener las importaciones automáticas de Apple Health o Epic.",
-  "Empiece importando sus resultados más recientes con Importar datos, anotándolos en la pestaña Resultados o registrando cómo se siente hoy."
+  "Empiece importando sus resultados más recientes con Importar datos, anotándolos en la pestaña Resultados o registrando cómo se siente hoy.",
+  "Resultados encontrados sin fecha: {0}",
+  "La fecha en que se hicieron estas pruebas no aparece en la foto. Suele estar impresa en la parte superior de la primera página del informe. Escríbala aquí para revisar y añadir estos resultados.",
+  "Fecha en que se hicieron las pruebas",
+  "Usar esta fecha",
+  "Omitir estos",
+  "Leer resultados de laboratorio a partir de una foto puede dar resultados irregulares. Si los mismos errores se repiten, escribir los resultados a mano es más exacto.",
+  "Su informe dice {0}. Eso significa que el resultado era demasiado bajo para que el laboratorio pudiera medirlo. Si lo añade, se guarda como {1}.",
+  "Su informe dice {0}. Eso significa que el resultado era demasiado alto para que el laboratorio pudiera medirlo. Si lo añade, se guarda como {1}."
 ]
