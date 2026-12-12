@@ -3924,6 +3924,76 @@ function TermsGate({ updated, onAccept }) {
 }
 
 // Read-only view of the terms, from Settings or the Learn tab.
+// ---------- Privacy Statement (Settings, under Terms of use) ----------
+// DRAFT for legal review. Every paragraph here is a sentence the app already shows somewhere else (the terms of use,
+// the tour, the journal, the Apple Health, trial alert and AI screens), gathered in one place. Nothing new is promised
+// here: to change what the statement says, change the terms of use or that screen first, then bring the wording here.
+const PRIVACY = [
+  { h: "What stays on your phone", p: [
+    "Everything you enter stays on this phone.",
+    "It is never sent to us or to anyone else. We cannot see it.",
+    "It leaves this phone only if you choose to export it or share it yourself.",
+    TERMS.summary[2],
+  ] },
+  { h: "Your password and recovery code", p: [TERMS.sections[2].p[3]] },
+  { h: "Journal and pictures", p: [
+    "Every entry is saved with its date and time. It stays on this phone, locked with your password, and is included when you export a backup. It is never shared with family or your care team unless you show it to them.",
+  ] },
+  { h: "Health records and Apple Health", p: [
+    TERMS.sections[4].p[0],
+    { ios: true, t: "It only reads. Nothing is written to Apple Health, and nothing is sent to us or anyone else." },
+  ] },
+  { h: "Apple Watch", ios: true, p: [
+    "Watch entries go straight from your watch to this iPhone, never to us. Taps are added the next time you open this app. Spoken lab results and medicines are shown to you to check before they're saved.",
+  ] },
+  { h: "Clinical trial alerts and your location", p: [
+    "Your country, city and location are used only to find trial sites near you. They are saved in this record on this phone, locked with your password, and are never sent to us, to ClinicalTrials.gov or to anyone else. The app downloads the list of enrolling trials and picks out the nearby ones on this phone.",
+  ] },
+  { h: "Sharing and exporting", p: [TERMS.sections[3].p[0], TERMS.sections[3].p[1]] },
+  { h: "Using AI tools", p: [
+    "Exporting results and putting them into an AI tool is your choice, made at your own discretion. Anything you put into an AI tool is sent to the company that runs it, and that company's privacy policy applies.",
+    "The spreadsheet for AI is made to leave out information that identifies a person. It has no name, birth date, gene variant or notes. Age is given in years, and each date is replaced by the number of days since the first result.",
+  ] },
+  { h: "Other services, reviews and email", p: [TERMS.sections[5].p[2], TERMS.sections[5].p[0], TERMS.sections[5].p[1]] },
+];
+
+function PrivacyDialog({ onClose }) {
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (closeRef.current) closeRef.current.focus();
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: C.scrim }} onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="privacy-title" className="fx-fade w-full max-w-xl rounded-lg p-5 overflow-y-auto"
+        style={{ background: C.surface, color: C.ink, maxHeight: "calc(100vh - 32px)", marginBottom: "env(safe-area-inset-bottom)" }}
+        onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-2">
+          <h2 id="privacy-title" className="text-xl font-bold">Privacy Statement</h2>
+          <button ref={closeRef} onClick={onClose} aria-label="Close privacy statement"
+            className="fx-press flex items-center justify-center rounded-md text-2xl leading-none focus:outline-none focus:ring-2"
+            style={{ width: 40, height: 40, color: C.muted }}>×</button>
+        </div>
+        <p className="text-sm mb-3 p-2 rounded-md" style={{ background: C.accentSoft }}>
+          This statement brings together what the terms of use and the screens in this app say about your information. The terms of use are the official text.
+        </p>
+        <div className="text-sm" data-privacy-text>
+          {PRIVACY.filter((sec) => !sec.ios || IOS_APP).map((sec) => (
+            <section key={sec.h} className="mb-4">
+              <h3 className="text-base font-bold mb-1">{sec.h}</h3>
+              {sec.p.filter((t) => typeof t === "string" || IOS_APP).map((t) => (typeof t === "string" ? t : t.t))
+                .map((t) => <p key={t.slice(0, 40)} className="mb-2">{t}</p>)}
+            </section>
+          ))}
+        </div>
+        <Button onClick={onClose}>Close</Button>
+      </div>
+    </div>
+  );
+}
+
 function TermsDialog({ accepted, onClose }) {
   const closeRef = useRef(null);
   useEffect(() => {
@@ -4378,8 +4448,9 @@ function WatchReviewDialog({ items, records, people, units, onSave, onLater }) {
   );
 }
 
-// On the Profile tab of the iPhone app, when an Apple Watch is paired.
+// In Settings on the iPhone app, when an Apple Watch is paired. Starts folded.
 function AppleWatchCard() {
+  const [open, setOpen] = useState(false);
   const [st, setSt] = useState(null);
   useEffect(() => {
     let tries = 0, timer;
@@ -4393,8 +4464,8 @@ function AppleWatchCard() {
   }, []);
   if (!IOS_APP || !st || !st.paired) return null;
   return (
-    <section className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-      <h2 className="text-base font-bold mb-1">Apple Watch</h2>
+    <LearnFold id="watch" level={3} soft title="Apple Watch" open={open} onToggle={() => setOpen((x) => !x)}
+      blurb="Quick Log and spoken entries from your watch.">
       <p className="text-sm mb-2" style={{ color: C.muted }}>
         Use the Quick Log on your Apple Watch, and say lab results or medicine changes. Your watch shows the buttons for the
         disease chosen here.
@@ -4408,7 +4479,7 @@ function AppleWatchCard() {
           To add it to your watch, open the Watch app on this iPhone, scroll to Available Apps and tap Install.
         </p>
       )}
-    </section>
+    </LearnFold>
   );
 }
 
@@ -6475,6 +6546,7 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "profile-export",
     fallback: "profile-backup",
+    fold: "export",
     top: true,
     title: "Export your results",
     body: "Tap Export charts (PDF) for a copy of your charts to print or bring to appointments. It is saved on this phone (in the Files app on iPhone, in Downloads on Android) and opens right away, so you can share it. Tap Export spreadsheet (CSV) for a file of all your results, which is easiest to share with your care team. Neither file can be locked, so only send them to people you trust.",
@@ -6483,6 +6555,7 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "profile-ai",
     fallback: "profile-backup",
+    top: true,
     title: "Using artificial intelligence (AI) with your results",
     body: `To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet for AI (CSV) and paste it in. It is made without a name, birth date or exact dates. Putting your results into an AI tool is your choice and your responsibility. ${APP_INFO.name} is not responsible for that decision, for what the tool does with your information or for any AI's answers. AI doesn't replace your doctor.`,
   },
@@ -6534,7 +6607,7 @@ function TourMedChart() {
   );
 }
 
-function Tour({ onClose, onSample, hasEntries, onTab, quickLog = true, epic = true }) {
+function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, epic = true }) {
   // Conditions without a quick log (like Alport syndrome) skip that step. The Epic step is left out where the Data tab
   // doesn't offer Epic (European units), and the Apple Health steps everywhere but the iPhone app.
   const TOUR_STEPS = ALL_TOUR_STEPS.filter((st) => (quickLog || st.target !== "quicklog")
@@ -6565,6 +6638,8 @@ function Tour({ onClose, onSample, hasEntries, onTab, quickLog = true, epic = tr
     let started = 0;
     // Steps on another page open it first, then highlight once it has drawn.
     if (step.tab) onTab(step.tab);
+    // A step about something inside a folded section opens that section first.
+    if (step.fold && onFold) onFold(step.fold);
     const measure = () => {
       setVw(window.innerWidth);
       setVh(window.innerHeight);
@@ -7070,8 +7145,13 @@ function MoodSlider({ hint }) {
   );
 }
 
-function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
+function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onStopHealth, record, onPrivacy, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
   const closeRef = useRef(null);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  // Automatic imports that are on (iPhone app only), each with its own Stop import button, as on the Import data page.
+  const autoLinks = IOS_APP && Array.isArray(portalLinks) ? portalLinks.filter((l) => l && l.tag) : [];
+  const healthAuto = IOS_APP && record ? healthAutoOf(record) : null, recordsAuto = IOS_APP && record ? healthRecordsAutoOf(record) : null;
+  const autoLine = (last) => (last ? `Looks for new results each time you open the app. Last checked ${fmtDate(toT(last))}.` : "Looks for new results each time you open the app.");
   const [bio, setBio] = useState({ can: false, on: bioEnabled(), busy: false, msg: "", err: false, why: "" });
   useEffect(() => {
     bioAvailable().then((can) => setBio((b) => ({ ...b, can, why: can ? "" : (IOS_APP ? nativeBioReason() : "") })));
@@ -7162,8 +7242,9 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
             </div>
           )}
         </section>
-        <fieldset className="mb-5" data-settings-notifications>
-          <legend className="text-base font-bold mb-1">Notifications</legend>
+        <div data-settings-notifications>
+        <LearnFold id="notifications" level={3} soft title="Notifications" open={notifyOpen} onToggle={() => setNotifyOpen((x) => !x)}
+          blurb="Nudge, clinical trial alerts and new publication alerts.">
           <p className="text-sm mb-3" style={{ color: C.muted }}>
             Choose how often each kind may appear, or silence it. The nudge asks "How are you doing?" when nothing has been logged for 30 days.
           </p>
@@ -7186,7 +7267,39 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
               ? "The nudge can appear as a notification on this iPhone. Trial and publication alerts appear when you open the app. Set your country and city for trial alerts on the Learn tab."
               : "These appear when you open the app. Set your country and city for trial alerts on the Learn tab."}
           </p>
-        </fieldset>
+        </LearnFold>
+        </div>
+        {IOS_APP && <AppleWatchCard />}
+        {IOS_APP && (
+          <section className="mb-5" data-settings-stop-import>
+            <h3 className="text-base font-bold mb-1">Stop Apple Health or Epic import</h3>
+            {autoLinks.length === 0 && !healthAuto && !recordsAuto && (
+              <p className="text-sm" style={{ color: C.muted }}>No automatic imports are on.</p>
+            )}
+            {(healthAuto || recordsAuto) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm" data-auto-updates="health">
+                <span style={{ flex: "1 1 200px" }}>
+                  <span className="font-bold block">{healthAuto && recordsAuto ? "Importing automatically from Apple Health and Health Records" : healthAuto ? "Importing automatically from Apple Health" : "Importing automatically from Health Records"}</span>
+                  <span className="block" style={{ color: C.muted }}>{autoLine([healthAuto && healthAuto.lastCheck, recordsAuto && recordsAuto.lastCheck].filter(Boolean).sort().pop())}</span>
+                </span>
+                <Button kind="secondary" onClick={onStopHealth}>Stop import</Button>
+              </div>
+            )}
+            {autoLinks.length > 0 && (
+              <ul data-auto-updates="epic">
+                {autoLinks.map((l) => (
+                  <li key={l.tag} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
+                    <span style={{ flex: "1 1 200px" }}>
+                      <span className="font-bold" data-no-translate>{l.systemName}</span>
+                      <span className="block" style={{ color: C.muted }}>{autoLine(l.lastCheck)}</span>
+                    </span>
+                    <Button kind="secondary" onClick={() => onStopLink(l)}>Stop import</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <LanguagePicker />
         <fieldset>
           <legend className="text-base font-bold mb-1">Appearance</legend>
@@ -7238,6 +7351,10 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
         <section className="mb-5">
           <h3 className="text-base font-bold mb-1">Terms of use</h3>
           <Button kind="secondary" onClick={onTerms}>Read the terms of use</Button>
+        </section>
+        <section className="mb-5" data-settings-privacy>
+          <h3 className="text-base font-bold mb-1">Privacy Statement</h3>
+          <Button kind="secondary" onClick={onPrivacy}>Read the privacy statement</Button>
         </section>
         <section className="mb-5">
           <h3 className="text-base font-bold mb-1">Contact us</h3>
@@ -7825,7 +7942,7 @@ function Avatar({ person, size = 36 }) {
 }
 
 // ----- People on this phone -----
-function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutation, currentCondition, condNameOf, ownerBirthDate }) {
+function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutation, currentCondition, condNameOf, ownerBirthDate, bare }) {
   const [mode, setMode] = useState(null); // null, "new" or "shared"
   const blankForm = { myName: "", name: "", relation: "child", birthDate: "", sex: "", mutation: "", mutationTouched: false };
   const [form, setForm] = useState(blankForm);
@@ -7850,8 +7967,9 @@ function PeopleCard({ people, onSwitch, onAdd, onRemove, onImport, currentMutati
   const tooYoung = isUnder(form.birthDate, MIN_PATIENT_AGE);
   const incomingTooYoung = Boolean(incoming && isUnder((incoming.profile || {}).birthDate, MIN_PATIENT_AGE));
   const youngNote = `${APP_INFO.name} is not intended for patients under ${MIN_PATIENT_AGE}, so a record can't be added for this person.`;
+  // `bare`: inside the You tab's Family fold, which already draws the box.
   return (
-    <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+    <section className={bare ? "" : "p-4 mb-4 rounded-lg"} style={bare ? undefined : { background: C.surface, border: `1px solid ${C.line}` }}>
       <h3 className="text-base font-bold mb-1">People on this phone</h3>
       <p className="text-sm mb-3" style={{ color: C.muted }}>
         Keep a separate record for each person you look after, such as a child. Each record has its own results,
@@ -8184,7 +8302,7 @@ function BackupOptions({ onExport, onCancel }) {
 }
 
 // ----- Share a copy with a family member -----
-function ShareCard({ data, person }) {
+function ShareCard({ data, person, bare }) {
   const lockable = canLock();
   const [lock, setLock] = useState(lockable);
   const [pw, setPw] = useState("");
@@ -8218,9 +8336,10 @@ function ShareCard({ data, person }) {
     }
   };
 
+  // `bare`: inside the You tab's "Share with a family member" fold, which already shows the heading and draws the box.
   return (
-    <section className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-      <h3 className="text-base font-bold mb-1">Share with a family member</h3>
+    <section className={bare ? "" : "p-4 mb-4 rounded-lg"} style={bare ? undefined : { background: C.surface, border: `1px solid ${C.line}` }}>
+      {!bare && <h3 className="text-base font-bold mb-1">Share with a family member</h3>}
       <p className="text-sm mb-3" style={{ color: C.muted }}>
         {`Send a copy of ${whose} record to someone you trust, such as a partner or an adult child, so they can see it in ${APP_INFO.name} on their own phone. The copy doesn't update by itself, so share again after new results. They can send you an updated copy back the same way.`}
       </p>
@@ -10023,16 +10142,18 @@ function TrialPlaceFields({ where, onChange, countryLabel = "Country (optional)"
 }
 
 // A Learn tab section that starts folded: the heading and one line on what's inside. Touching it opens it.
-function LearnFold({ id, title, blurb, badge, open, onToggle, tour, children }) {
+// It is also used on the Data and You tabs and in Settings (`level` 3 and `soft` there: a smaller heading on a tinted box).
+function LearnFold({ id, title, blurb, badge, open, onToggle, tour, level = 2, soft, children }) {
   const tid = `learn-fold-${id}-title`;
   const did = `learn-fold-${id}-blurb`;
+  const H = level === 3 ? "h3" : "h2";
   return (
-    <section className="mb-3 rounded-lg" data-tour={tour} data-learn-fold={id} aria-labelledby={tid}
-      style={{ background: C.surface, border: `1px solid ${open ? C.accent : C.line}` }}>
-      <h2 className="text-lg font-bold">
+    <section className={soft ? "mb-5 rounded-md" : "mb-3 rounded-lg"} data-tour={tour} data-learn-fold={id} aria-labelledby={tid}
+      style={{ background: soft ? C.subtle : C.surface, border: `1px solid ${open ? C.accent : C.line}` }}>
+      <H className={level === 3 ? "text-base font-bold" : "text-lg font-bold"}>
         <button type="button" aria-expanded={Boolean(open)} aria-controls={`learn-fold-${id}`} aria-labelledby={tid} aria-describedby={badge ? `${did} ${did}-new` : did}
           onClick={onToggle} data-learn-toggle={id}
-          className="fx-press w-full flex items-start justify-between gap-3 text-left rounded-lg p-4 focus:outline-none focus:ring-2"
+          className={`fx-press w-full flex items-start justify-between gap-3 text-left rounded-lg focus:outline-none focus:ring-2 ${soft ? "p-3" : "p-4"}`}
           style={{ minHeight: 44, color: C.ink }}>
           <span className="flex-1 min-w-0">
             <span id={tid} className="block">{title}</span>
@@ -10042,8 +10163,8 @@ function LearnFold({ id, title, blurb, badge, open, onToggle, tour, children }) 
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
             style={{ flexShrink: 0, marginTop: 2, transform: open ? "rotate(180deg)" : "none", transition: REDUCED ? "none" : "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>
         </button>
-      </h2>
-      <div id={`learn-fold-${id}`} hidden={!open} className="px-4 pb-4">
+      </H>
+      <div id={`learn-fold-${id}`} hidden={!open} className={soft ? "px-3 pb-3" : "px-4 pb-4"}>
         {open && children}
       </div>
     </section>
@@ -10371,14 +10492,18 @@ function CaregiverNote() {
     try { window.localStorage.setItem(KEY, next ? "open" : "closed"); } catch (e) { /* not critical */ }
   };
   return (
-    <section className="p-4 mb-4 rounded-lg" aria-labelledby="caregiver-note"
+    <section className="px-4 py-2 mb-4 rounded-lg" aria-labelledby="caregiver-note"
       style={{ background: C.accentSoft, border: `1px solid ${C.line}` }}>
-      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center justify-between text-left focus:outline-none focus:ring-2 rounded-sm">
-        <h3 id="caregiver-note" className="text-base font-bold" style={{ color: C.ink }}>A note for caregivers</h3>
-        <span aria-hidden="true" style={{ color: C.muted }}>{open ? "▾" : "▸"}</span>
-      </button>
+      <h3 className="text-base font-bold">
+        <button type="button" onClick={toggle} aria-expanded={open} data-caregiver-toggle
+          className="fx-press w-full flex items-center justify-between gap-3 text-left focus:outline-none focus:ring-2 rounded-sm" style={{ minHeight: 44, color: C.ink }}>
+          <span id="caregiver-note">A note for caregivers</span>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+            style={{ flexShrink: 0, transform: open ? "rotate(180deg)" : "none", transition: REDUCED ? "none" : "transform 150ms" }}><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+      </h3>
       {open && (
-        <div className="mt-2">
+        <div className="mt-1 pb-2">
           <p className="text-sm mb-2">
             Sometimes it's a caregiver who keeps this record for someone they love. If that's you, thank you. The
             appointments, the medicines, the late nights and the worry all make a real difference.
@@ -10396,6 +10521,8 @@ function CaregiverNote() {
     </section>
   );
 }
+
+const PHOTO_ALBUM = `${APP_INFO.name} Photo Album`;
 
 function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) {
   const [introSeen, setIntroSeen] = useState(() => { try { return window.localStorage.getItem(JOURNAL_INTRO_KEY) === "seen"; } catch (e) { return false; } });
@@ -10458,7 +10585,7 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
     return (
       <div>
         <div className="flex items-start justify-between gap-2 mb-1">
-          <h2 className="text-xl font-bold">Pictures</h2>
+          <h2 className="text-xl font-bold">{PHOTO_ALBUM}</h2>
           <button onClick={() => setGallery(false)} className="text-sm underline font-bold mt-1" style={{ color: C.accent, flexShrink: 0 }}>Back to the journal</button>
         </div>
         <p className="text-sm mb-4" style={{ color: C.muted }}>
@@ -10488,11 +10615,6 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
       <div className="flex items-start justify-between gap-2 mb-1">
         <h2 className="text-xl font-bold">{JOURNAL_TITLE}</h2>
         <div className="flex items-center gap-4 mt-1" style={{ flexShrink: 0 }}>
-          {allPics.length > 0 && (
-            <button onClick={() => { setWriting(false); setEditing(null); setGallery(true); }} className="text-sm underline font-bold" style={{ color: C.accent }}>
-              {`Pictures (${allPics.length})`}
-            </button>
-          )}
           <button onClick={() => setShowIntro(true)} className="text-sm underline font-bold" style={{ color: C.accent }}>About</button>
         </div>
       </div>
@@ -10508,6 +10630,15 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
           className="fx-press w-full flex items-center justify-center gap-2 py-4 mb-4 rounded-lg text-lg font-bold focus:outline-none focus:ring-2"
           style={{ background: C.accent, color: C.onAccent }}>
           <PenIcon /> New entry
+        </button>
+      )}
+      {/* The way to every picture: a big block button (Eric, Dec 12, 2026). It was a small "Pictures" link. */}
+      {!writing && (
+        <button onClick={() => { setEditing(null); setGallery(true); }} data-photo-album
+          className="fx-press w-full flex flex-col items-center justify-center py-4 px-3 mb-4 rounded-lg text-lg font-bold text-center focus:outline-none focus:ring-2"
+          style={{ background: C.surface, color: C.accent, border: `2px solid ${C.accent}`, minHeight: 64 }}>
+          <span className="flex items-center justify-center gap-2"><CameraIcon /><span>{PHOTO_ALBUM}</span></span>
+          {allPics.length > 0 && <span className="text-sm font-normal mt-1" style={{ color: C.muted }}>{`Pictures (${allPics.length})`}</span>}
         </button>
       )}
       {journal.length > 4 && (
@@ -10742,6 +10873,7 @@ function FabryTracker() {
   const [showSettings, setShowSettings] = useState(false);
   const [terms, setTerms] = useState(null); // null while loading, then { version, date } or false
   const [showTerms, setShowTerms] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   useEffect(() => {
     (async () => {
       try {
@@ -11536,6 +11668,10 @@ function FabryTracker() {
   const trendsRef = useRef(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfSaved, setPdfSaved] = useState(null); // { filename, where: "ios" | "android" | "share", opened } after a save in the app
+  // The Data tab's "Export data" section is folded. It opens by itself when one of its boxes or notes has something to
+  // show (for example after "Back up now" on the Trends page), so nothing is ever hidden behind the fold.
+  const exportShowing = exportAsk === "backup" || exportAsk === "csv" || exportAsk === "pdf" || Boolean(pdfSaved) || Boolean(exported && exported.kind !== "csvai");
+  useEffect(() => { if (exportShowing) setLearnOpen((x) => (x.export ? x : { ...x, export: true })); }, [exportShowing]);
   const saveTrendsPdf = async () => {
     if (pdfBusy) return;
     setPdfBusy(true);
@@ -14031,7 +14167,9 @@ function FabryTracker() {
             </LearnFold>
             </div>
 
-            <h2 className="text-lg font-bold mb-2 mt-8">About the developers</h2>
+            <div className="mt-8">
+            <LearnFold id="developers" title="About the developers" open={learnOpen.developers} onToggle={() => toggleLearn("developers")}
+              blurb="Who made this app.">
             {APP_INFO.developers.map((dev) => (
               <section key={dev.name} className="p-4 mb-3 rounded-lg"
                 style={{ background: C.surface, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.accent}` }}>
@@ -14048,6 +14186,8 @@ function FabryTracker() {
                 <p className="text-base" style={{ color: C.ink }}>{dev.bio}</p>
               </section>
             ))}
+            </LearnFold>
+            </div>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               {APP_INFO.name} helps you keep track of your health. It does not give medical advice and is not a
               substitute for care from your medical team.{" "}
@@ -14075,8 +14215,19 @@ function FabryTracker() {
 
         {tab === "profile" && (
           <div>
-            <h2 className="text-lg font-bold mb-2">Profile</h2>
-            <div data-tour="profile-details" className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+            {/* Reflections and Expressions comes first on the You tab. */}
+            <section className="p-4 mb-5 rounded-lg" data-tour="you-journal" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+              <h2 className="text-base font-bold mb-1">{JOURNAL_TITLE}</h2>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Write how you're feeling, or save pictures, poems and song lyrics. It stays on this phone.
+              </p>
+              <Button onClick={() => setTab("journal")}>Open the journal</Button>
+            </section>
+
+            {/* Profile starts open; Family and Share start folded (Eric, Dec 12, 2026). Folded or open is not saved. */}
+            <LearnFold id="profile" tour="profile-details" title="Profile" open={learnOpen.profile !== false}
+              onToggle={() => setLearnOpen((x) => ({ ...x, profile: x.profile === false }))}
+              blurb="Name, condition, birth date and other details for this record.">
               <Field label={activePerson.id === SELF ? "Your first name (optional)" : "First name"}>
                 <input className={inputCls} style={inputStyle} value={activePerson.name} maxLength={40}
                   onChange={(e) => renamePerson(activePerson.id, e.target.value)} />
@@ -14143,30 +14294,23 @@ function FabryTracker() {
                 </select>
               </Field>
               <ProfileHeight entries={data.entries} profile={data.profile} units={units} onSave={saveHeight} />
-            </div>
+            </LearnFold>
 
-            <h2 id="family" className="text-lg font-bold mb-1 mt-2" style={{ scrollMarginTop: 72 }}>Family</h2>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>
-              Everything here stays on this phone unless you choose to share a copy.
-            </p>
-            <div data-tour="profile-family">
-              <PeopleCard people={people} onSwitch={openPerson} onAdd={addPerson} onRemove={removePerson}
+            <div id="family" style={{ scrollMarginTop: 72 }}>
+            <LearnFold id="family" tour="profile-family" title="Family" open={learnOpen.family} onToggle={() => toggleLearn("family")}
+              blurb="The people on this phone. Add a family member or switch records.">
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Everything here stays on this phone unless you choose to share a copy.
+              </p>
+              <PeopleCard bare people={people} onSwitch={openPerson} onAdd={addPerson} onRemove={removePerson}
                 onImport={importShared} currentMutation={data.profile.mutation} currentCondition={cond.id} condNameOf={condNameOf}
                 ownerBirthDate={((records[SELF] || EMPTY).profile || {}).birthDate || ""} />
+            </LearnFold>
             </div>
-            <div data-tour="profile-share">
-              <ShareCard key={people.active} data={data} person={activePerson} />
-            </div>
-
-            <section className="p-4 mb-5 rounded-lg" data-tour="you-journal" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h2 className="text-base font-bold mb-1">{JOURNAL_TITLE}</h2>
-              <p className="text-sm mb-3" style={{ color: C.muted }}>
-                Write how you're feeling, or save pictures, poems and song lyrics. It stays on this phone.
-              </p>
-              <Button onClick={() => setTab("journal")}>Open the journal</Button>
-            </section>
-
-            {IOS_APP && <AppleWatchCard />}
+            <LearnFold id="share" tour="profile-share" title="Share with a family member" open={learnOpen.share} onToggle={() => toggleLearn("share")}
+              blurb="Send a copy of this record to someone you trust.">
+              <ShareCard bare key={people.active} data={data} person={activePerson} />
+            </LearnFold>
           </div>
         )}
 
@@ -14189,8 +14333,9 @@ function FabryTracker() {
               </button>
             </section>
 
-            <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>
+            {/* Use AI, Export data: folded like the Learn tab sections, with one line on what's inside (Eric, Dec 12, 2026). */}
+            <LearnFold id="ai" tour="profile-ai" title="Using artificial intelligence (AI) with your results" open={learnOpen.ai} onToggle={() => toggleLearn("ai")}
+              blurb="Copy your results into an AI tool of your choice and ask it questions.">
               <p className="text-sm mb-2">
                 Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export a spreadsheet made for
                 AI (CSV), then copy and paste it into the AI assistant of your choice and ask it questions, such as:
@@ -14269,10 +14414,12 @@ function FabryTracker() {
                   )}
                 </div>
               )}
-            </section>
+            </LearnFold>
 
-            <div data-tour="profile-backup">
-            <h2 id="export" className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h2>
+            <div id="export" style={{ scrollMarginTop: 72 }}>
+            <LearnFold id="export" tour="profile-backup" title="Export data" open={learnOpen.export} onToggle={() => toggleLearn("export")}
+              blurb="Save a backup, a spreadsheet (CSV) or a PDF of the charts.">
+            <h3 className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h3>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
               spreadsheet file is easiest to share with your care team.
@@ -14288,7 +14435,6 @@ function FabryTracker() {
             <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
               {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
             </p>
-            </div>
             {exportAsk === "backup" && (
               <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
             )}
@@ -14381,6 +14527,8 @@ function FabryTracker() {
                 </div>
               </div>
             )}
+            </LearnFold>
+            </div>
 
             <div data-tour="profile-restore">
               <h2 className="text-base font-bold mb-2 mt-5">Restore from a backup</h2>
@@ -14489,7 +14637,9 @@ function FabryTracker() {
         onPassword={() => { setShowSettings(false); setShowPassword(true); }}
         onNewCode={() => { setShowSettings(false); setShowNewCode(true); }}
         onConnect={() => { setShowSettings(false); setConnect({ stage: "intro" }); }} lastImport={data.lastImport}
-        portalLinks={data.portalLinks} onStopLink={unlinkPortal}
+        portalLinks={data.portalLinks} onStopLink={unlinkPortal} record={data}
+        onStopHealth={() => { healthAutoStop("healthAuto"); healthAutoStop("healthRecordsAuto"); }}
+        onPrivacy={() => { setShowSettings(false); setShowPrivacy(true); }}
         onAppleHealth={() => { setShowSettings(false); setAppleHealth(true); }} lastHealth={data.lastHealth}
         onHealthRecords={() => { setShowSettings(false); setHealthRecords(true); }}
         onClose={() => setShowSettings(false)} />}
@@ -14511,6 +14661,7 @@ function FabryTracker() {
           onClose={() => setConnect(null)} onSeeCharts={() => { setConnect(null); setTab("trends"); }} />
       )}
       {showTerms && <TermsDialog accepted={terms} onClose={() => setShowTerms(false)} />}
+      {showPrivacy && <PrivacyDialog onClose={() => setShowPrivacy(false)} />}
       {tableSpec && <DataTableDialog key={`${table.kind}-${table.id || ""}`} title={tableSpec.title} note={tableSpec.note}
         columns={tableSpec.columns} rows={tableSpec.rows} add={tableSpec.add} onClose={() => setTable(null)} />}
       {askDelete && <ConfirmDialog title={askDelete.title} detail={askDelete.detail}
@@ -14524,10 +14675,11 @@ function FabryTracker() {
           onNever={() => { writeAsk({ ...readAsk(), never: true }); setAskReview(false); }} />
       )}
       {showPeople && <PeopleSheet people={people} condNameOf={condNameOf} onSwitch={(id) => (id === people.active ? setShowPeople(false) : openPerson(id))}
-        onManage={() => { setShowPeople(false); setTab("profile"); setTimeout(() => { const el = document.getElementById("family"); if (el) el.scrollIntoView({ block: "start" }); }, 80); }}
+        onManage={() => { setShowPeople(false); setTab("profile"); setLearnOpen((x) => ({ ...x, family: true })); setTimeout(() => { const el = document.getElementById("family"); if (el) el.scrollIntoView({ block: "start" }); }, 80); }}
         onClose={() => setShowPeople(false)} />}
       {tourOn && <Tour onClose={() => { endTour(); setTab("trends"); }} onSample={loadSample} hasEntries={data.entries.length > 0}
         onTab={(t) => setTab((cur) => (cur === t ? cur : t))}
+        onFold={(id) => setLearnOpen((x) => (x[id] ? x : { ...x, [id]: true }))}
         quickLog={hasQuickLog(cond)} epic={region !== "eu"} />}
       {IOS_APP && watchVoice.length > 0 && !watchLater && (
         <WatchReviewDialog key={watchVoice.map((v) => v.id).join("|")} items={watchVoice} records={records} people={people.list}
