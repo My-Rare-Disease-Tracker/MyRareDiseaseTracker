@@ -6484,6 +6484,7 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "profile-ai",
     fallback: "profile-backup",
+    top: true,
     title: "Using artificial intelligence (AI) with your results",
     body: `To ask an artificial intelligence (AI) assistant about your results, export the spreadsheet for AI (CSV) and paste it in. It is made without a name, birth date or exact dates. Putting your results into an AI tool is your choice and your responsibility. ${APP_INFO.name} is not responsible for that decision, for what the tool does with your information or for any AI's answers. AI doesn't replace your doctor.`,
   },
