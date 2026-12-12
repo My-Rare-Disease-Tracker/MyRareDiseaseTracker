@@ -8,10 +8,11 @@
 //   jump   an adult's height, or a weight within a week, changed more than a body can.
 // A flagged value can still be saved: the person checks it against their report and decides.
 
-// The plausible span for each test, in the unit the app saves in (see METRICS in App.jsx).
+// The plausible span for each test, in the unit the app saves in (see METRICS in App.jsx). Tests whose result is often
+// reported as too low to measure ("<0.30") start at 0, because such a result is saved as 0.
 export const USUAL = {
-  gb3: [0.1, 50],
-  lysoGb3: [0.1, 600],
+  gb3: [0, 50],
+  lysoGb3: [0, 600],
   creatinine: [0.3, 18],
   heightCm: [45, 230],
   weight: [3, 800],
@@ -38,21 +39,21 @@ export const USUAL = {
   tg: [15, 8000],
   alt: [2, 15000],
   ast: [2, 20000],
-  tsh: [0.005, 300],
+  tsh: [0, 300],
   cysC: [0.2, 12],
   bun: [2, 300],
   urbc: [0, 1000],
   ublood: [0, 3],
   alb: [0.8, 6.5],
   glucose: [20, 1500],
-  bili: [0.1, 50],
+  bili: [0, 50],
   igg: [50, 6000],
   wbc: [0.3, 150],
   sodium: [100, 180],
   inr: [0.5, 15],
   c3: [1, 500],
   c4: [0.5, 200],
-  igg4: [0.1, 6000],
+  igg4: [0, 6000],
   ldh: [20, 30000],
   hapto: [0, 1000],
   tkv: [50, 20000],

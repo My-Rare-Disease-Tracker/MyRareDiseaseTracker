@@ -30,9 +30,9 @@ const TESTS = [
   { metric: "upcr", re: /prot(?:ein)?\w*\.?\s*(?:[/:-]|\bto\b|-to-)\s*cr\w*(?:\s*ratio)?|prot(?:ein)?\w*[\s,]+creat\w*[\s,]+ratio|\bupcr\b|\burine pcr\b|\bu?pr\s*\/\s*cr\b|\bp\s*\/\s*c ratio\b/, units: ["mg/g", "mg/mmol"], typ: [10, 40000], more: { "g/g": 1000, "mg/mg": 1000 } },
   // Fabry's two markers go by many names: Lyso-Gb3, Lyso-GL3, lyso-GL-3, "Lyso GL 3", globotriaosylsphingosine; Gb3,
   // GL3, GL-3, globotriaosylceramide, ceramide trihexoside (CTH). A text reader can also see the L of GL3 as an I or a 1.
-  { metric: "lysoGb3", re: /lyso[\s-]*g[bli1](?:-?3|\s3(?![.,]?\d))|lyso[\s-]*globotriaosyl\w*|globotriaosylsphingosine|lyso[\s-]*(?:cth|ceramide trihexoside)/, units: ["nmol/l"], typ: [0.1, 400],
+  { metric: "lysoGb3", re: /[li1]ys[o0][\s-]*[g6c]\s?[bli1](?:-\s?3|3|\s3(?![.,]?\d))|lyso[\s-]*globotriaosyl\w*|globotriaosylsphingosine|lyso[\s-]*(?:cth|ceramide trihexoside)/, units: ["nmol/l"], typ: [0.1, 400],
     more: { "ng/ml": 1 / 0.786, "ug/l": 1 / 0.786, "pmol/ml": 1 } },
-  { metric: "gb3", re: /globotriaosylceramide|ceramide trihexosides?|trihexosylceramide|\b(?:gb|gl)(?:-?3|\s3(?![.,]?\d))\b|\bcth\b/, not: /lyso|urin|orina|harn|(?:^|[\sa-z0-9])-g[bl]-?3/, units: ["ug/ml"], typ: [0.1, 60] },
+  { metric: "gb3", re: /globotriaosylceramide|ceramide trihexosides?|trihexosylceramide|\b(?:gb|gl)(?:-?3|\s3(?![.,]?\d))\b|\bcth\b/, not: /[li1]ys[o0]|urin|orina|harn|(?:^|[\sa-z0-9])-g[bl]-?3/, units: ["ug/ml"], typ: [0.1, 60] },
   { metric: "lysoGb1", re: /lyso[\s-]*g[bli1](?:-?1|\s1(?![.,]?\d))|glucosylsphingosine|glucopsychosine|\bglcsph\b/, units: ["ng/ml"], typ: [0.1, 2000] },
   { metric: "hba1c", re: /h(?:ae|a|e)moglobin\w*\s*a1c|\bhb\s*a1c\b|\bhgb\s*a1c\b|\bhba1c\b|\ba1c\b|glycated h(?:ae|a|e)moglobin|glyco(?:sylated )?h(?:ae|a|e)moglobin|(?:glycated|glycosylated) h[bg]b?\b|h(?:ae|a|e)moglobin\w* glic\w+/, not: /estimated|average|\beag\b/, units: ["%", "mmol/mol"], typ: [3, 18] },
   { metric: "flcRatio", re: /kappa\s*[/:-]?\s*lambda(?:[^0-9]{0,24}ratio)?|\bk\s*\/\s*l\s+ratio\b|\bflc\s+ratio\b/, units: [""], typ: [0.01, 500] },
@@ -388,13 +388,31 @@ const unglue = (words) => words.flatMap((w) => {
 // A result printed inside a drawn box reads as "|__4.27__|" or "L_4.27_]": the lines of the box are taken off the
 // number, and words that are only box lines are dropped. A footnote mark printed small after a name ("plasma01",
 // the lab's code on LabCorp reports) is taken off the word.
-const unbox = (words) => words.flatMap((w) => {
-  if (/^(?:l?_+[|\]]?|[|_[\]])$/i.test(w.t)) return [];
-  const m = /^(?:l?_+|[|[\]]+_*)?([<>≤≥]?\d+(?:[.,]\d+)?)(?:_+[|[\]]*|[|[\]]+)?$/i.exec(w.t);
-  if (m && m[1] !== w.t) return [{ ...w, t: m[1] }];
-  const f = /^([a-z]{4,}[,;]?)0[1-9]$/i.exec(w.t);
-  return f ? [{ ...w, t: f[1] }] : [w];
-});
+// A "less than" sign as a reader may give it ("‹0.30", "＜0.30"), a box line stuck to it ("L<0.30", "—<0.30"), a
+// missing leading zero ("<.30") and a letter O for a zero ("<0.3O") are put right. This is done only for a number that
+// carries the sign, where there is no doubt that a number is meant.
+const signed = (t) => {
+  let v = t.replace(/^[‹〈⟨˂﹤＜«](?=$|[\d.Oo])/, "<").replace(/^[›〉⟩˃﹥＞»](?=$|[\d.Oo])/, ">");
+  v = v.replace(/^[lLiI|[\]_—–-]+(?=[<>][\d.Oo])/, "");
+  if (/^[<>][\dOo]*[.,]?[\dOo]+[.,;]?$/.test(v) && /\d/.test(v)) v = v.replace(/[Oo]/g, "0").replace(/^([<>])([.,])/, "$10$2");
+  return v;
+};
+const unbox = (words) => {
+  const out = words.flatMap((w) => {
+    const t = signed(w.t);
+    if (t !== w.t) w = { ...w, t };
+    if (/^(?:l?_+[|\]]?|[|_[\]])$/i.test(w.t)) return [];
+    const m = /^(?:l?_+|[|[\]]+_*)?([<>≤≥]?\d+(?:[.,]\d+)?)(?:_+[|[\]]*|[|[\]]+)?$/i.exec(w.t);
+    if (m && m[1] !== w.t) return [{ ...w, t: m[1] }];
+    const f = /^([a-z]{4,}[,;]?)0[1-9]$/i.exec(w.t);
+    return f ? [{ ...w, t: f[1] }] : [w];
+  });
+  // "< 0.30" read as two words is one number.
+  for (let k = out.length - 2; k >= 0; k--) {
+    if (/^[<>≤≥]$/.test(out[k].t) && /^(?:\d|[.,]\d)/.test(out[k + 1].t)) out.splice(k, 2, { ...out[k], t: signed(out[k].t + out[k + 1].t), x2: out[k + 1].x2 });
+  }
+  return out;
+};
 function makeLine(list) {
   const words = unbox(unglue(list));
   let text = "";
@@ -428,7 +446,7 @@ const center = (w) => (w.x + w.x2) / 2;
 // ---------- Numbers ----------
 // "1.18", "1,18", "1,200", "1.18H", "<0.5". Returns { value, censored } or null.
 function readNumber(tok, region) {
-  const m = /^([<>≤≥]?)=?(\d{1,7}(?:[.,]\d{1,4})*)(?:\*|\(?[hl]\)?|high|low)?[,;]?$/i.exec(tok);
+  const m = /^([<>≤≥]?)=?(\d{1,7}(?:[.,]\d{1,4})*)(?:\*|\(?[hl]\)?|high|low)?[.,;]?$/i.exec(tok);
   if (!m) return null;
   let s = m[2];
   const commas = (s.match(/,/g) || []).length, dots = (s.match(/\./g) || []).length;
@@ -443,7 +461,7 @@ const DOSE_WORD = /^(?:mg|mcg|ug|g|gm|grams?|units?|iu|meq|ml|tab(?:let)?s?|cap(
 const FOOTNOTE = /^[0o][1-9il]$/i;
 const FLAG_TOK = /^(?:\(?[hl]\)?|\*+|high|low|abnormal|normal|a|c|critical|!+|↑|↓)$/i;
 // Words allowed between a test's name and its number ("Creatinine, Serum: 1.18").
-const BETWEEN = /^(?:serum|plasma|blood|whole|total|count|ct|complement|component|24|24h|24hr|24-hour|24-hr|h|hr|hrs|hours?|timed|collection|excretion|output|wbc|leu[ck]ocytes?|white|cells?|light|lt|chains?|flc|quant|urine|urinary|urin|orina|random|spot|ur|u|level|result|value|fasting|cholesterol|chol|c|mass|activity|concentration|conc|test|assay|quant\w*|direct|calc\w*|high|sensitiv\w*|hs|intact|free|s|p|b|se|pl|t|i|25|oh|25-oh|hydroxy|25-hydroxy|iii?|gen|5th|generation|suero|sangre|plasmatic[oa]|serique|im|in|\W+)$/;
+const BETWEEN = /^(?:serum|plasma|blood|whole|total|count|ct|complement|component|24|24h|24hr|24-hour|24-hr|h|hr|hrs|hours?|timed|collection|excretion|output|wbc|leu[ck]ocytes?|white|cells?|light|lt|chains?|flc|quant|urine|urinary|urin|orina|random|spot|ur|u|level|result|value|fasting|cholesterol|chol|c|mass|activity|concentration|conc|test|assay|quant\w*|direct|calc\w*|high|sensitiv\w*|hs|intact|free|s|p|b|se|pl|t|i|25|oh|25-oh|hydroxy|25-hydroxy|iii?|gen|5th|generation|suero|sangre|plasmatic[oa]|serique|im|in|l|\W+)$/;
 
 // The test a line names, if any: { test, s, e } (where the name sits in the folded text).
 function testsOn(line) {
@@ -549,7 +567,8 @@ function stackedDates(block, opts) {
 // noDate }. noDate: results read in full except for their date (the same shape with date ""), so the patient can be
 // asked for it; `undated` also counts numbers that couldn't be placed at all.
 // flags: "unit" (assumed), "date" (not clearly stated), "unusual" (outside the usual span of values), "below" and
-// "above" (the report says "<0.30" or ">150": the value is the limit, not a measured number; `limit` is how it was printed).
+// "above" (the report says "<0.30" or ">150": not a measured number. A "<" result has the value 0, a ">" result has
+// the limit as its value; `limit` is how it was printed).
 export function findLabs(pages, { allowed = null, region = "us", latest } = {}) {
   const opts = { region, latest: latest || new Date().toISOString().slice(0, 10) };
   const found = [];
@@ -622,9 +641,11 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
       if (sign) flags.push(/[<≤]/.test(sign) ? "below" : "above");
       else if (!inTyp(test, saved)) flags.push("unusual");
       const shown = SHOW_UNIT[cleanUnit(unit)] || unit;
-      const out = { metric: test.metric, date: when ? when.date : "", value: Math.round(saved * 1e4) / 1e4, unit: shown,
+      // A result printed as "<0.30" was too low to measure: it counts as 0 (the owner's rule). `limit` keeps what was printed.
+      const below = /[<≤]/.test(sign);
+      const out = { metric: test.metric, date: when ? when.date : "", value: below ? 0 : Math.round(saved * 1e4) / 1e4, unit: shown,
         page: pg.page, text: line.raw.slice(0, 140), flags };
-      if (sign) out.limit = `${/[<≤]/.test(sign) ? "<" : ">"}${n.raw} ${shown}`.trim();
+      if (sign) out.limit = `${below ? "<" : ">"}${n.raw} ${shown}`.trim();
       (when ? found : noDate).push(out);
     };
 
@@ -663,12 +684,15 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         .filter((x, _, all) => {
           // "0.60 - 1.30" written as three words is the normal range, not two results.
           const dash = (k) => /^(?:-|to)$/.test(line.fw[k] || "");
-          const num = (k) => all.some((y) => y.k === k);
+          const num = (k) => all.some((y) => y.k === k && !/^0[1-9]$/.test(y.w.t));
           return !(dash(x.k + 1) && num(x.k + 2)) && !(dash(x.k - 1) && num(x.k - 2));
         })
         // A footnote mark after the name ("GL-3, plasma 01 4.27") is not a result (no result is printed "01"),
         // and the earlier result in a "Previous Result and Date" column is read on its own (see prevOf).
-        .filter((x) => !/^0[1-9]$/.test(x.w.t) && !dates[i].some((d) => d.prev && d.prev.k === x.k));
+        .filter((x) => !/^0[1-9]$/.test(x.w.t) && !dates[i].some((d) => d.prev && d.prev.k === x.k))
+        // In a results table the footnote mark can also be read as "0", "1" or "0l": not the result when a number
+        // with a decimal point or a "<" follows it.
+        .filter((x, _, all) => !(prevHead && /^(?:[01]|0[il])$/i.test(x.w.t) && all.some((y) => y.k > x.k && /[<>≤≥.,]/.test(y.w.t.replace(/[.,;]$/, "")))));
 
       // A row of dates with no test on it starts a table with dates across the top.
       if (!named.length && own.length >= 2 && new Set(own.map((d) => d.date)).size >= 2 && own.every((d) => !d.label)) {
@@ -744,8 +768,8 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
             return !(readNumber(w.t, region) || isRangeTok(w.t) || FLAG_TOK.test(w.t) || /^(?:-|–|to|at|\d{1,2}:\d{2}(?::\d{2})?(?:am|pm)?|am|pm|[([]?(?:ref\.?|reference|range|normal):?)$/.test(t)
               || looksLikeUnit(w.t.replace(/^[([]|[)\]]$/g, "")) || toSaved(col.test, 1, w.t) !== null);
           });
-          if (numberWords.length === 1 && !numberWords[0].n.censored && !extra) {
-            push(col.test, numberWords[0].n.value, unitNear(line, col.test, numberWords[0].k + 1, "") || col.unit, { date: own[0].date, sure: true }, line);
+          if (numberWords.length === 1 && !extra) {
+            push(col.test, numberWords[0].n, unitNear(line, col.test, numberWords[0].k + 1, "") || col.unit, { date: own[0].date, sure: true }, line);
           } else testCols = null;
           return;
         }
@@ -753,7 +777,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         numberWords.forEach(({ w, n }) => {
           // The nearest heading, test or not, so a number under "eGFR" is never taken for the test beside it.
           const col = nearest(testCols, center(w));
-          if (col && col.test && !n.censored) push(col.test, n.value, col.unit, { date: own[0].date, sure: true }, line);
+          if (col && col.test) push(col.test, n, col.unit, { date: own[0].date, sure: true }, line);
         });
         return;
       }
@@ -776,7 +800,9 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
           const nx = lines[j];
           if (testsOn(nx).some((x) => pick(x, nameRegion(nx, x)))) break;
           let k = 0;
-          while (k < nx.words.length && k < 3 && /^(?:your|value|result|results|:)$/.test(nx.fw[k].replace(/:$/, ""))) k++;
+          // Words that may stand before the number: "Your value:", the specimen, a footnote mark, a line of a drawn box.
+          const lead = (q) => /^(?:your|value|result|results|serum|plasma|blood|l|\W*)$/.test(nx.fw[q].replace(/[^a-z0-9]+$/, "")) || FOOTNOTE.test(nx.fw[q]) || /^0[1-9]$/.test(nx.fw[q]);
+          while (k < nx.words.length && k < 4 && lead(k)) k++;
           const n = k < nx.words.length ? readNumber(nx.words[k].t, region) : null;
           if (!n) continue;
           const after = nx.fw[k + 1] || "";
@@ -785,7 +811,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
           const u = nx.words[k + 1] ? nx.words[k + 1].t : "";
           let unit = (u && toSaved(h.test, 1, u) !== null && !readNumber(u, region)) ? { unit: u } : null;
           // Under a "Current Result" heading, a line that is only the number is the result of the name above it.
-          const alone = prevHead && nx.words.every((w, q) => q === k || FLAG_TOK.test(w.t));
+          const alone = prevHead && nx.words.every((w, q) => q <= k || FLAG_TOK.test(w.t) || !/[a-z0-9]/i.test(w.t));
           if (!unit && alone) unit = unitInNotes(j, h.test) || { unit: guessUnit(h.test, n.value, region), fromNotes: true };
           if (unit || (h.test.units[0] === "" && !u)) {
             const ownNx = dates[j].filter((d) => d.label !== "skip");
@@ -814,7 +840,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
               const u = line.words.slice(first).find((w) => toSaved(h.test, 1, w.t) !== null && !readNumber(w.t, region));
               return u ? { unit: u.t } : null;
             })();
-            placed.forEach((x) => { if (!x.n.censored) push(h.test, x.n.value, unitInfo, { date: x.col.date, sure: true }, line); });
+            placed.forEach((x) => push(h.test, x.n, unitInfo, { date: x.col.date, sure: true }, line));
             return;
           }
         }
@@ -822,7 +848,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         const val = after[0];
         // The result's own date may stand between the name and the number ("Creatinine 03/02/2023 1.18 mg/dL").
         const inDate = (j) => own.some((d) => line.fat[j] >= d.at && line.fat[j] < d.end) || /^(?:\d{1,2}:\d{2}(?::\d{2})?(?:am|pm)?|am|pm)$/.test(line.fw[j]);
-        for (let j = first; j < val.k; j++) if (!inDate(j) && !BETWEEN.test(line.fw[j].replace(/[^a-z0-9]+$/, "")) && !BETWEEN.test(foldText(line.words[j].t.replace(/[^A-Za-z0-9]+$/, ""))) && !FOOTNOTE.test(line.fw[j]) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
+        for (let j = first; j < val.k; j++) if (!inDate(j) && !BETWEEN.test(line.fw[j].replace(/[^a-z0-9]+$/, "")) && !BETWEEN.test(foldText(line.words[j].t.replace(/[^A-Za-z0-9]+$/, ""))) && !FOOTNOTE.test(line.fw[j]) && !(prevHead && /^(?:[01]|0[il]|[-–—|_]+)$/i.test(line.words[j].t)) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
         let between = 0;
         for (let j = first; j < val.k; j++) if (!inDate(j)) between++;
         if (between > 5) return;

@@ -67,7 +67,7 @@ assert.deepEqual([got.labs, got.meds, got.undated], [[], [], 2]);
 // A medication list stays a medication list: its doses are not read as lab results.
 got = both("med-list-tilt2");
 assert.deepEqual(got.labs, []);
-assert.deepEqual(got.meds, ["Lisinopril 10 mg", "Vitamin D 2000 units", "Potassium Chloride 20 mEq", "Migalastat 123 mg"]);
+assert.deepEqual(got.meds, ["Lisinopril 10 mg", "Vitamin D 2000 units", "Potassium Chloride 20 mEq", "Migalastat (Galafold) 123 mg"]);
 // The other charted labs (24-hour urine tests, complement, clotting times, kidney volume), as real reader output of tilted photos.
 got = both("stone-report-tilt2");
 assert.deepEqual(got.labs.map((x) => x.replace(" 2026-11-02", "")), ["uvol 2450", "uCitrate 512", "uCalcium 188", "uox 45", "uCystine 310", "uPh 6.5", "uOsm 480", "ssCaOx 8.2"]);

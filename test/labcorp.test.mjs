@@ -37,7 +37,7 @@ The reference interval (< 0.30 ng/mL) was determined using
 plasma from 120 non-disease adults (26 female and 94 male).`;
 const HEAD = "Test Current Result and Flag Previous Result and Date";
 const page = (g, l) => `3, plasma\n${HEAD}\n${g}\n${NOTES_G}\nLyso-GL-3, plasma\n${HEAD}\n${l}\n${NOTES_L}\nPage 2 of 2`;
-const BOTH = ["gb3 4.27 no date [unit]", "lysoGb3 0.3817 no date (<0.30 ng/mL) [unit,below]"];
+const BOTH = ["gb3 4.27 no date [unit]", "lysoGb3 0 no date (<0.30 ng/mL) [unit,below]"];
 
 // The page as photographed: both results are read, with the unit taken from the lab's notes (µg/mL and ng/mL) and
 // marked for checking. There is no date, so they are handed back as "noDate" for the patient to date. None of the
@@ -60,7 +60,7 @@ assert.deepEqual(got.found, ["gb3 5.1 2026-05-03 [unit]", "lysoGb3 0.5725 2026-0
 assert.deepEqual(got.noDate, BOTH);
 // With the collection date on the page and the Units column in the picture.
 got = text(`Date Collected: 11/02/2026\n${page("GL-3, plasma 01 4.27 High 5.10 05/03/2026 ug/mL 1.37-4.04", "Lyso-GL-3, plasma 01 <0.30 <0.30 05/03/2026 ng/mL")}`);
-assert.deepEqual(got.found, ["gb3 5.1 2026-05-03 []", "gb3 4.27 2026-11-02 []", "lysoGb3 0.3817 2026-05-03 (<0.30 ng/mL) [below]", "lysoGb3 0.3817 2026-11-02 (<0.30 ng/mL) [below]"]);
+assert.deepEqual(got.found, ["gb3 5.1 2026-05-03 []", "gb3 4.27 2026-11-02 []", "lysoGb3 0 2026-05-03 (<0.30 ng/mL) [below]", "lysoGb3 0 2026-11-02 (<0.30 ng/mL) [below]"]);
 assert.deepEqual(got.noDate, []);
 // Only an earlier result on the row (the current one isn't a number): it is not taken for the current result.
 got = text(`Date Collected: 11/02/2026\n${page("GL-3, plasma 01 4.27", "Lyso-GL-3, plasma 01 0.45 05/03/2026")}`);
@@ -74,7 +74,7 @@ for (const l of ["-GL-3, plasma 01 <0.30", "o-GL-3, plasma 01 0.45", "so-GL-3, p
 
 // Below and above the lab's limit, on any report: the limit is offered, marked so the patient decides.
 got = text("Collected 11/02/2026\nCreatinine <0.20 mg/dL\nLyso-Gb3 >150 ng/mL\nLDL 88 mg/dL <100");
-assert.deepEqual(got.found, ["creatinine 0.2 2026-11-02 (<0.20 mg/dL) [below]", "lysoGb3 190.8397 2026-11-02 (>150 ng/mL) [above]", "ldl 88 2026-11-02 []"]);
+assert.deepEqual(got.found, ["creatinine 0 2026-11-02 (<0.20 mg/dL) [below]", "lysoGb3 190.8397 2026-11-02 (>150 ng/mL) [above]", "ldl 88 2026-11-02 []"]);
 // A normal range under a name is still not a result.
 assert.deepEqual(text("Collected 11/02/2026\nCreatinine\n<1.30 mg/dL\n1.18 mg/dL").found, ["creatinine 1.18 2026-11-02 []"]);
 // The unit from notes is only taken from the lab's notes, never from another test's row.
@@ -94,11 +94,40 @@ assert.deepEqual([got.found, got.noDate, got.meds], [[], BOTH, []]);
 got = photo("labcorp-previous-tiltback");
 assert.deepEqual([got.found, got.noDate, got.meds], [["gb3 5.1 2026-05-03 [unit]", "lysoGb3 0.5725 2026-05-03 [unit]"], BOTH, []]);
 got = photo("labcorp-full-tilt2");
-assert.deepEqual(got.found, ["gb3 5.1 2026-05-03 []", "gb3 4.27 2026-11-02 []", "lysoGb3 0.5725 2026-05-03 []", "lysoGb3 0.3817 2026-11-02 (<0.30 ng/mL) [below]"]);
+assert.deepEqual(got.found, ["gb3 5.1 2026-05-03 []", "gb3 4.27 2026-11-02 []", "lysoGb3 0.5725 2026-05-03 []", "lysoGb3 0 2026-11-02 (<0.30 ng/mL) [below]"]);
 assert.deepEqual([got.noDate, got.meds], [[], []]);
 // Eric's own photo (of a computer screen), read by Tesseract after smoothing the screen's pattern. Tesseract can't
 // read the lower half through the pattern; what it does read gives the GL-3 result and no medicine.
 got = photo("labcorp-screen-photo");
 assert.deepEqual([got.found, got.noDate, got.meds], [[], ["gb3 4.27 no date [unit]"], []]);
+
+// The "<0.30" row as a phone's text reader may hand it over: the sign as its own word or as a look-alike character,
+// lines of the drawn box stuck to the number, the footnote mark read as "0", "1" or "0l", the number on the line
+// below, and small misreadings of the name. Each one must give GL-3 4.27 and Lyso-GL-3 as 0 (printed "<...").
+{
+  const HEAD = "Test Current Result and Flag Previous Result and Date";
+  const LYSO_NOTES = `Lyso-GL-3 (globotriaosylsphingosine), a potential biomarker
+in Fabry disease, is extracted from plasma, separated by
+Results less than 0.30 ng/mL are below the quantitation
+limit.
+The reference interval (< 0.30 ng/mL) was determined using
+plasma from 120 non-disease adults (26 female and 94 male).`;
+  const rows = ["Lyso-GL-3, plasma 01 <0.30", "Lyso-GL-3, plasma 01 < 0.30", "Lyso-GL-3, plasma 01 ‹0.30", "Lyso-GL-3, plasma 01 ＜0.30", "Lyso-GL-3, plasma 01 ≤0.30",
+    "Lyso-GL-3, plasma 01 〈0.30", "Lyso-GL-3, plasma 01 «0.30", "Lyso-GL-3, plasma 01 L<0.30", "Lyso-GL-3, plasma 01 L <0.30 ]", "Lyso-GL-3, plasma 01 |<0.30|",
+    "Lyso-GL-3, plasma 01 <0.30_", "Lyso-GL-3, plasma 01 <0,30", "Lyso-GL-3, plasma 01 <.30", "Lyso-GL-3, plasma 01 <0.3O", "Lyso-GL-3, plasma 01 <O.30",
+    "Lyso-GL-3, plasma 01 <0.30.", "Lyso-GL-3, plasma 01 - <0.30", "Lyso-GL-3, plasma 01 —<0.30", "Lyso-GL-3, plasma 01\n<0.30", "Lyso-GL-3, plasma 01\n< 0.30",
+    "Lyso-GL-3, plasma 01\nL <0.30 ]", "Lyso-GL-3, plasma 01\n‹0.30", "<0.30\nLyso-GL-3, plasma 01", "Lyso-GL-3, plasma\n01\n<0.30", "Lyso-GL-3,\nplasma 01 <0.30",
+    "Lyso-GL-3, plasma01 <0.30", "Lyso-GL-3,plasma01 <0.30", "Lyso-GL-3, plasma⁰¹ <0.30", "Lyso-GL-3, plasma 0 <0.30", "Lyso-GL-3, plasma 1 <0.30",
+    "Lyso-GL-3, plasma 01 02 <0.30", "Lyso-GL-3, plasma o1 <0.30", "Lyso-GL-3, plasma 0l <0.30", "Lyso-GL-3, plasma 0 1 <0.30", "Iyso-GL-3, plasma 01 <0.30",
+    "Lys0-GL-3, plasma 01 <0.30", "Lyso-GL3, plasma 01 <0.30", "Lyso-GL-3 , plasma 01 <0.30", "Lyso- GL-3, plasma 01 <0.30", "Lyso -GL-3, plasma 01 <0.30",
+    "Lyso-G L-3, plasma 01 <0.30", "Lyso-GL- 3, plasma 01 <0.30", "Lyso-GI-3, plasma 01 <0.30", "Lyso-Gl-3, plasma 01 <0.30", "Lyso-6L-3, plasma 01 <0.30",
+    "LysoGL-3, plasma 01 <0.30", "Lyso-GL-3. plasma 01 <0.30", "Lyso-CL-3, plasma 01 <0.30"];
+  for (const row of rows) {
+    const out = findLabs([{ page: 1, lines: linesFromText(`GL-3, plasma\n${HEAD}\nGL-3, plasma 01 4.27\nLyso-GL-3, plasma\n${HEAD}\n${row}\n${LYSO_NOTES}`) }], { latest: "2026-12-11" });
+    const brief = out.noDate.map((x) => `${x.metric} ${x.value} ${x.flags.includes("below") ? "below" : ""}`.trim());
+    assert.deepEqual([out.found.length, brief], [0, ["gb3 4.27", "lysoGb3 0 below"]], row);
+    assert.match(out.noDate[1].limit, /^<0?[.,]?3/, row);
+  }
+}
 
 console.log("labcorp: all tests passed");

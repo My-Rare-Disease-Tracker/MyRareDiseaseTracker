@@ -54,7 +54,7 @@ const page = [
 const found = medsFromLines(page, idx);
 assert.deepEqual(found.map((f) => [f.name, f.dose, f.freq, f.med]), [
   ["Lisinopril", "10 mg", "qd", "acei"],
-  ["Migalastat", "123 mg", "qod", "migalastat"],
+  ["Migalastat (Galafold)", "123 mg", "qod", "migalastat"],
   ["Tiopronin", "200 mg", "tid", "custom"],
   ["Atorvastatin", "40 mg", "qd", "statin"],
   ["Omeprazole", "", "", "custom"],
@@ -113,7 +113,18 @@ assert.equal(drugKey({ generic: "Lisinopril" }), "lisinopril");
   assert.equal(looksLikeLabLine("Vitamin D3 2000 units daily"), false);
   assert.equal(looksLikeLabLine("Potassium chloride 20 mEq daily"), false);
   assert.deepEqual(medsFromLines(report, idx, { skipLabLines: true }).map((m) => m.name), ["Aspirin"]);
-  assert.ok(medsFromLines(report, idx).length > 1, "without the option the old behavior is unchanged");
+  // A name that is also a lab test is a medicine only when the page says how much or how it is taken.
+  const full = buildMedIndex([{ id: "magnesiumSupp" }, { id: "opioid" }, { id: "cni" }, { id: "allopurinol" }, { id: "insulin" }, { id: "custom" }],
+    ["magnesiumSupp", "opioid", "cni", "allopurinol", "insulin", "custom"], []);
+  const names = (lines) => medsFromLines(lines, full, { skipLabLines: true }).map((m) => `${m.name}${m.dose ? ` ${m.dose}` : ""}`);
+  assert.deepEqual(names(["Sodium 140", "Potassium 4.1", "Chloride 102", "CO2 24", "Calcium 9.4", "Magnesium 2.1", "Phosphorus 3.4", "Magnesium", "Calcium Magnesium Phosphorus",
+    "Magnesium 2.1 1.9 2.0", "Insulin 12.4", "Iron 85", "Zinc 78", "Vitamin B12 460", "Testosterone 412"]), []);
+  // No word is added to a name: "Magnesium" stays "Magnesium", and each medicine keeps the name written on the page.
+  // ("Mag-Ox 400 mg" is the same medicine as the line above it, so it is listed once.)
+  assert.deepEqual(names(["Magnesium 400 mg daily", "Magnesium oxide 400 mg", "Mag-Ox 400 mg", "Tramadol 50 mg", "Cyclosporine 100 mg twice daily", "Prograf 1 mg",
+    "Febuxostat 40 mg", "Insulin 10 units", "Lantus 20 units at bedtime", "Zinc 50 mg daily"]),
+  ["Magnesium 400 mg", "Magnesium Oxide 400 mg", "Tramadol 50 mg", "Cyclosporine 100 mg", "Tacrolimus (Prograf) 1 mg",
+    "Febuxostat 40 mg", "Insulin 10 units", "Lantus 20 units", "Zinc 50 mg"]);
 }
 
 console.log("medImport tests passed");

@@ -17,91 +17,102 @@ import { perDayFromText } from "./dose.js";
 import { namesLabOnly, labNameAt, foldText } from "./labText.js";
 
 // ---------- Names ----------
-// Names the app knows, for each of its own medicines (the generic name first). Brand names are matched too. A class
-// of medicines (like ACE inhibitors) gets its examples from the app (see buildMedIndex), with these brands.
+// Names the app knows, for each of its own medicines. A brand is written "brand=generic". A name with no "=" is
+// offered exactly as it is written on the page: one entry can hold several different medicines (tramadol and
+// oxycodone, tacrolimus and cyclosporine, "magnesium" and "magnesium oxide"), and no word is ever added to a name.
+// A class of medicines (like ACE inhibitors) gets its examples from the app (see buildMedIndex), with these brands.
 export const MED_ALIASES = {
-  migalastat: ["migalastat", "galafold"],
-  agala: ["agalsidase alfa", "replagal"],
-  agalb: ["agalsidase beta", "fabrazyme"],
-  pegun: ["pegunigalsidase alfa", "elfabrio"],
-  gabapentin: ["gabapentin", "neurontin", "gralise"],
-  pregabalin: ["pregabalin", "lyrica"],
-  carbamazepine: ["carbamazepine", "tegretol", "carbatrol", "epitol"],
-  amitriptyline: ["amitriptyline", "elavil"],
-  opioid: ["oxycodone", "hydrocodone", "morphine", "tramadol", "codeine", "hydromorphone", "fentanyl", "tapentadol", "methadone",
-    "percocet", "norco", "vicodin", "oxycontin", "ultram", "dilaudid", "nucynta"],
-  linaclotide: ["linaclotide", "linzess"],
-  furosemide: ["furosemide", "lasix"],
+  migalastat: ["migalastat", "galafold=migalastat"],
+  agala: ["agalsidase alfa", "replagal=agalsidase alfa"],
+  agalb: ["agalsidase beta", "fabrazyme=agalsidase beta"],
+  pegun: ["pegunigalsidase alfa", "elfabrio=pegunigalsidase alfa"],
+  gabapentin: ["gabapentin", "neurontin=gabapentin", "gralise=gabapentin"],
+  pregabalin: ["pregabalin", "lyrica=pregabalin"],
+  carbamazepine: ["carbamazepine", "tegretol=carbamazepine", "carbatrol=carbamazepine", "epitol=carbamazepine"],
+  amitriptyline: ["amitriptyline", "elavil=amitriptyline"],
+  opioid: ["oxycodone", "hydrocodone", "morphine", "tramadol", "codeine", "hydromorphone", "fentanyl", "tapentadol",
+    "methadone", "percocet", "norco", "vicodin", "oxycontin=oxycodone", "ultram=tramadol", "dilaudid=hydromorphone",
+    "nucynta=tapentadol"],
+  linaclotide: ["linaclotide", "linzess=linaclotide"],
+  furosemide: ["furosemide", "lasix=furosemide"],
   agalEnzyme: ["beano"],
   cysteamineIR: ["cystagon"],
   cysteamineDR: ["procysbi"],
   cysteamineEye: ["cystaran", "cystadrops"],
-  potassiumSupp: ["potassium chloride", "klor con", "k dur", "klor-con"],
+  potassiumSupp: ["potassium chloride", "klor con=potassium chloride", "k dur=potassium chloride", "klor-con=potassium chloride"],
   bicarbSupp: ["sodium bicarbonate", "bicitra"],
   phosSupp: ["k phos", "phospha", "neutra phos", "potassium phosphate", "sodium phosphate"],
-  growthHormone: ["somatropin", "genotropin", "norditropin", "humatrope", "omnitrope", "saizen", "nutropin"],
-  levothyroxine: ["levothyroxine", "synthroid", "levoxyl", "unithroid", "euthyrox", "tirosint"],
-  levocarnitine: ["levocarnitine", "carnitor"],
-  burosumab: ["burosumab", "crysvita"],
-  activeVitD: ["calcitriol", "rocaltrol", "alfacalcidol", "one alpha", "paricalcitol", "zemplar", "doxercalciferol", "hectorol"],
-  cinacalcet: ["cinacalcet", "sensipar"],
-  setmelanotide: ["setmelanotide", "imcivree"],
-  metformin: ["metformin", "glucophage", "glumetza", "fortamet"],
-  glp1: ["semaglutide", "ozempic", "wegovy", "rybelsus", "tirzepatide", "mounjaro", "zepbound", "liraglutide", "victoza", "saxenda",
-    "dulaglutide", "trulicity", "exenatide", "byetta", "bydureon"],
-  insulin: ["insulin", "lantus", "humalog", "novolog", "basaglar", "tresiba", "levemir", "toujeo", "humulin", "novolin", "semglee", "admelog", "fiasp", "lyumjev"],
-  sulfonylurea: ["gliclazide", "glipizide", "glucotrol", "glimepiride", "amaryl", "glyburide", "diabeta", "glynase"],
-  magnesiumSupp: ["magnesium oxide", "mag ox", "magnesium chloride", "slow mag", "magnesium"],
-  allopurinol: ["allopurinol", "zyloprim", "febuxostat", "uloric"],
-  lumasiran: ["lumasiran", "oxlumo"],
-  nedosiran: ["nedosiran", "rivfloza"],
+  growthHormone: ["somatropin", "genotropin=somatropin", "norditropin=somatropin", "humatrope=somatropin",
+    "omnitrope=somatropin", "saizen=somatropin", "nutropin=somatropin"],
+  levothyroxine: ["levothyroxine", "synthroid=levothyroxine", "levoxyl=levothyroxine", "unithroid=levothyroxine",
+    "euthyrox=levothyroxine", "tirosint=levothyroxine"],
+  levocarnitine: ["levocarnitine", "carnitor=levocarnitine"],
+  burosumab: ["burosumab", "crysvita=burosumab"],
+  activeVitD: ["calcitriol", "rocaltrol=calcitriol", "alfacalcidol", "one alpha=alfacalcidol", "paricalcitol",
+    "zemplar=paricalcitol", "doxercalciferol", "hectorol=doxercalciferol"],
+  cinacalcet: ["cinacalcet", "sensipar=cinacalcet"],
+  setmelanotide: ["setmelanotide", "imcivree=setmelanotide"],
+  metformin: ["metformin", "glucophage=metformin", "glumetza=metformin", "fortamet=metformin"],
+  glp1: ["semaglutide", "ozempic=semaglutide", "wegovy=semaglutide", "rybelsus=semaglutide", "tirzepatide",
+    "mounjaro=tirzepatide", "zepbound=tirzepatide", "liraglutide", "victoza=liraglutide", "saxenda=liraglutide", "dulaglutide",
+    "trulicity=dulaglutide", "exenatide", "byetta=exenatide", "bydureon=exenatide"],
+  insulin: ["insulin", "lantus", "humalog", "novolog", "basaglar", "tresiba", "levemir", "toujeo", "humulin", "novolin",
+    "semglee", "admelog", "fiasp", "lyumjev"],
+  sulfonylurea: ["gliclazide", "glipizide", "glucotrol=glipizide", "glimepiride", "amaryl=glimepiride", "glyburide",
+    "diabeta=glyburide", "glynase=glyburide"],
+  magnesiumSupp: ["magnesium oxide", "mag ox=magnesium oxide", "magnesium chloride", "slow mag=magnesium chloride", "magnesium"],
+  allopurinol: ["allopurinol", "zyloprim=allopurinol", "febuxostat", "uloric=febuxostat"],
+  lumasiran: ["lumasiran", "oxlumo=lumasiran"],
+  nedosiran: ["nedosiran", "rivfloza=nedosiran"],
   pyridoxine: ["pyridoxine", "vitamin b6"],
-  citrate: ["potassium citrate", "urocit k", "sodium citrate"],
-  fibrate: ["fenofibrate", "tricor", "trilipix", "gemfibrozil", "lopid"],
+  citrate: ["potassium citrate", "urocit k=potassium citrate", "sodium citrate"],
+  fibrate: ["fenofibrate", "tricor=fenofibrate", "trilipix", "gemfibrozil", "lopid=gemfibrozil"],
   heartFailure: ["sacubitril", "entresto"],
-  imiglucerase: ["imiglucerase", "cerezyme"],
-  velaglucerase: ["velaglucerase", "vpriv"],
-  taliglucerase: ["taliglucerase", "elelyso"],
-  eliglustat: ["eliglustat", "cerdelga"],
+  imiglucerase: ["imiglucerase", "cerezyme=imiglucerase"],
+  velaglucerase: ["velaglucerase", "vpriv=velaglucerase"],
+  taliglucerase: ["taliglucerase", "elelyso=taliglucerase"],
+  eliglustat: ["eliglustat", "cerdelga=eliglustat"],
   miglustatGD: ["zavesca"],
-  bisphosphonate: ["alendronate", "fosamax", "risedronate", "actonel", "atelvia", "ibandronate", "boniva", "zoledronic acid", "reclast", "zometa"],
+  bisphosphonate: ["alendronate", "fosamax=alendronate", "risedronate", "actonel=risedronate", "atelvia=risedronate",
+    "ibandronate", "boniva=ibandronate", "zoledronic acid", "reclast=zoledronic acid", "zometa=zoledronic acid"],
   vitD3: ["cholecalciferol", "vitamin d3"],
-  vitD2: ["ergocalciferol", "vitamin d2", "drisdol"],
-  calcifediol: ["calcifediol", "rayaldee"],
+  vitD2: ["ergocalciferol", "vitamin d2", "drisdol=ergocalciferol"],
+  calcifediol: ["calcifediol", "rayaldee=calcifediol"],
   calciumVitD: ["calcium with vitamin d", "calcium vitamin d", "os cal", "caltrate"],
-  alglucosidase: ["alglucosidase", "lumizyme", "myozyme"],
-  avalglucosidase: ["avalglucosidase", "nexviazyme", "nexviadyme"],
-  cipaglucosidase: ["cipaglucosidase", "pombiliti", "opfolda"],
-  laronidase: ["laronidase", "aldurazyme"],
-  idursulfase: ["idursulfase", "elaprase"],
-  tividenofusp: ["tividenofusp", "avlayah"],
-  elosulfase: ["elosulfase", "vimizim"],
-  galsulfase: ["galsulfase", "naglazyme"],
-  vestronidase: ["vestronidase", "mepsevii"],
-  sparsentan: ["sparsentan", "filspari"],
-  atrasentan: ["atrasentan", "vanrafia"],
+  alglucosidase: ["alglucosidase", "lumizyme=alglucosidase", "myozyme=alglucosidase"],
+  avalglucosidase: ["avalglucosidase", "nexviazyme=avalglucosidase", "nexviadyme=avalglucosidase"],
+  cipaglucosidase: ["cipaglucosidase", "pombiliti=cipaglucosidase", "opfolda=cipaglucosidase"],
+  laronidase: ["laronidase", "aldurazyme=laronidase"],
+  idursulfase: ["idursulfase", "elaprase=idursulfase"],
+  tividenofusp: ["tividenofusp", "avlayah=tividenofusp"],
+  elosulfase: ["elosulfase", "vimizim=elosulfase"],
+  galsulfase: ["galsulfase", "naglazyme=galsulfase"],
+  vestronidase: ["vestronidase", "mepsevii=vestronidase"],
+  sparsentan: ["sparsentan", "filspari=sparsentan"],
+  atrasentan: ["atrasentan", "vanrafia=atrasentan"],
   tarpeyo: ["tarpeyo"],
-  iptacopan: ["iptacopan", "fabhalta"],
-  ravulizumab: ["ravulizumab", "ultomiris"],
-  sibeprenlimab: ["sibeprenlimab", "voyxact"],
-  atacicept: ["atacicept", "trutakna"],
-  mycophenolate: ["mycophenolate", "cellcept", "myfortic"],
-  hcq: ["hydroxychloroquine", "plaquenil"],
-  fishOil: ["fish oil", "omega 3", "lovaza", "icosapent", "vascepa"],
-  inebilizumab: ["inebilizumab", "uplizna"],
-  tolvaptan: ["tolvaptan", "jynarque", "jinarc", "samsca"],
-  pegcetacoplan: ["pegcetacoplan", "empaveli"],
-  eculizumab: ["eculizumab", "soliris"],
-  tiopronin: ["tiopronin", "thiola"],
-  penicillamine: ["penicillamine", "cuprimine", "depen"],
-  indomethacin: ["indomethacin", "indocin"],
-  fludrocortisone: ["fludrocortisone", "florinef"],
-  eltrombopag: ["eltrombopag", "promacta", "revolade"],
-  rituximab: ["rituximab", "rituxan", "truxima", "ruxience", "riabni"],
-  azathioprine: ["azathioprine", "imuran"],
-  cni: ["tacrolimus", "prograf", "envarsus", "astagraf", "cyclosporine", "ciclosporin", "neoral", "sandimmune", "gengraf"],
-  epo: ["epoetin", "epogen", "procrit", "retacrit", "darbepoetin", "aranesp", "mircera"],
-  calciumSupp: ["calcium carbonate", "tums", "calcium citrate", "citracal"],
+  iptacopan: ["iptacopan", "fabhalta=iptacopan"],
+  ravulizumab: ["ravulizumab", "ultomiris=ravulizumab"],
+  sibeprenlimab: ["sibeprenlimab", "voyxact=sibeprenlimab"],
+  atacicept: ["atacicept", "trutakna=atacicept"],
+  mycophenolate: ["mycophenolate", "cellcept=mycophenolate", "myfortic=mycophenolate"],
+  hcq: ["hydroxychloroquine", "plaquenil=hydroxychloroquine"],
+  fishOil: ["fish oil", "omega 3", "lovaza", "icosapent", "vascepa=icosapent"],
+  inebilizumab: ["inebilizumab", "uplizna=inebilizumab"],
+  tolvaptan: ["tolvaptan", "jynarque=tolvaptan", "jinarc=tolvaptan", "samsca=tolvaptan"],
+  pegcetacoplan: ["pegcetacoplan", "empaveli=pegcetacoplan"],
+  eculizumab: ["eculizumab", "soliris=eculizumab"],
+  tiopronin: ["tiopronin", "thiola=tiopronin"],
+  penicillamine: ["penicillamine", "cuprimine=penicillamine", "depen=penicillamine"],
+  indomethacin: ["indomethacin", "indocin=indomethacin"],
+  fludrocortisone: ["fludrocortisone", "florinef=fludrocortisone"],
+  eltrombopag: ["eltrombopag", "promacta=eltrombopag", "revolade=eltrombopag"],
+  rituximab: ["rituximab", "rituxan=rituximab", "truxima=rituximab", "ruxience=rituximab", "riabni=rituximab"],
+  azathioprine: ["azathioprine", "imuran=azathioprine"],
+  cni: ["tacrolimus", "prograf=tacrolimus", "envarsus=tacrolimus", "astagraf=tacrolimus", "cyclosporine", "ciclosporin",
+    "neoral=cyclosporine", "sandimmune=cyclosporine", "gengraf=cyclosporine"],
+  epo: ["epoetin", "epogen=epoetin", "procrit=epoetin", "retacrit=epoetin", "darbepoetin", "aranesp=darbepoetin", "mircera"],
+  calciumSupp: ["calcium carbonate", "tums=calcium carbonate", "calcium citrate", "citracal=calcium citrate"],
 };
 // Brand names for the examples in a class's "Which one?" list (the example itself is matched as written).
 export const CLASS_BRANDS = {
@@ -202,14 +213,17 @@ export function buildMedIndex(meds, offered, known = []) {
   // The app's own medicines.
   Object.entries(MED_ALIASES).forEach(([id, names]) => {
     if (!byId.has(id)) return;
-    const generic = titleCase(names[0]);
-    names.forEach((n) => add(n, { med: ok.has(id) ? id : "custom", customName: generic, generic, specific: true }));
+    names.forEach((entry) => {
+      const [n, g] = entry.split("=");
+      const generic = titleCase(g || n);
+      add(n, { med: ok.has(id) ? id : "custom", customName: g ? `${generic} (${titleCase(n)})` : generic, generic, specific: true });
+    });
   });
   // Other common medicines.
   COMMON.forEach((c) => {
     const [n, g] = c.split("=");
     const generic = titleCase(g || n);
-    add(n, { med: "custom", customName: generic, generic });
+    add(n, { med: "custom", customName: g ? `${generic} (${titleCase(n)})` : generic, generic });
   });
   // A name listed twice (furosemide is both "Furosemide (Lasix)" and a diuretic example): a medicine this condition
   // offers wins, then the app's own named medicine, then the first.
@@ -269,6 +283,10 @@ const NOT_A_MED = /^(allerg|patient|serum|plasma|specimen|component|analyte|name
 const LAB_NOTE = /\b(?:reference (?:interval|range)|normal range|results? (?:less|greater|below|above)|(?:less|greater) than|quantitation|limit of detection|detection limit|interval)\b/i;
 const FORM_WORDS = /\b(tablets?|tabs?|capsules?|caps?|oral|by mouth|po|solution|suspension|injection|injectable|inject|pen|vial|syringe|cream|ointment|patch|drops?|spray|inhaler|er|xr|xl|sr|dr|ec|cr|la|extended release|delayed release|chewable|liquid|powder|packet|subcutaneous|subq|sc|iv|im|topical|ophthalmic|nasal|take|takes|taking|use|apply|give)\b/gi;
 
+// Medicine names that are lab tests too.
+const LAB_ALSO = /^(?:magnesium|potassium|calcium|sodium|zinc|iron|copper|insulin|testosterone|estradiol|progesterone|thiamine|folic acid|folate|carnitine|levocarnitine|pyridoxine|vitamin [a-z]\d{0,2}|vitamin b ?\d{1,2})$/;
+const HOW_TAKEN = /\b(?:tablets?|tabs?|capsules?|caps?|by mouth|po|daily|nightly|bedtime|twice|times|every|weekly|monthly|as needed|prn|take|inject\w*|infusion|supplements?|gummy|gummies|chewable|liquid|powder|drops?|cream|gel|patch|pen|vial|units?)\b/i;
+
 // A medicine read from one line (plus the line after it, which often says how to take it), or null.
 // text: the line; next: the following lines (to find a dose or "how often" written under the name).
 export function medFromLine(text, index, next = []) {
@@ -305,6 +323,9 @@ export function medFromLine(text, index, next = []) {
     if (!dose) { const s2 = strengthOf(l); if (s2) dose = s2.text; }
     if (!freq) freq = freqFromText(l);
   }
+  // A name that is also a lab test ("Magnesium", "Iron", "Insulin", "Vitamin B12") is only a medicine when the page
+  // says how much or how it is taken. On a lab report it stands alone or with a result ("Magnesium 2.1").
+  if (known && LAB_ALSO.test(known.n) && !dose && !freq && !HOW_TAKEN.test(line)) return null;
   // "Take 2 tablets" of a "10 mg" tablet is 20 mg.
   const count = /\btake (\d(?:\.5)?|one|two|three|half|1\/2) (tablets?|capsules?|tabs?|caps?)\b/i.exec([line, ...next.slice(0, 1)].join(" "));
   if (dose && count) {
