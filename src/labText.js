@@ -41,7 +41,7 @@ const TESTS = [
   { metric: "phos", re: /phosphate\b|phosphorus\b|\bphos\b|\bfosforo\b|\bfosfato\b|\bphosphat\b|\bphosphore\b/, not: /alkalin|\balk\b|phosphatase|urin|lipid|kinase|tubular|\btrp\b|\btmp\b|dehydrogenase|glucose|pyridoxal/, units: ["mg/dl", "mmol/l"], typ: [0.8, 12] },
   { metric: "pth", re: /parathyroid hormone|\bpth\b|parathormon\w*|paratohormona|paratormona/, not: /related|pthrp/, units: ["pg/ml", "pmol/l"], typ: [1, 3000] },
   { metric: "calcium", re: /\bcalcium\b|\bcalcio\b|\bkalzium\b|\bcalcio\b|\bkalsium\b/, not: /urin|ioni[sz]ed|oxalate|24|corrected|adjusted|score|free|creat|phos|x\s*phos|orina|harn/, units: ["mg/dl", "mmol/l"], typ: [4, 16] },
-  { metric: "potassium", re: /\bpotassium\b|\bkalium\b|\bpotasio\b|\bpotassio\b|\bkalium\b/, not: /urin|orina|harn|24/, units: ["mmol/l"], typ: [1.5, 9] },
+  { metric: "potassium", re: /^k\+?(?=\s+[<>]?\d)|\bpotassium\b|\bkalium\b|\bpotasio\b|\bpotassio\b|\bkalium\b/, not: /urin|orina|harn|24/, units: ["mmol/l"], typ: [1.5, 9] },
   { metric: "bicarb", re: /bicarbonate?\b|\bco2\b|carbon dioxide|\bhco3\b|\btco2\b|bicarbonato/, not: /pco2|partial|urin|\bp\s*co2/, units: ["mmol/l"], typ: [5, 45] },
   { metric: "mg", re: /\bmagnesium\b|\bmagnesio\b/, not: /urin|\brbc\b|orina|harn|24/, units: ["mg/dl", "mmol/l"], typ: [0.5, 5] },
   { metric: "urate", re: /uric acid|\burate\b|acido urico|harnsaure|acide urique/, not: /urin|orina|24/, units: ["mg/dl", "umol/l"], typ: [0.5, 20] },
@@ -69,7 +69,7 @@ const TESTS = [
     { metric: "bili", re: /bilirubin\w*/, not: /direct|indirect|conjugated|urin|neonat|orina/, units: ["mg/dl", "umol/l"], typ: [0.1, 50] },
     { metric: "igg", re: /\bigg\b|immunoglobulin g\b/, not: /subclass|igg\s*[1-4]|antibod|index|\bcsf\b|anti|\bab\b|titer/, units: ["mg/dl", "g/l"], typ: [50, 6000] },
     { metric: "wbc", re: /\bwbc\b|white blood cells?\b|white cell count|leu[ck]ocytes?\b/, not: /urin|cystine|esterase|orina|harn|hpf|\bua\b/, units: ["10*3/ul"], typ: [0.3, 150] },
-    { metric: "sodium", re: /\bsodium\b|\bnatrium\b|\bsodio\b/, not: /urin|orina|harn|24|bicarbonate|fraction/, units: ["mmol/l"], typ: [100, 180] },
+    { metric: "sodium", re: /^na\+?(?=\s+[<>]?\d)|\bsodium\b|\bnatrium\b|\bsodio\b/, not: /urin|orina|harn|24|bicarbonate|fraction/, units: ["mmol/l"], typ: [100, 180] },
     { metric: "inr", re: /\binr\b/, units: [""], typ: [0.5, 15] },
   ] : []),
 ];
@@ -316,6 +316,26 @@ const SHOW_UNIT = { "mg/dl": "mg/dL", "umol/l": "µmol/L", "mmol/l": "mmol/L", "
   "miu/l": "mIU/L", "uiu/ml": "µIU/mL", "10^3/ul": "×10³/µL", "10^9/l": "×10⁹/L", "k/ul": "K/µL", "mg/24h": "mg/24 h", "mmol/24h": "mmol/24 h",
   "nmol/h/ml": "nmol/h/mL" };
 
+// Column headings over several lines: words that overlap across the page are one column. Returns the columns whose
+// heading reads as a date ([{ x, date }]), left to right.
+function stackedDates(block, opts) {
+  const words = block.flatMap((l, r) => l.words.map((w) => ({ ...w, r })));
+  const group = words.map((_, k) => k);
+  const top = (k) => (group[k] === k ? k : (group[k] = top(group[k])));
+  words.forEach((a, j) => words.forEach((b, k) => { if (k > j && a.r !== b.r && a.x < b.x2 && b.x < a.x2) group[top(k)] = top(j); }));
+  const cols = {};
+  words.forEach((w, k) => { (cols[top(k)] = cols[top(k)] || []).push(w); });
+  const out = [];
+  Object.values(cols).forEach((list) => {
+    if (!list.some((w) => w.r === 0) || new Set(list.map((w) => w.r)).size < 2) return;
+    const text = foldText([...list].sort((a, b) => a.r - b.r || a.x - b.x).map((w) => w.t).join(" "));
+    const d = findDates(text, opts);
+    if (d.length !== 1 || d[0].label) return;
+    out.push({ date: d[0].date, x: (Math.min(...list.map((w) => w.x)) + Math.max(...list.map((w) => w.x2))) / 2 });
+  });
+  return out.sort((a, b) => a.x - b.x);
+}
+
 // pages: [{ page, lines }] (lines from linesOf or linesFromText). allowed: the tests this person's condition charts
 // (a Set of ids, or null for all). Returns { found: [{ metric, date, value, unit, page, text, flags }], undated, badUnit }.
 // flags: "unit" (assumed), "date" (not clearly stated), "unusual" (outside the usual span of values).
@@ -357,7 +377,19 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
 
     let dateCols = null; // dates across the top: [{ x, date }]
     let testCols = null; // tests across the top: [{ x, test, unit }]
+    let skipTo = -1; // the lines of a column heading already read
+    const namesTest = (l) => testsOn(l).some((h) => fits(h.test, nameRegion(l, h)));
     lines.forEach((line, i) => {
+      if (i < skipTo) return;
+      // Dates across the top written over two or three lines ("NOV 19" / "2012" / "14:32"): words that sit above one
+      // another are joined into one heading per column, and each column's heading is read for a date.
+      for (const n of [3, 2]) {
+        const block = lines.slice(i, i + n);
+        // No line of it may hold a whole date of its own (a line of dates is read below, the usual way).
+        if (block.length < n || block.some((l, k) => dates[i + k].length) || block.some(namesTest)) continue;
+        const cols = stackedDates(block, opts);
+        if (cols.length >= 2) { dateCols = cols; testCols = null; skipTo = i + n; return; }
+      }
       const hits = testsOn(line);
       hits.forEach((h, k) => { h.from = k ? hits[k - 1].e : 0; h.region = nameRegion(line, h, k + 1 < hits.length ? hits[k + 1].s : undefined); });
       const named = hits.filter((h) => fits(h.test, h.region));
@@ -438,7 +470,9 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         // One test per row, under a row of dates.
         if (dateCols) {
           const placed = after.map((x) => ({ ...x, col: nearest(dateCols, center(x.w)) })).filter((x) => x.col);
-          if (placed.length >= 2 || (placed.length === 1 && after.length === 1)) {
+          // Numbers to the right of the last date column (a reference range, "< 5") don't count against it.
+          const edge = dateCols[dateCols.length - 1].x + (dateCols.length > 1 ? spacing(dateCols) * 0.45 : 0);
+          if (placed.length >= 2 || (placed.length === 1 && after.filter((x) => center(x.w) <= edge).length === 1)) {
             const unitInfo = unitNear(line, h.test, line.words.length, h.region) || (() => {
               const u = line.words.slice(first).find((w) => toSaved(h.test, 1, w.t) !== null && !readNumber(w.t, region));
               return u ? { unit: u.t } : null;

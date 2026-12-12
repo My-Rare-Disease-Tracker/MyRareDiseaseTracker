@@ -237,7 +237,11 @@ export function findMed(text, index) {
 const STRENGTH = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(mg|mcg|µg|μg|ug|g|grams?|units?|iu|meq|ml|%)(?:\s*\/\s*(\d+(?:\.\d+)?)?\s*(ml|actuation|spray|puff|hr|h|dose))?(?![a-z0-9/])/i;
 const UNIT_NAMES = { "µg": "mcg", "μg": "mcg", ug: "mcg", gram: "g", grams: "g", unit: "units", iu: "units", meq: "mEq" };
 export function strengthOf(text) {
-  const m = STRENGTH.exec(String(text || ""));
+  // A number straight after a colon is part of a time ("13:25 units" in a lab table's heading), not a strength.
+  const str = String(text || "");
+  const re = new RegExp(STRENGTH.source, "gi");
+  let m;
+  while ((m = re.exec(str)) && /[\d:]/.test(str[m.index - 1] || "")) { /* look further along */ }
   if (!m) return null;
   const unit = UNIT_NAMES[m[2].toLowerCase()] || m[2].toLowerCase();
   const per = m[4] ? `/${m[3] || ""}${m[3] ? " " : ""}${m[4].toLowerCase() === "ml" ? "mL" : m[4].toLowerCase()}` : "";
@@ -258,7 +262,7 @@ export function freqFromText(text) {
 
 // ---------- Reading a medication list (photo or PDF) ----------
 // Words that start lines which are not medicines (headings, the patient's details, allergies, lab results).
-const NOT_A_MED = /^(allerg|patient|name|dob|date of birth|birth|mrn|address|phone|tel|fax|page|printed|provider|prescriber|pharmacy|refills?|qty|quantity|dispense|sig|instructions?|diagnos|problem|lab|result|reference|vital|blood pressure|bp|pulse|weight|height|temp|signature|signed|reviewed|ordered|start date|end date|last|next|visit|appointment|follow|note|comment|discontinued|stopped|stop taking)\b/i;
+const NOT_A_MED = /^(allerg|patient|serum|plasma|specimen|component|analyte|name|dob|date of birth|birth|mrn|address|phone|tel|fax|page|printed|provider|prescriber|pharmacy|refills?|qty|quantity|dispense|sig|instructions?|diagnos|problem|lab|result|reference|vital|blood pressure|bp|pulse|weight|height|temp|signature|signed|reviewed|ordered|start date|end date|last|next|visit|appointment|follow|note|comment|discontinued|stopped|stop taking)\b/i;
 const FORM_WORDS = /\b(tablets?|tabs?|capsules?|caps?|oral|by mouth|po|solution|suspension|injection|injectable|inject|pen|vial|syringe|cream|ointment|patch|drops?|spray|inhaler|er|xr|xl|sr|dr|ec|cr|la|extended release|delayed release|chewable|liquid|powder|packet|subcutaneous|subq|sc|iv|im|topical|ophthalmic|nasal|take|takes|taking|use|apply|give)\b/gi;
 
 // A medicine read from one line (plus the line after it, which often says how to take it), or null.
