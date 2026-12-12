@@ -4330,5 +4330,8 @@
   "Journal entries: {0}. Pictures: {1}.",
   "Pictures that couldn't be added to the backup: {0}.",
   "This backup holds pictures, so it's too big to copy as text. If nothing downloaded, export it again.",
-  "Restoring…"
+  "Restoring…",
+  "Log in with {0}?",
+  "Your phone checks your face or fingerprint itself. The app never sees or keeps it.",
+  "You can turn it on or off anytime in Settings."
 ]

@@ -4330,5 +4330,8 @@
   "Dagbokoppføringer: {0}. Bilder: {1}.",
   "Bilder som ikke kunne legges til i sikkerhetskopien: {0}.",
   "Denne sikkerhetskopien inneholder bilder, så den er for stor til å kopieres som tekst. Hvis ingenting ble lastet ned, eksporter den på nytt.",
-  "Gjenoppretter …"
+  "Gjenoppretter …",
+  "Logge inn med {0}?",
+  "Telefonen sjekker ansiktet eller fingeravtrykket ditt selv. Appen ser eller lagrer det aldri.",
+  "Du kan slå det på eller av når som helst i Innstillinger."
 ]

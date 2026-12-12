@@ -9591,6 +9591,63 @@ function RecoveryCodeScreen({ code, upgraded, onDone }) {
   );
 }
 
+// New account only: offer Face ID / Touch ID (iPhone) or fingerprint / face unlock (Android) right away. Optional:
+// "Not now" goes straight on, and it can be turned on or off later in Settings. Skipped when the phone has none set up.
+function BioOfferScreen({ onDone }) {
+  const [can, setCan] = useState(null); // null while asking the phone
+  const [state, setState] = useState({ busy: false, on: false, msg: "", err: false });
+  const doneRef = useRef(null);
+  useEffect(() => {
+    let live = true;
+    bioAvailable().then((ok) => { if (!live) return; if (ok && !bioEnabled()) setCan(true); else onDone(); }).catch(() => live && onDone());
+    return () => { live = false; };
+  }, []);
+  useEffect(() => { if (state.on && doneRef.current) doneRef.current.focus(); }, [state.on]);
+  if (!can) return null;
+  const name = BIO_NAME();
+  const turnOn = async () => {
+    setState({ busy: true, on: false, msg: "", err: false });
+    try {
+      await enableBio(tr(`Turn on ${name} for ${APP_INFO.name}`));
+      setState({ busy: false, on: true, err: false, msg: `Done. Next time, tap "Log in with ${name}".` });
+    } catch (e) {
+      setState({ busy: false, on: false, err: true, msg: e.message === "noprf"
+        ? `This phone or browser can't use ${name} for ${APP_INFO.name}. On iPhone it needs iOS 18 or newer. Keep using your password.`
+        : `${name} wasn't turned on. You can try again.` });
+    }
+  };
+  return (
+    <GateShell title={`Log in with ${name}?`}
+      intro={`Log in with ${name} instead of typing your password. Your password still works.`}>
+      <div data-gate="bio">
+        <p className="text-base mb-2">Your phone checks your face or fingerprint itself. The app never sees or keeps it.</p>
+        <p className="text-sm mb-4" style={{ color: C.muted }}>You can turn it on or off anytime in Settings.</p>
+        {state.msg && <p className="text-base mb-4 font-bold" role={state.err ? "alert" : "status"} style={{ color: state.err ? C.error : C.ink }}>{state.msg}</p>}
+        {state.on ? (
+          <button ref={doneRef} onClick={onDone} data-bio-continue
+            className="fx-press w-full py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2"
+            style={{ background: C.accent, color: C.onAccent }}>
+            Continue
+          </button>
+        ) : (
+          <>
+            <button onClick={turnOn} disabled={state.busy} data-bio-on
+              className="fx-press w-full py-3 mb-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
+              style={{ background: C.accent, color: C.onAccent }}>
+              {state.busy ? "Waiting…" : `Turn on ${name}`}
+            </button>
+            <button onClick={onDone} disabled={state.busy} data-bio-skip
+              className="fx-press w-full py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
+              style={{ background: C.surface, color: C.ink, border: `2px solid ${C.line}` }}>
+              Not now
+            </button>
+          </>
+        )}
+      </div>
+    </GateShell>
+  );
+}
+
 // "I forgot my password": the recovery code sets a new password. Erasing is the last resort.
 function ForgotPassword({ account, onDone, onBack }) {
   const [f, setF] = useState({ code: "", next: "", confirm: "", show: false });
@@ -10529,9 +10586,11 @@ export default function App() {
       </GateShell>
     );
   }
-  // First time: create account → save recovery code → terms → create profile → tour (the last three inside the app).
-  if (stage === "create") return <CreateAccount hasRecord={hasRecord} onDone={(c) => { setCode({ code: c }); setStage("code"); }} />;
-  if (stage === "code") return <RecoveryCodeScreen code={code.code} upgraded={code.upgraded} onDone={() => { setCode(null); setStage("open"); }} />;
+  // First time: create account → save recovery code → offer Face ID / fingerprint → terms → create profile → tour
+  // (the last three inside the app).
+  if (stage === "create") return <CreateAccount hasRecord={hasRecord} onDone={(c) => { setCode({ code: c, fresh: true }); setStage("code"); }} />;
+  if (stage === "code") return <RecoveryCodeScreen code={code.code} upgraded={code.upgraded} onDone={() => { const fresh = code.fresh; setCode(null); setStage(fresh ? "bio" : "open"); }} />;
+  if (stage === "bio") return <BioOfferScreen onDone={() => setStage("open")} />;
   if (stage === "forgot") return <ForgotPassword account={readAccount()} onDone={() => setStage("open")} onBack={() => setStage("login")} />;
   if (stage === "login") {
     return <LogIn account={readAccount()} onForgot={() => setStage("forgot")}
