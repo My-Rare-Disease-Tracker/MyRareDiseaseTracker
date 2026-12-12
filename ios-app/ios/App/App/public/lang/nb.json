@@ -4383,5 +4383,13 @@
   "Trykk på tannhjulet øverst på skjermen for å logge ut, endre passordet, slå på Face ID eller innlogging med fingeravtrykk, velge hvilke varsler du får, gjøre teksten større eller fargene sterkere, bytte mellom lyst og mørkt utseende, lese bruksvilkårene og personvernerklæringen, kontakte oss og spille av denne omvisningen igjen.",
   "Apple Watch og automatisk import",
   "På iPhone er det også i Innstillinger du finner Apple Watch-appen når en klokke er paret, og der du kan stoppe automatisk import fra Apple Health eller Epic.",
-  "Begynn med å importere de nyeste resultatene dine med Importer data, skrive dem inn på Resultater-fanen, eller registrere hvordan du har det i dag."
+  "Begynn med å importere de nyeste resultatene dine med Importer data, skrive dem inn på Resultater-fanen, eller registrere hvordan du har det i dag.",
+  "Resultater funnet uten dato: {0}",
+  "Datoen disse prøvene ble tatt, står ikke på bildet. Den står vanligvis øverst på første side av rapporten. Skriv den inn her for å kontrollere og legge til disse resultatene.",
+  "Datoen prøvene ble tatt",
+  "Bruk denne datoen",
+  "Utelat disse",
+  "Lesing av laboratorieresultater fra et bilde kan gi varierende resultater. Hvis de samme feilene dukker opp igjen og igjen, er det mer nøyaktig å skrive inn resultatene for hånd.",
+  "Rapporten din sier {0}. Det betyr at resultatet var for lavt til at laboratoriet kunne måle det. Hvis du legger det til, lagres det som {1}.",
+  "Rapporten din sier {0}. Det betyr at resultatet var for høyt til at laboratoriet kunne måle det. Hvis du legger det til, lagres det som {1}."
 ]

@@ -32,7 +32,7 @@ const TESTS = [
   // GL3, GL-3, globotriaosylceramide, ceramide trihexoside (CTH). A text reader can also see the L of GL3 as an I or a 1.
   { metric: "lysoGb3", re: /lyso[\s-]*g[bli1](?:-?3|\s3(?![.,]?\d))|lyso[\s-]*globotriaosyl\w*|globotriaosylsphingosine|lyso[\s-]*(?:cth|ceramide trihexoside)/, units: ["nmol/l"], typ: [0.1, 400],
     more: { "ng/ml": 1 / 0.786, "ug/l": 1 / 0.786, "pmol/ml": 1 } },
-  { metric: "gb3", re: /globotriaosylceramide|ceramide trihexosides?|trihexosylceramide|\b(?:gb|gl)(?:-?3|\s3(?![.,]?\d))\b|\bcth\b/, not: /lyso|urin|orina|harn/, units: ["ug/ml"], typ: [0.1, 60] },
+  { metric: "gb3", re: /globotriaosylceramide|ceramide trihexosides?|trihexosylceramide|\b(?:gb|gl)(?:-?3|\s3(?![.,]?\d))\b|\bcth\b/, not: /lyso|urin|orina|harn|(?:^|[\sa-z0-9])-g[bl]-?3/, units: ["ug/ml"], typ: [0.1, 60] },
   { metric: "lysoGb1", re: /lyso[\s-]*g[bli1](?:-?1|\s1(?![.,]?\d))|glucosylsphingosine|glucopsychosine|\bglcsph\b/, units: ["ng/ml"], typ: [0.1, 2000] },
   { metric: "hba1c", re: /h(?:ae|a|e)moglobin\w*\s*a1c|\bhb\s*a1c\b|\bhgb\s*a1c\b|\bhba1c\b|\ba1c\b|glycated h(?:ae|a|e)moglobin|glyco(?:sylated )?h(?:ae|a|e)moglobin|(?:glycated|glycosylated) h[bg]b?\b|h(?:ae|a|e)moglobin\w* glic\w+/, not: /estimated|average|\beag\b/, units: ["%", "mmol/mol"], typ: [3, 18] },
   { metric: "flcRatio", re: /kappa\s*[/:-]?\s*lambda(?:[^0-9]{0,24}ratio)?|\bk\s*\/\s*l\s+ratio\b|\bflc\s+ratio\b/, units: [""], typ: [0.01, 500] },
@@ -385,8 +385,18 @@ const unglue = (words) => words.flatMap((w) => {
   const cut = w.x + (w.x2 - w.x) * (m[1].length / w.t.length);
   return [{ t: m[1], x: w.x, x2: cut }, { t: m[2], x: cut, x2: w.x2 }];
 });
+// A result printed inside a drawn box reads as "|__4.27__|" or "L_4.27_]": the lines of the box are taken off the
+// number, and words that are only box lines are dropped. A footnote mark printed small after a name ("plasma01",
+// the lab's code on LabCorp reports) is taken off the word.
+const unbox = (words) => words.flatMap((w) => {
+  if (/^(?:l?_+[|\]]?|[|_[\]])$/i.test(w.t)) return [];
+  const m = /^(?:l?_+|[|[\]]+_*)?([<>≤≥]?\d+(?:[.,]\d+)?)(?:_+[|[\]]*|[|[\]]+)?$/i.exec(w.t);
+  if (m && m[1] !== w.t) return [{ ...w, t: m[1] }];
+  const f = /^([a-z]{4,}[,;]?)0[1-9]$/i.exec(w.t);
+  return f ? [{ ...w, t: f[1] }] : [w];
+});
 function makeLine(list) {
-  const words = unglue(list);
+  const words = unbox(unglue(list));
   let text = "";
   const at = [];
   words.forEach((w, i) => { if (i) text += " "; at.push(text.length); text += w.t; });
@@ -426,10 +436,11 @@ function readNumber(tok, region) {
   else if (commas > 1 || dots > 1) s = s.replace(/[.,]/g, "");
   else if (commas) s = region === "us" && /,\d{3}$/.test(s) ? s.replace(",", "") : s.replace(",", ".");
   const value = Number(s);
-  return isFinite(value) ? { value, censored: Boolean(m[1]) } : null;
+  return isFinite(value) ? { value, censored: Boolean(m[1]), sign: m[1], raw: s } : null;
 }
 const isRangeTok = (t) => /^[<>≤≥]?\d+(?:[.,]\d+)?[-–]\d+(?:[.,]\d+)?$/.test(t);
 const DOSE_WORD = /^(?:mg|mcg|ug|g|gm|grams?|units?|iu|meq|ml|tab(?:let)?s?|cap(?:sule)?s?|puffs?|drops?|sprays?|packets?)[,;.]?$/;
+const FOOTNOTE = /^[0o][1-9il]$/i;
 const FLAG_TOK = /^(?:\(?[hl]\)?|\*+|high|low|abnormal|normal|a|c|critical|!+|↑|↓)$/i;
 // Words allowed between a test's name and its number ("Creatinine, Serum: 1.18").
 const BETWEEN = /^(?:serum|plasma|blood|whole|total|count|ct|complement|component|24|24h|24hr|24-hour|24-hr|h|hr|hrs|hours?|timed|collection|excretion|output|wbc|leu[ck]ocytes?|white|cells?|light|lt|chains?|flc|quant|urine|urinary|urin|orina|random|spot|ur|u|level|result|value|fasting|cholesterol|chol|c|mass|activity|concentration|conc|test|assay|quant\w*|direct|calc\w*|high|sensitiv\w*|hs|intact|free|s|p|b|se|pl|t|i|25|oh|25-oh|hydroxy|25-hydroxy|iii?|gen|5th|generation|suero|sangre|plasmatic[oa]|serique|im|in|\W+)$/;
@@ -534,16 +545,52 @@ function stackedDates(block, opts) {
 }
 
 // pages: [{ page, lines }] (lines from linesOf or linesFromText). allowed: the tests this person's condition charts
-// (a Set of ids, or null for all). Returns { found: [{ metric, date, value, unit, page, text, flags }], undated, badUnit }.
-// flags: "unit" (assumed), "date" (not clearly stated), "unusual" (outside the usual span of values).
+// (a Set of ids, or null for all). Returns { found: [{ metric, date, value, unit, page, text, flags }], undated, badUnit,
+// noDate }. noDate: results read in full except for their date (the same shape with date ""), so the patient can be
+// asked for it; `undated` also counts numbers that couldn't be placed at all.
+// flags: "unit" (assumed), "date" (not clearly stated), "unusual" (outside the usual span of values), "below" and
+// "above" (the report says "<0.30" or ">150": the value is the limit, not a measured number; `limit` is how it was printed).
 export function findLabs(pages, { allowed = null, region = "us", latest } = {}) {
   const opts = { region, latest: latest || new Date().toISOString().slice(0, 10) };
   const found = [];
+  const noDate = [];
   let undated = 0, badUnit = 0;
   let carry = ""; // the last clear date on an earlier page
   (pages || []).forEach((pg) => {
     const lines = (pg.lines || []).map(foldedLine);
     const dates = lines.map((l) => findDates(l.text, opts));
+    // A report with a "Previous Result and Date" column beside the current result (LabCorp): a number with a date
+    // right after it is the earlier result and its own date. That date must never be given to the current result.
+    let prevHead = false;
+    lines.forEach((l, i) => {
+      // (A reader can split a heading's words, so the heading is looked for with the spaces taken out.)
+      if (/previousresult|resultanddate|currentresultandflag/.test(l.text.replace(/\s+/g, ""))) { prevHead = true; return; }
+      if (!prevHead) return;
+      dates[i].forEach((d) => {
+        const k = wordAt(l, d.at);
+        const n = k > 0 ? readNumber(l.words[k - 1].t, region) : null;
+        if (n && !isRangeTok(l.words[k - 1].t)) { d.prev = { k: k - 1, n }; d.label = "skip"; }
+      });
+    });
+    // The unit of a result printed without one, when the lab's own notes under the result give it ("Results less
+    // than 0.30 ng/mL are below the quantitation limit", "Reference Interval: 1.37 - 4.04 ug/mL").
+    const unitInNotes = (i, test) => {
+      const seen = new Set();
+      for (let j = i + 1; j < Math.min(lines.length, i + 16); j++) {
+        const l = lines[j];
+        if (testsOn(l).some((h) => { const t = pick(h, nameRegion(l, h)); return t && t.test.metric !== test.metric; })) break;
+        if (/current result|^test\b.*\bresult/.test(l.text)) break;
+        if (!/reference|interval|range|normal|limit|less than|below|greater than|above/.test(l.text)) continue;
+        l.words.forEach((w, k) => {
+          if (k && readNumber(l.words[k - 1].t.replace(/^[(]/, ""), region) || (k && isRangeTok(l.words[k - 1].t))) {
+            const u = w.t.replace(/[).,;]+$/, "");
+            const fixed = test.metric === "gb3" && cleanUnit(u) === "pg/ml" ? "ug/mL" : u;
+            if (looksLikeUnit(fixed) && toSaved(test, 1, fixed) !== null) seen.add(cleanUnit(fixed));
+          }
+        });
+      }
+      return seen.size === 1 ? { unit: [...seen][0], fromNotes: true } : null;
+    };
     // The date a result on line i belongs to, when its own line has none.
     const dateFor = (i) => {
       const usable = (k) => dates[k].filter((d) => d.label !== "skip");
@@ -555,10 +602,12 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
       for (let k = i + 1; k < lines.length; k++) if (usable(k).length) return { date: usable(k)[0].date, sure: false };
       return carry ? { date: carry, sure: false } : null;
     };
-    const push = (test, value, unitInfo, when, line, extraFlags = []) => {
+    const push = (test, n, unitInfo, when, line, extraFlags = []) => {
+      const value = typeof n === "number" ? n : n.value;
       if (allowed && !allowed.has(test.metric)) return;
-      if (!when) { undated++; return; }
+      if (!when) undated++;
       let unit, guessed = false;
+      if (unitInfo && unitInfo.fromNotes) guessed = true;
       // Plasma Gb3 is never measured in pg/mL: a text reader has seen the µ of µg/mL as a p. Flagged for the patient to check.
       if (unitInfo && test.metric === "gb3" && cleanUnit(unitInfo.unit) === "pg/ml") { unitInfo = { unit: "ug/ml" }; guessed = true; }
       if (unitInfo && unitInfo.unknown) { badUnit++; return; }
@@ -568,10 +617,15 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
       if (saved === null) { badUnit++; return; }
       const flags = [...extraFlags];
       if (guessed) flags.push("unit");
-      if (!when.sure) flags.push("date");
-      if (!inTyp(test, saved)) flags.push("unusual");
-      found.push({ metric: test.metric, date: when.date, value: Math.round(saved * 1e4) / 1e4, unit: SHOW_UNIT[cleanUnit(unit)] || unit,
-        page: pg.page, text: line.raw.slice(0, 140), flags });
+      if (when && !when.sure) flags.push("date");
+      const sign = typeof n === "number" ? "" : n.sign || "";
+      if (sign) flags.push(/[<≤]/.test(sign) ? "below" : "above");
+      else if (!inTyp(test, saved)) flags.push("unusual");
+      const shown = SHOW_UNIT[cleanUnit(unit)] || unit;
+      const out = { metric: test.metric, date: when ? when.date : "", value: Math.round(saved * 1e4) / 1e4, unit: shown,
+        page: pg.page, text: line.raw.slice(0, 140), flags };
+      if (sign) out.limit = `${/[<≤]/.test(sign) ? "<" : ">"}${n.raw} ${shown}`.trim();
+      (when ? found : noDate).push(out);
     };
 
     let dateCols = null; // dates across the top: [{ x, date }]
@@ -611,7 +665,10 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
           const dash = (k) => /^(?:-|to)$/.test(line.fw[k] || "");
           const num = (k) => all.some((y) => y.k === k);
           return !(dash(x.k + 1) && num(x.k + 2)) && !(dash(x.k - 1) && num(x.k - 2));
-        });
+        })
+        // A footnote mark after the name ("GL-3, plasma 01 4.27") is not a result (no result is printed "01"),
+        // and the earlier result in a "Previous Result and Date" column is read on its own (see prevOf).
+        .filter((x) => !/^0[1-9]$/.test(x.w.t) && !dates[i].some((d) => d.prev && d.prev.k === x.k));
 
       // A row of dates with no test on it starts a table with dates across the top.
       if (!named.length && own.length >= 2 && new Set(own.map((d) => d.date)).size >= 2 && own.every((d) => !d.label)) {
@@ -653,7 +710,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         }
       }
       // A row of test names with no numbers starts a table with tests across the top.
-      if (named.length >= 2 && !numberWords.length) {
+      if (new Set(named.map((h) => h.test.metric)).size >= 2 && !numberWords.length) {
         testCols = named.map((h) => {
           const w1 = line.words[wordAt(line, h.s)], w2 = line.words[wordAt(line, h.e - 1)];
           const u = /^\s*[([]\s*([^()[\]]{1,24})\s*[)\]]/.exec(line.text.slice(h.e));
@@ -705,6 +762,11 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
       // A new "Collected" line means the table above has ended.
       if (own.some((d) => d.label === "collected")) { dateCols = null; testCols = null; }
       if (!named.length) return;
+      // The earlier result and its date, from a "Previous Result and Date" column.
+      if (named.length === 1) dates[i].filter((d) => d.prev).forEach((d) => {
+        const h = named[0];
+        push(h.test, d.prev.n, unitNear(line, h.test, d.prev.k + 1, h.region) || unitInNotes(i, h.test), { date: d.date, sure: true }, line);
+      });
       // The test's name on a line of its own, with its result on one of the next lines, the way phone apps and patient
       // portals show results ("Creatinine" / "Normal range: 0.60 - 1.30 mg/dL" / "1.18 mg/dL"). Only taken when the
       // number has a unit that belongs to the test, so a stray number is never read as a result.
@@ -718,12 +780,16 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
           const n = k < nx.words.length ? readNumber(nx.words[k].t, region) : null;
           if (!n) continue;
           const after = nx.fw[k + 1] || "";
-          if (n.censored || /^(?:-|to)$/.test(after) || isRangeTok(nx.words[k].t)) continue;
+          // "<1.30 mg/dL" under a name is more often the normal range than the result, except in a results table.
+          if ((n.censored && !prevHead) || /^(?:-|to)$/.test(after) || isRangeTok(nx.words[k].t)) continue;
           const u = nx.words[k + 1] ? nx.words[k + 1].t : "";
-          const unit = (u && toSaved(h.test, 1, u) !== null && !readNumber(u, region)) ? { unit: u } : null;
+          let unit = (u && toSaved(h.test, 1, u) !== null && !readNumber(u, region)) ? { unit: u } : null;
+          // Under a "Current Result" heading, a line that is only the number is the result of the name above it.
+          const alone = prevHead && nx.words.every((w, q) => q === k || FLAG_TOK.test(w.t));
+          if (!unit && alone) unit = unitInNotes(j, h.test) || { unit: guessUnit(h.test, n.value, region), fromNotes: true };
           if (unit || (h.test.units[0] === "" && !u)) {
             const ownNx = dates[j].filter((d) => d.label !== "skip");
-            push(h.test, n.value, unit, ownNx.length === 1 ? { date: ownNx[0].date, sure: true } : dateFor(j), nx);
+            push(h.test, n, unit, ownNx.length === 1 ? { date: ownNx[0].date, sure: true } : dateFor(j), nx);
           }
           break;
         }
@@ -756,20 +822,20 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         const val = after[0];
         // The result's own date may stand between the name and the number ("Creatinine 03/02/2023 1.18 mg/dL").
         const inDate = (j) => own.some((d) => line.fat[j] >= d.at && line.fat[j] < d.end) || /^(?:\d{1,2}:\d{2}(?::\d{2})?(?:am|pm)?|am|pm)$/.test(line.fw[j]);
-        for (let j = first; j < val.k; j++) if (!inDate(j) && !BETWEEN.test(line.fw[j].replace(/[,:;.]+$/, "")) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
+        for (let j = first; j < val.k; j++) if (!inDate(j) && !BETWEEN.test(line.fw[j].replace(/[^a-z0-9]+$/, "")) && !BETWEEN.test(foldText(line.words[j].t.replace(/[^A-Za-z0-9]+$/, ""))) && !FOOTNOTE.test(line.fw[j]) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
         let between = 0;
         for (let j = first; j < val.k; j++) if (!inDate(j)) between++;
-        if (between > 5 || val.n.censored) return;
+        if (between > 5) return;
         // A number with a dose after it ("Vitamin D 2000 units daily", "Potassium chloride 20 mEq tablet") is a line of
         // a medication list, not a result, unless that is a unit the test really comes in.
         const unitInfo = unitNear(line, h.test, val.k + 1, h.region);
         if (DOSE_WORD.test(line.fw[val.k + 1] || "") && (!unitInfo || unitInfo.unknown)) return;
         const when = own.length === 1 ? { date: own[0].date, sure: true } : dateFor(i);
-        push(h.test, val.n.value, unitInfo, when, line);
+        push(h.test, val.n, unitInfo || unitInNotes(i, h.test), when, line);
       });
     });
     const clear = dates.flat().filter((d) => d.label === "collected");
     if (clear.length) carry = clear[clear.length - 1].date;
   });
-  return { found, undated, badUnit };
+  return { found, undated, badUnit, noDate };
 }

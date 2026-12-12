@@ -4383,5 +4383,13 @@
   "Napauta näytön yläreunan rataskuvaketta kirjautuaksesi ulos, vaihtaaksesi salasanasi, ottaaksesi käyttöön Face ID:n tai sormenjälkikirjautumisen, valitaksesi saamasi ilmoitukset, suurentaaksesi tekstiä tai vahvistaaksesi värejä, vaihtaaksesi vaalean ja tumman tilan välillä, lukeaksesi käyttöehdot ja tietosuojaselosteen, ottaaksesi meihin yhteyttä ja katsoaksesi tämän esittelyn uudelleen.",
   "Apple Watch ja automaattiset tuonnit",
   "iPhonessa Asetuksista löytyy myös Apple Watch -sovellus, kun kello on yhdistetty, ja siellä voit lopettaa automaattiset tuonnit Apple Healthista tai Epicistä.",
-  "Aloita tuomalla uusimmat tuloksesi Tuo tiedot -painikkeella, kirjoittamalla ne Tulokset-välilehdelle tai kirjaamalla tämän päivän vointisi."
+  "Aloita tuomalla uusimmat tuloksesi Tuo tiedot -painikkeella, kirjoittamalla ne Tulokset-välilehdelle tai kirjaamalla tämän päivän vointisi.",
+  "Ilman päivämäärää löytyneet tulokset: {0}",
+  "Näiden tutkimusten ottopäivä ei näy kuvassa. Se on yleensä painettu raportin ensimmäisen sivun yläosaan. Kirjoita se tähän, niin voit tarkistaa ja lisätä nämä tulokset.",
+  "Tutkimusten ottopäivä",
+  "Käytä tätä päivämäärää",
+  "Jätä nämä pois",
+  "Laboratoriotulosten lukeminen kuvasta voi onnistua vaihtelevasti. Jos samat virheet toistuvat, tulosten kirjoittaminen käsin on tarkempaa.",
+  "Raportissasi lukee {0}. Se tarkoittaa, että tulos oli liian pieni laboratorion mitattavaksi. Jos lisäät sen, se tallennetaan arvona {1}.",
+  "Raportissasi lukee {0}. Se tarkoittaa, että tulos oli liian suuri laboratorion mitattavaksi. Jos lisäät sen, se tallennetaan arvona {1}."
 ]

@@ -4383,5 +4383,13 @@
   "Klepnutím na ozubené kolo nahoře na obrazovce se odhlásíte, změníte heslo, zapnete Face ID nebo přihlášení otiskem prstu, zvolíte, jaká oznámení dostáváte, zvětšíte text nebo zvýrazníte barvy, přepnete mezi světlým a tmavým režimem, přečtete si podmínky použití a prohlášení o ochraně soukromí, kontaktujete nás a znovu spustíte tuto prohlídku.",
   "Apple Watch a automatické importy",
   "Na iPhonu v Nastavení najdete také aplikaci pro Apple Watch, pokud jsou hodinky spárované, a můžete tam zastavit automatické importy z Apple Health nebo Epic.",
-  "Začněte importem nejnovějších výsledků pomocí Importovat data, jejich zadáním na kartě Výsledky nebo zaznamenáním toho, jak se dnes cítíte."
+  "Začněte importem nejnovějších výsledků pomocí Importovat data, jejich zadáním na kartě Výsledky nebo zaznamenáním toho, jak se dnes cítíte.",
+  "Výsledky nalezené bez data: {0}",
+  "Datum, kdy byla tato vyšetření provedena, na fotografii není. Obvykle je vytištěno nahoře na první straně zprávy. Zadejte ho zde, abyste mohli tyto výsledky zkontrolovat a přidat.",
+  "Datum provedení vyšetření",
+  "Použít toto datum",
+  "Tyto vynechat",
+  "Čtení laboratorních výsledků z fotografie může dávat nestejné výsledky. Pokud se stále objevují stejné chyby, je přesnější zadat výsledky ručně.",
+  "Ve vaší zprávě je uvedeno {0}. To znamená, že výsledek byl příliš nízký na to, aby ho laboratoř změřila. Pokud ho přidáte, uloží se jako {1}.",
+  "Ve vaší zprávě je uvedeno {0}. To znamená, že výsledek byl příliš vysoký na to, aby ho laboratoř změřila. Pokud ho přidáte, uloží se jako {1}."
 ]

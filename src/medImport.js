@@ -263,14 +263,17 @@ export function freqFromText(text) {
 
 // ---------- Reading a medication list (photo or PDF) ----------
 // Words that start lines which are not medicines (headings, the patient's details, allergies, lab results).
-const NOT_A_MED = /^(allerg|patient|serum|plasma|specimen|component|analyte|name|dob|date of birth|birth|mrn|address|phone|tel|fax|page|printed|provider|prescriber|pharmacy|refills?|qty|quantity|dispense|sig|instructions?|diagnos|problem|lab|result|value|level|normal|abnormal|range|units?|flag|status|test|collected|received|reported|final|reference|ref|vital|blood pressure|bp|pulse|weight|height|temp|signature|signed|reviewed|ordered|start date|end date|last|next|visit|appointment|follow|note|comment|discontinued|stopped|stop taking)\b/i;
+const NOT_A_MED = /^(allerg|patient|serum|plasma|specimen|component|analyte|name|dob|date of birth|birth|mrn|address|phone|tel|fax|page|printed|provider|prescriber|pharmacy|refills?|qty|quantity|dispense|sig|instructions?|diagnos|problem|lab|results?|value|level|normal|abnormal|range|units?|flag|status|test|collected|received|reported|final|reference|ref|vital|blood pressure|bp|pulse|weight|height|temp|signature|signed|reviewed|ordered|start date|end date|last|next|visit|appointment|follow|note|comment|discontinued|stopped|stop taking)\b/i;
+// A lab's own notes under a result ("Results less than 0.12 ug/mL are below the quantitation limit", "Reference
+// Interval: 1.37 - 4.04 ug/mL"): never a medicine, wherever the words stand on the line.
+const LAB_NOTE = /\b(?:reference (?:interval|range)|normal range|results? (?:less|greater|below|above)|(?:less|greater) than|quantitation|limit of detection|detection limit|interval)\b/i;
 const FORM_WORDS = /\b(tablets?|tabs?|capsules?|caps?|oral|by mouth|po|solution|suspension|injection|injectable|inject|pen|vial|syringe|cream|ointment|patch|drops?|spray|inhaler|er|xr|xl|sr|dr|ec|cr|la|extended release|delayed release|chewable|liquid|powder|packet|subcutaneous|subq|sc|iv|im|topical|ophthalmic|nasal|take|takes|taking|use|apply|give)\b/gi;
 
 // A medicine read from one line (plus the line after it, which often says how to take it), or null.
 // text: the line; next: the following lines (to find a dose or "how often" written under the name).
 export function medFromLine(text, index, next = []) {
   const line = String(text || "").replace(/^[\s•·▪●○◦■□☐☑✓✔*\-–—>]+|^\(?\d{1,2}[.)]\s+/g, "").trim();
-  if (line.length < 3 || line.length > 220 || NOT_A_MED.test(line)) return null;
+  if (line.length < 3 || line.length > 220 || NOT_A_MED.test(line) || LAB_NOTE.test(line)) return null;
   // A lab result ("Creatinine 1.2 mg/dL") is not a medicine.
   if (/\b(mg|g|mmol|umol|µmol|meq|ng|pg|mcg|u|iu)\s*\/\s*(dl|l|24 ?h|day|min|g creat|mmol)\b/i.test(line)) return null;
   const known = findMed(line, index);
@@ -283,7 +286,9 @@ export function medFromLine(text, index, next = []) {
   if (known) {
     name = known.customName;
   } else if (s && s.index > 0) {
-    // A name we don't know, written before its strength: "Tiopronin 100 mg tablet".
+    // A name we don't know, written before its strength: "Tiopronin 100 mg tablet". An amount per mL in micrograms
+    // or smaller ("4.04 mcg/mL", "0.30 ng/mL") is how a lab writes a result, not how an unknown medicine is labeled.
+    if (/ (?:mcg|ng|pg)\/mL$/.test(s.text)) return null;
     const before = line.slice(0, s.index).replace(FORM_WORDS, " ").replace(/[^A-Za-z\s/-]/g, " ").replace(/\s+/g, " ").trim();
     const words = before.split(" ").filter(Boolean);
     if (!words.length || words.length > 4 || !words.some((w) => w.length >= 4)) return null;

@@ -4383,5 +4383,13 @@
   "Tocchi l'ingranaggio in cima allo schermo per uscire, cambiare la password, attivare Face ID o l'accesso con impronta digitale, scegliere quali notifiche ricevere, ingrandire il testo o rendere i colori più intensi, passare dalla modalità chiara a quella scura, leggere le condizioni d'uso e l'informativa sulla privacy, contattarci e rivedere questa guida.",
   "Apple Watch e importazioni automatiche",
   "Su iPhone, in Impostazioni trova anche l'app Apple Watch quando un orologio è abbinato, e può interrompere le importazioni automatiche da Apple Health o Epic.",
-  "Inizi importando i Suoi ultimi risultati con Importa dati, inserendoli nella scheda Risultati o registrando come si sente oggi."
+  "Inizi importando i Suoi ultimi risultati con Importa dati, inserendoli nella scheda Risultati o registrando come si sente oggi.",
+  "Risultati trovati senza data: {0}",
+  "La data in cui sono stati fatti questi esami non è nella foto. Di solito è stampata in alto nella prima pagina del referto. Inseriscila qui per controllare e aggiungere questi risultati.",
+  "Data degli esami",
+  "Usa questa data",
+  "Lascia fuori questi",
+  "La lettura degli esami di laboratorio da una foto può dare risultati non sempre corretti. Se gli stessi errori si ripetono, inserire i risultati a mano è più preciso.",
+  "Il tuo referto riporta {0}. Significa che il risultato era troppo basso per essere misurato dal laboratorio. Se lo aggiungi, viene salvato come {1}.",
+  "Il tuo referto riporta {0}. Significa che il risultato era troppo alto per essere misurato dal laboratorio. Se lo aggiungi, viene salvato come {1}."
 ]

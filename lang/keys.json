@@ -4383,5 +4383,13 @@
   "Tap the gear at the top of the screen to log out, change your password, turn on Face ID or fingerprint login, choose which notifications you get, make the text bigger or the colors stronger, switch between light and dark mode, read the terms of use and privacy statement, contact us, and replay this tour.",
   "Apple Watch and automatic imports",
   "On iPhone, Settings is also where you find the Apple Watch app when a watch is paired, and where you can stop automatic imports from Apple Health or Epic.",
-  "Start by importing your latest results with Import data, typing them in on the Results tab, or logging how you feel today."
+  "Start by importing your latest results with Import data, typing them in on the Results tab, or logging how you feel today.",
+  "Results found without a date: {0}",
+  "The date these tests were taken isn't in the photo. It is usually printed at the top of the first page of the report. Enter it here to check and add these results.",
+  "Date the tests were taken",
+  "Use this date",
+  "Leave these out",
+  "Reading lab results from a photo can give mixed results. If the same mistakes keep showing up, typing the results in by hand is more accurate.",
+  "Your report says {0}. That means the result was too low for the lab to measure. If you add it, it is saved as {1}.",
+  "Your report says {0}. That means the result was too high for the lab to measure. If you add it, it is saved as {1}."
 ]
