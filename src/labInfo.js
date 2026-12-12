@@ -47,12 +47,12 @@ const DIR = {
 
 export const LAB_INFO = {
   // Vitals
-  sbp: { what: "The top number of your blood pressure: the pressure in your arteries when your heart beats.", where: "vitals", dir: "range", extra: "The dashed lines mark 90 and 130 mmHg." },
+  sbp: { what: "The top number of your blood pressure: the pressure in your arteries when your heart beats.", where: "vitals", dir: "range", extra: "The dashed lines mark 90 and 130 mmHg.", lines: true },
   dbp: { what: "The bottom number of your blood pressure: the pressure in your arteries between heartbeats.", where: "vitals", dir: "range" },
   // The Blood pressure graph on Trends, which draws both numbers.
   bp: { what: "Your blood pressure is written as two numbers, like 120/80. The top number (systolic, solid dots) is the pressure in your arteries when your heart beats. The bottom number (diastolic, open dots) is the pressure between heartbeats.",
-    where: "vitals", dir: "range", extra: "The dashed lines mark 90 and 130 mmHg for the top number and 80 mmHg for the bottom number. You can hide the bottom number under Graph options." },
-  hr: { what: "How many times your heart beats in a minute, at rest.", where: "vitals", dir: "range", extra: "The dashed lines mark 60 and 100 beats per minute." },
+    where: "vitals", dir: "range", extra: "The dashed lines mark 90 and 130 mmHg for the top number and 80 mmHg for the bottom number. You can hide the bottom number under Graph options.", lines: true },
+  hr: { what: "How many times your heart beats in a minute, at rest.", where: "vitals", dir: "range", extra: "The dashed lines mark 60 and 100 beats per minute.", lines: true },
   weight: { what: "Your body weight.", where: "scale", dir: "track" },
   heightCm: { what: "Your height. For children it shows growth, and it's needed to calculate eGFR under age 18.", where: "height", dir: "track" },
   bmi: { what: "Body mass index (BMI): your weight compared with your height.", where: "scale", dir: "range" },
@@ -217,12 +217,13 @@ const BY_COND = {
 const ALIAS = { hlL4000: "hearingL", hlL8000: "hearingL", hlR4000: "hearingR", hlR8000: "hearingR", eyeVisit: "eyeVisits", eyeNotes: "eyeVisits", stoneProc: "stoneProcs", stoneSide: "stoneProcs", stoneNotes: "stoneProcs", infPremeds: "infRxn", infMin: "infRxn",
   vaccine: "vaccines", vaccineNotes: "vaccines" };
 
-export function labInfo(id, condId) {
+// noLines: the chart's dashed lines are hidden (people under 18), so the sentence that describes them is left out.
+export function labInfo(id, condId, noLines) {
   const key = ALIAS[id] || id;
   const base = LAB_INFO[key];
   if (!base) return null;
   const o = { ...base, ...((BY_COND[condId] || {})[key] || {}) };
-  return { what: o.what, why: o.why || "", where: SRC[o.where] || "", dir: DIR[o.dir] || "", extra: o.extra || "", how: o.how || [] };
+  return { what: o.what, why: o.why || "", where: SRC[o.where] || "", dir: DIR[o.dir] || "", extra: noLines && o.lines ? "" : o.extra || "", how: o.how || [] };
 }
 
 // Every English string, for the translation files.

@@ -4417,5 +4417,6 @@
   "Después de cada consulta, toque Resultados en la parte inferior de la pantalla y anote sus resultados. Llene solo lo que tenga. O toque Importar datos en la parte superior de Resultados para traerlos de su historia clínica, una plantilla CSV o un PDF.",
   "Toque Importar datos para traer resultados de laboratorio, signos vitales y medicamentos desde su historia clínica, la plantilla de hoja de cálculo de la aplicación (CSV) o archivos PDF. Usted revisa todo antes de guardarlo, y los medicamentos que ya están en su lista nunca se cambian. El mismo botón está en la parte superior de Resultados y Tratamientos.",
   "Acerca de {0} y {1}",
-  "Cada fecha en la que guardó resultados, de la más reciente a la más antigua. Aquí puede eliminar una fecha."
+  "Cada fecha en la que guardó resultados, de la más reciente a la más antigua. Aquí puede eliminar una fecha.",
+  "Las líneas verticales continuas marcan cuándo empezó un tratamiento, las líneas punteadas finas marcan los cambios de dosis y las líneas discontinuas marcan cuándo se suspendió un tratamiento. Las líneas del rango normal no se muestran para personas menores de 18 años. Revise sus resultados con su equipo de atención médica."
 ]

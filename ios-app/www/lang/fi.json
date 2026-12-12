@@ -4417,5 +4417,6 @@
   "Napauta jokaisen käynnin jälkeen Tulokset näytön alareunassa ja kirjoita tuloksesi. Täytä vain ne, jotka sinulla on. Tai napauta Tuo tiedot Tulokset-sivun yläosassa tuodaksesi ne potilastiedoistasi, CSV-mallista tai PDF-tiedostosta.",
   "Napauta Tuo tiedot tuodaksesi laboratoriotuloksia, elintoimintoja ja lääkkeitä potilastiedoistasi, sovelluksen taulukkopohjasta (CSV) tai PDF-tiedostoista. Tarkistat kaiken ennen tallennusta, eikä listallasi jo olevia lääkkeitä koskaan muuteta. Sama painike on Tulokset- ja Hoidot-sivujen yläosassa.",
   "Tietoa: {0} ja {1}",
-  "Jokainen päivä, jolle olet tallentanut tuloksia, uusin ensin. Voit poistaa päivän täällä."
+  "Jokainen päivä, jolle olet tallentanut tuloksia, uusin ensin. Voit poistaa päivän täällä.",
+  "Yhtenäiset pystyviivat merkitsevät hoidon aloitusta, ohuet pisteviivat annosmuutoksia ja katkoviivat hoidon lopetusta. Viitealueen viivoja ei näytetä alle 18-vuotiaille. Käy tuloksesi läpi hoitotiimisi kanssa."
 ]
