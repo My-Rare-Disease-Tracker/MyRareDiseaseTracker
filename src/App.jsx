@@ -1393,6 +1393,14 @@ function useWidth() {
 
 const tidy = (v) => Number(Number(v).toPrecision(12));
 
+// The small upright tick above each label under a graph (Eric, Dec 12, 2026): it marks the exact place on the graph
+// that the label names. The first and last labels are written to one side of their place so they stay on the screen,
+// so without the tick it is hard to tell where they point. It starts just above the label and goes up through the
+// bottom line of the graph; under bars (up = 0) it stops at that line. The charts PDF copies the graphs from the screen.
+function AxisTick({ x, y, up = 4 }) {
+  return <line data-axis-tick x1={x} x2={x} y1={y + 6} y2={y - up} style={{ stroke: C.muted }} strokeWidth={1.5} />;
+}
+
 // Evenly spaced, round-number ticks that cover min..max.
 function niceTicks(min, max, count = 5) {
   if (!isFinite(min) || !isFinite(max)) return { lo: 0, hi: 1, ticks: [0, 1] };
@@ -1779,7 +1787,10 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
             const tx = x(t);
             const anchor = tx < pad.left + 18 ? "start" : tx > W - pad.right - 18 ? "end" : "middle";
             return (
-              <text key={`x${t}`} x={tx} y={height - 6} textAnchor={anchor} fontSize={11} style={{ fill: C.muted }}>{fmtTick(t)}</text>
+              <g key={`x${t}`}>
+                <AxisTick x={tx} y={pad.top + plotH} />
+                <text x={tx} y={height - 6} textAnchor={anchor} fontSize={11} style={{ fill: C.muted }}>{fmtTick(t)}</text>
+              </g>
             );
           })}
           {refs.filter((r) => r.value >= lo && r.value <= hi).map((r) => (
@@ -1939,7 +1950,10 @@ function MonthBarChart({ height: ownHeight = 180, rows, series, meds = [], label
                   })}
                 </g>
                 {i % every === (rows.length - 1) % every && (
-                  <text x={cx(i)} y={height - 6} textAnchor="middle" fontSize={11} style={{ fill: C.muted }}>{r.m}</text>
+                  <>
+                    <AxisTick x={cx(i)} y={pad.top + plotH} up={0} />
+                    <text x={cx(i)} y={height - 6} textAnchor="middle" fontSize={11} style={{ fill: C.muted }}>{r.m}</text>
+                  </>
                 )}
               </g>
             );
@@ -3045,7 +3059,12 @@ function PremedGrid({ rows, domain }) {
             {xTicks.map((t) => {
               const tx = x(t);
               const anchor = tx < pad.left + 18 ? "start" : tx > W - pad.right - 18 ? "end" : "middle";
-              return <text key={t} x={tx} y={height - 6} textAnchor={anchor} fontSize={11} style={{ fill: C.muted }}>{fmtTick(t)}</text>;
+              return (
+                <g key={t}>
+                  <AxisTick x={tx} y={height - 24} up={0} />
+                  <text x={tx} y={height - 6} textAnchor={anchor} fontSize={11} style={{ fill: C.muted }}>{fmtTick(t)}</text>
+                </g>
+              );
             })}
           </svg>
         )}
@@ -6528,6 +6547,8 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
   );
 }
 
+// The name of the backup box on the Data tab, as Eric asked for it (Dec 12, 2026). Other screens point people to it by this name.
+const BACKUP_BOX = "Back up / Restore from backup";
 // ---------- Guided tour ----------
 const TOUR_KEY = "fabry-tracker-tour";
 const ALL_TOUR_STEPS = [
@@ -6633,7 +6654,7 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "profile-backup",
     title: "Export data",
-    body: "Your record is kept only on this phone, so save a locked backup now and then. Tap Export data to save a backup, a spreadsheet (CSV) for your care team, or a PDF of your charts.",
+    body: "Tap Export data to save a spreadsheet (CSV) for your care team, or a PDF of your charts.",
   },
   {
     tab: "data",
@@ -6656,8 +6677,10 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "profile-restore",
     fallback: "profile-backup",
-    title: "Restore from a backup",
-    body: "Got a new phone, or need to start over? Tap Choose a backup file and pick a backup you saved. You'll need the password you locked it with. Restoring replaces what's on this phone with the backup.",
+    fold: "backup",
+    top: true,
+    title: BACKUP_BOX,
+    body: "Your record is kept only on this phone, so tap Create backup file now and then, lock the file with a password and keep it somewhere safe. If the app is deleted from your phone or you get a new phone, tap Restore from backup: Choose file and pick that file to bring your record back. The steps are written in this box. There is also a Create backup button in Settings.",
   },
   {
     tab: "profile",
@@ -7286,7 +7309,7 @@ function MoodSlider({ hint }) {
   );
 }
 
-function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onStopHealth, record, onPrivacy, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
+function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onStopHealth, record, onPrivacy, onAppleHealth, onHealthRecords, lastHealth, onBackup, onClose }) {
   const closeRef = useRef(null);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
@@ -7383,6 +7406,14 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
               {bio.msg && <p className="text-sm mt-2" role="status" style={{ color: bio.err ? C.error : C.ink }}>{bio.msg}</p>}
             </div>
           )}
+        </section>
+        {/* A second way to the backup (Eric, Dec 12, 2026): it opens the Data tab's backup box at its password choices. */}
+        <section className="mb-5" data-settings-backup>
+          <h3 className="text-base font-bold mb-1">Back up your data</h3>
+          <p className="text-sm mb-2" style={{ color: C.muted }}>
+            A backup file lets you bring a record back if the app is deleted from your phone or you get a new phone.
+          </p>
+          <Button onClick={onBackup}>Create backup</Button>
         </section>
         <div data-settings-notifications>
         <LearnFold id="notifications" level={3} soft title="Notifications" open={notifyOpen} onToggle={() => setNotifyOpen((x) => !x)}
@@ -8022,7 +8053,10 @@ const AI_FILE_NAME = "rare-disease-tracker-for-ai.csv";
 const recordFileName = (person, kind) => ["fabry-record", fileSlug(person && person.name), today()].filter(Boolean).join("-") + "." + kind;
 
 // File picker that understands backups, shared copies and password-locked files.
-function OpenRecordFile({ label, badText, onReady }) {
+// With `button`, an app button with that name opens the phone's file list (like "Choose PDF files"), so its words are
+// in the app's language; without it the phone's own "Choose File" button is shown.
+function OpenRecordFile({ label, badText, onReady, button }) {
+  const fileRef = useRef(null);
   const [locked, setLocked] = useState(null);
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
@@ -8056,8 +8090,16 @@ function OpenRecordFile({ label, badText, onReady }) {
   };
   return (
     <div>
-      <input type="file" accept=".json,application/json" aria-label={label} className="text-sm mb-2 max-w-full"
-        onChange={(e) => { pick(e.target.files[0]); e.target.value = ""; }} />
+      {button ? (
+        <div className="mb-2">
+          <input ref={fileRef} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-hidden="true"
+            onChange={(e) => { pick(e.target.files[0]); e.target.value = ""; }} />
+          <span data-restore-choose><Button onClick={() => fileRef.current && fileRef.current.click()}>{button}</Button></span>
+        </div>
+      ) : (
+        <input type="file" accept=".json,application/json" aria-label={label} className="text-sm mb-2 max-w-full"
+          onChange={(e) => { pick(e.target.files[0]); e.target.value = ""; }} />
+      )}
       {locked && (
         <div className="fx-fade p-3 mb-3 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
           <p className="text-sm mb-2">This file is locked with a password. Enter the password it was locked with (for a shared copy, the one the sender gave you).</p>
@@ -9327,7 +9369,7 @@ function DeleteAccountDialog({ onNo }) {
             <li>Connections to your health records and Apple Health, and your reminders</li>
           </ul>
           <p className="mb-2 font-bold">This can't be undone. Nothing is stored anywhere else, so we can't get it back for you.</p>
-          <p className="mb-2" style={{ color: C.muted }}>If you might need your data, export a backup first (Data, then Export data).</p>
+          <p className="mb-2" style={{ color: C.muted }}>If you might need your data, create a backup file first (Data, then Back up / Restore from backup).</p>
           <p style={{ color: C.muted }}>Records kept by your health system and in Apple Health are not changed.</p>
         </div>
         {busy ? (
@@ -11926,8 +11968,40 @@ function FabryTracker() {
   const [pdfSaved, setPdfSaved] = useState(null); // { filename, where: "ios" | "android" | "share", opened } after a save in the app
   // The Data tab's "Export data" section is folded. It opens by itself when one of its boxes or notes has something to
   // show (for example after "Back up now" on the Trends page), so nothing is ever hidden behind the fold.
-  const exportShowing = exportAsk === "backup" || exportAsk === "csv" || exportAsk === "pdf" || Boolean(pdfSaved) || Boolean(exported && exported.kind !== "csvai");
+  const exportShowing = exportAsk === "csv" || exportAsk === "pdf" || Boolean(pdfSaved) || Boolean(exported && exported.kind === "csv");
   useEffect(() => { if (exportShowing) setLearnOpen((x) => (x.export ? x : { ...x, export: true })); }, [exportShowing]);
+  // "Back up / Restore from backup" on the Data tab (Eric, Dec 12, 2026) starts open and can be folded (learnOpen.backup
+  // === false). It opens again by itself whenever one of its own boxes has something to show.
+  const backupShowing = exportAsk === "backup" || Boolean(pendingImport) || Boolean(exported && exported.kind === "json");
+  useEffect(() => { if (backupShowing) setLearnOpen((x) => (x.backup === false ? { ...x, backup: true } : x)); }, [backupShowing]);
+  // "Back up now" on Trends and "Create backup" in Settings: the Data tab, with the backup box open at its password choices.
+  const goBackup = () => {
+    setTab("data"); setExported(null); setLearnOpen((x) => ({ ...x, backup: true })); setExportAsk("backup");
+    setTimeout(() => { const el = document.getElementById("backup-create"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
+  };
+  // What was just exported, with its text to copy if nothing downloaded: a spreadsheet's box shows under Export data,
+  // a backup's under Back up / Restore from backup.
+  const exportedBox = () => (
+    <div className="fx-fade p-3 mb-5 rounded-md" data-exported={exported.kind} style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+      <p className="text-sm mb-2">
+        Downloading <span className="font-bold">{exported.filename}</span>
+        {exported.kind === "json" ? (exported.locked ? ", locked with your password" : ", not locked") : ""}. Keep it
+        somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
+        it into an email or note.
+      </p>
+      {exported.text.length <= MAX_COPY_CHARS ? (
+        <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
+          className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
+      ) : (
+        <p className="text-sm mb-2 font-bold" data-export-too-big>This backup holds pictures, so it's too big to copy as text. If nothing downloaded, export it again.</p>
+      )}
+      <div className="flex gap-2 items-center">
+        {exported.text.length <= MAX_COPY_CHARS && <Button kind="secondary" onClick={copyExport}>Copy text</Button>}
+        <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
+        {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
+      </div>
+    </div>
+  );
   const saveTrendsPdf = async () => {
     if (pdfBusy) return;
     setPdfBusy(true);
@@ -13015,7 +13089,7 @@ function FabryTracker() {
           <p className="text-base mb-3">Close the app and open it again, or tap Try again.</p>
           <p className="text-base mb-4">
             If you keep seeing this, you can start with an empty record and bring your information back from a backup file
-            (Data, then Restore from a backup).
+            (Data, then Back up / Restore from backup).
           </p>
           <div className="flex gap-2 flex-wrap">
             <Button onClick={() => window.location.reload()}>Try again</Button>
@@ -13314,10 +13388,7 @@ function FabryTracker() {
                   {backupNudge.addToHome ? " Adding the app to your home screen also stops Safari from clearing it." : ""}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => {
-                    setTab("data"); setExported(null); setExportAsk("backup");
-                    setTimeout(() => { const el = document.getElementById("export"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
-                  }}>Back up now</Button>
+                  <Button onClick={goBackup}>Back up now</Button>
                   <Button kind="secondary" onClick={backupNudge.later}>Not now</Button>
                 </div>
               </section>
@@ -14690,26 +14761,16 @@ function FabryTracker() {
 
             <div id="export" style={{ scrollMarginTop: 72 }}>
             <LearnFold id="export" accent tour="profile-backup" title="Export data" open={learnOpen.export} onToggle={() => toggleLearn("export")}
-              blurb="Save a backup, a spreadsheet (CSV) or a PDF of the charts.">
+              blurb="Save a spreadsheet (CSV) or a PDF of the charts.">
             <h3 className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h3>
-            <p className="text-sm mb-3" style={{ color: C.muted }}>
-              A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
-              spreadsheet file is easiest to share with your care team.
-            </p>
+            <p className="text-sm mb-3" style={{ color: C.muted }}>A spreadsheet file is easiest to share with your care team.</p>
             <div className="flex flex-wrap gap-2 mb-2" data-tour="profile-export">
-              <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Export backup (JSON)</Button>
               <Button kind="secondary" onClick={() => { setExported(null); setPdfSaved(null); setExportAsk("csv"); }}>Export spreadsheet (CSV)</Button>
               <Button kind="secondary" onClick={() => { setExported(null); setExportAsk("pdf"); }} disabled={pdfBusy || !data.entries.length}>
                 Export charts (PDF)
               </Button>
             </div>
             <p className="text-sm mb-3" style={{ color: C.muted }}>A PDF of your charts is easiest to print or bring to appointments.</p>
-            <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
-              {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
-            </p>
-            {exportAsk === "backup" && (
-              <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
-            )}
             {exportAsk === "pdf" && (
               <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="PDF warning"
                 style={{ background: C.subtle, border: `2px solid ${C.error}` }}>
@@ -14778,38 +14839,64 @@ function FabryTracker() {
               );
             })()}
             {exportAsk === "csv" && csvWarning}
-            {exported && exported.kind !== "csvai" && (
-              <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
-                <p className="text-sm mb-2">
-                  Downloading <span className="font-bold">{exported.filename}</span>
-                  {exported.kind === "json" ? (exported.locked ? ", locked with your password" : ", not locked") : ""}. Keep it
-                  somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
-                  it into an email or note.
-                </p>
-                {exported.text.length <= MAX_COPY_CHARS ? (
-                  <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
-                    className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
-                ) : (
-                  <p className="text-sm mb-2 font-bold" data-export-too-big>This backup holds pictures, so it's too big to copy as text. If nothing downloaded, export it again.</p>
-                )}
-                <div className="flex gap-2 items-center">
-                  {exported.text.length <= MAX_COPY_CHARS && <Button kind="secondary" onClick={copyExport}>Copy text</Button>}
-                  <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
-                  {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
-                </div>
-              </div>
-            )}
+            {exported && exported.kind === "csv" && exportedBox()}
             </LearnFold>
             </div>
 
-            <div data-tour="profile-restore">
-              <h2 className="text-lg font-bold mb-2 mt-5" style={{ color: C.accent }}>Restore from a backup</h2>
-              <OpenRecordFile label="Choose a backup file"
+            {/* Everything about backups in one box that starts open and can be folded (Eric, Dec 12, 2026): making a
+                backup file, restoring from one, and how to get a record back after the app was deleted from the phone. */}
+            <div id="backup" style={{ scrollMarginTop: 72 }}>
+            <LearnFold id="backup" accent tour="profile-restore" title={BACKUP_BOX} open={learnOpen.backup !== false}
+              onToggle={() => setLearnOpen((x) => ({ ...x, backup: x.backup === false }))}
+              blurb="Create a backup file, or bring your record back from one.">
+            <div id="backup-create" style={{ scrollMarginTop: 72 }}>
+              <h3 className="text-base font-bold mb-2">{`Back up ${whoseRecord(activePerson)} record`}</h3>
+              <p className="text-sm mb-2" style={{ color: C.muted }}>
+                Records are kept only on this phone. A backup file is a full copy of one record: its results, treatments, journal entries and pictures. Create one now and then, lock it with a password, and keep the file somewhere outside this app, such as your email or cloud storage.
+              </p>
+              {IOS_APP && (
+                <p className="text-sm mb-2" data-backup-not-in-app style={{ color: C.muted }}>
+                  Don't keep the backup in the My RDT folder of the Files app. That folder is deleted when the app is deleted.
+                </p>
+              )}
+              {family && (
+                <p className="text-sm mb-2" data-backup-each-person style={{ color: C.muted }}>
+                  Each person on this phone has a separate backup. Open a person's record before you create or restore their backup.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2 mt-3 mb-2" data-backup-create>
+                <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Create backup file</Button>
+              </div>
+              <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
+                {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
+              </p>
+              {exportAsk === "backup" && (
+                <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
+              )}
+              {exported && exported.kind === "json" && exportedBox()}
+            </div>
+
+            <div className="pt-4 mt-1" style={{ borderTop: `1px solid ${C.line}` }}>
+              <h3 className="text-base font-bold mb-2">Restore from backup</h3>
+              <p className="text-sm mb-2" style={{ color: C.muted }}>
+                If you delete the app from your phone (this is different from Delete my account in Settings) or get a new phone, you can bring your record back from a backup file:
+              </p>
+              <ol className="text-sm mb-2 pl-5 space-y-1" data-restore-steps style={{ listStyle: "decimal", color: C.muted }}>
+                <li>Install the app again, create your account and agree to the terms of use. The account password can be a new one.</li>
+                <li>On the setup page, choose your condition and tap Skip for now. Then tap I'll do this later, and Skip tour.</li>
+                <li>{`Tap Data at the bottom of the screen and find this box, ${BACKUP_BOX}.`}</li>
+                <li>Tap Restore from backup: Choose file, and pick your backup file.</li>
+                <li>If the backup is locked, enter the password you locked it with. Then tap Restore backup.</li>
+              </ol>
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Your record comes back as it was on the day the backup was made. Restoring replaces what is in the record now.
+              </p>
+              <OpenRecordFile label="Choose a backup file" button="Restore from backup: Choose file"
                 badText={`That file isn't a ${APP_INFO.name} backup. Choose a .json file exported from this app.`}
                 onReady={(r) => setPendingImport(r)} />
             </div>
             {pendingImport && (
-              <div className="fx-fade p-3 mb-5 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+              <div className="fx-fade p-3 mt-2 rounded-md" data-restore-pending style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
                 <p className="text-sm mb-2">
                   This backup{pendingImport.exported ? ` from ${fmtDate(toT(pendingImport.exported))}` : ""} has{" "}
                   {pendingImport.entries.length} results, {pendingImport.meds.length} treatments and{" "}
@@ -14839,6 +14926,8 @@ function FabryTracker() {
                 </div>
               </div>
             )}
+            </LearnFold>
+            </div>
 
             <h2 className="text-lg font-bold mb-2 mt-5" style={{ color: C.accent }}>Your data</h2>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
@@ -14912,6 +15001,7 @@ function FabryTracker() {
         portalLinks={data.portalLinks} onStopLink={unlinkPortal} record={data}
         onStopHealth={() => { healthAutoStop("healthAuto"); healthAutoStop("healthRecordsAuto"); }}
         onPrivacy={() => { setShowSettings(false); setShowPrivacy(true); }}
+        onBackup={() => { setShowSettings(false); goBackup(); }}
         onAppleHealth={() => { setShowSettings(false); setAppleHealth(true); }} lastHealth={data.lastHealth}
         onHealthRecords={() => { setShowSettings(false); setHealthRecords(true); }}
         onClose={() => setShowSettings(false)} />}
