@@ -4408,5 +4408,12 @@
   "Os registros mantidos pelo seu serviço de saúde e no Apple Saúde não são alterados.",
   "Sim, excluir minha conta",
   "Não, manter minha conta",
-  "Excluindo sua conta…"
+  "Excluindo sua conta…",
+  "Traga resultados de exames, sinais vitais e medicamentos do seu prontuário de saúde, de um modelo CSV ou de um PDF, em vez de digitá-los.",
+  "Adicione dados de um modelo CSV",
+  "Se você tem resultados em papel ou numa planilha, pode digitá-los no modelo em branco do aplicativo, no computador se preferir, e importar todos de uma vez.",
+  "Adicione dados de um PDF",
+  "Importar dados de PDF",
+  "Depois de cada consulta, toque em Resultados, na parte de baixo da tela, e digite os seus resultados. Preencha só o que você tiver. Ou toque em Importar dados, no topo de Resultados, para trazê-los do seu prontuário, de um modelo CSV ou de um PDF.",
+  "Toque em Importar dados para trazer resultados de exames, sinais vitais e medicamentos do seu prontuário, do modelo de planilha do aplicativo (CSV) ou de arquivos PDF. Você confere tudo antes de salvar, e os medicamentos que já estão na sua lista nunca são alterados. O mesmo botão fica no topo de Resultados e Tratamentos."
 ]

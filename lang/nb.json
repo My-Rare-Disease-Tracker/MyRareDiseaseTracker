@@ -4408,5 +4408,12 @@
   "Journaler som helsetjenesten din og Apple Helse har, endres ikke.",
   "Ja, slett kontoen min",
   "Nei, behold kontoen min",
-  "Sletter kontoen din…"
+  "Sletter kontoen din…",
+  "Hent inn laboratorieresultater, vitale tegn og legemidler fra helsejournalen din, en CSV-mal eller en PDF, i stedet for å skrive dem inn.",
+  "Legg til data fra en CSV-mal",
+  "Hvis du har resultater på papir eller i et regneark, kan du skrive dem inn i appens tomme mal, gjerne på en datamaskin, og importere alle på én gang.",
+  "Legg til data fra en PDF",
+  "Importer data fra PDF",
+  "Etter hver kontroll trykker du på Resultater nederst på skjermen og skriver inn resultatene dine. Fyll bare ut det du har. Eller trykk på Importer data øverst i Resultater for å hente dem fra pasientjournalen din, en CSV-mal eller en PDF.",
+  "Trykk på Importer data for å hente inn laboratorieresultater, vitale tegn og legemidler fra pasientjournalen din, appens regnearkmal (CSV) eller PDF-filer. Du sjekker alt før det lagres, og legemidler som allerede står i listen din, endres aldri. Den samme knappen finnes øverst i Resultater og Behandlinger."
 ]

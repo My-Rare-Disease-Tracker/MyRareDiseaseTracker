@@ -4408,5 +4408,12 @@
   "Akten bei Ihrer Gesundheitseinrichtung und in Apple Health werden nicht verändert.",
   "Ja, mein Konto löschen",
   "Nein, mein Konto behalten",
-  "Ihr Konto wird gelöscht…"
+  "Ihr Konto wird gelöscht…",
+  "Übernehmen Sie Laborwerte, Vitalwerte und Medikamente aus Ihrer Gesundheitsakte, einer CSV-Vorlage oder einem PDF, statt sie einzutippen.",
+  "Daten aus einer CSV-Vorlage hinzufügen",
+  "Wenn Sie Ergebnisse auf Papier oder in einer Tabelle haben, können Sie sie in die leere Vorlage der App eintragen, gern auch am Computer, und alle auf einmal importieren.",
+  "Daten aus einem PDF hinzufügen",
+  "Daten aus PDF importieren",
+  "Tippen Sie nach jedem Arztbesuch unten auf dem Bildschirm auf „Ergebnisse“ und tragen Sie Ihre Ergebnisse ein. Füllen Sie nur aus, was Sie haben. Oder tippen Sie oben unter „Ergebnisse“ auf „Daten importieren“, um sie aus Ihrer Patientenakte, einer CSV-Vorlage oder einem PDF zu übernehmen.",
+  "Tippen Sie auf „Daten importieren“, um Laborwerte, Vitalwerte und Medikamente aus Ihrer Patientenakte, der Tabellenvorlage der App (CSV) oder PDF-Dateien zu übernehmen. Sie prüfen alles, bevor es gespeichert wird, und Medikamente, die schon in Ihrer Liste stehen, werden nie geändert. Dieselbe Schaltfläche finden Sie oben unter „Ergebnisse“ und „Behandlungen“."
 ]

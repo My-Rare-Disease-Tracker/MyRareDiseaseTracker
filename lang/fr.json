@@ -4408,5 +4408,12 @@
   "Les dossiers conservés par votre établissement de santé et dans Apple Santé ne sont pas modifiés.",
   "Oui, supprimer mon compte",
   "Non, garder mon compte",
-  "Suppression de votre compte…"
+  "Suppression de votre compte…",
+  "Importez vos résultats d’analyses, vos signes vitaux et vos médicaments à partir de votre dossier médical, d’un modèle CSV ou d’un PDF, au lieu de les saisir.",
+  "Ajoutez des données depuis un modèle CSV",
+  "Si vous avez des résultats sur papier ou dans un tableur, vous pouvez les saisir dans le modèle vierge de l’application, sur un ordinateur si vous préférez, et les importer tous en une fois.",
+  "Ajoutez des données depuis un PDF",
+  "Importer des données depuis un PDF",
+  "Après chaque consultation, touchez Résultats en bas de l’écran et saisissez vos résultats. Remplissez seulement ce que vous avez. Ou touchez Importer des données en haut de Résultats pour les importer depuis votre dossier médical, un modèle CSV ou un PDF.",
+  "Touchez Importer des données pour importer des résultats d’analyses, des signes vitaux et des médicaments depuis votre dossier médical, le modèle de tableur de l’application (CSV) ou des fichiers PDF. Vous vérifiez tout avant l’enregistrement, et les médicaments déjà dans votre liste ne sont jamais modifiés. Le même bouton se trouve en haut de Résultats et de Traitements."
 ]

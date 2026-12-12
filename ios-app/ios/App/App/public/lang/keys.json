@@ -4408,5 +4408,12 @@
   "Records kept by your health system and in Apple Health are not changed.",
   "Yes, delete my account",
   "No, keep my account",
-  "Deleting your account…"
+  "Deleting your account…",
+  "Bring in lab results, vital signs and medications from your health record, a CSV template or a PDF instead of typing them.",
+  "Add data from a CSV template",
+  "If you have results on paper or in a spreadsheet, you can type them into the app's blank template, on a computer if you like, and import them all at once.",
+  "Add data from a PDF",
+  "Import data from PDF",
+  "After each visit, tap Results at the bottom of the screen and type in your results. Fill in only what you have. Or tap Import data at the top of Results to bring them in from your health record, a CSV template or a PDF.",
+  "Tap Import data to bring in lab results, vital signs and medicines from your health record, the app's spreadsheet template (CSV) or PDF files. You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments."
 ]
