@@ -101,8 +101,7 @@ const REDUCED = typeof window !== "undefined" && window.matchMedia
   && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // (The theme colors themselves are added once by main.jsx.)
-const APP_CSS = `@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap');
-[dir="rtl"] svg, [dir="rtl"] input[type="number"], [dir="rtl"] input[type="date"], [dir="rtl"] [data-recovery-code] { direction: ltr; }
+const APP_CSS = `[dir="rtl"] svg, [dir="rtl"] input[type="number"], [dir="rtl"] input[type="date"], [dir="rtl"] [data-recovery-code] { direction: ltr; }
 [dir="rtl"] .text-left { text-align: right; }
 /* iPhone only: a full-width date box is drawn by iOS at its own width and runs past the edge of its card. Drawn as a
    plain box it follows the same width as the other boxes. The date inside keeps a full line of height (so an empty
