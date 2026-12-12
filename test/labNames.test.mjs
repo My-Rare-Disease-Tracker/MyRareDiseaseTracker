@@ -133,6 +133,31 @@ const READ = {
   wbc: ["WBC 6.2 K/uL", "White blood cell count 6.2", "White count 6.2 10*3/uL", "Leukocytes 6.2"],
   sodium: ["Serum Sodium 140 mmol/L", "Plasma sodium 140", "Serum Na 140", "Na+ 140 mEq/L"],
   inr: ["INR 1.1", "PT/INR 1.1"],
+  // The labs added after Eric asked for every charted lab to be read from photos (Dec 11, 2026).
+  freeT3: ["Free T3 3.1 pg/mL", "Serum Free T3 3.1 pg/mL", "FT3 3.1", "T3, Free 3.1 pg/mL", "Free triiodothyronine 4.8 pmol/L", "Triiodothyronine, Free 310 pg/dL", "Free T-3 3.1 pg/mL"],
+  ggt: ["GGT 35 U/L", "Serum GGT 35 U/L", "Gamma GT 35", "Gamma-glutamyl transferase 35 U/L", "GGTP 35 IU/L", "Gamma glutamyl transpeptidase 35 U/L"],
+  trap: ["TRAP 5.2 U/L", "Tartrate-resistant acid phosphatase 5.2 U/L", "TRAP 5b 5.2 U/L", "TRACP-5b 5.2 U/L", "Plasma TRAP 5.2"],
+  ace: ["ACE 45 U/L", "Angiotensin converting enzyme 45 U/L", "Angiotensin-converting enzyme, serum 45", "ACE, Serum 45 U/L", "Serum ACE 45 U/L", "ACE level 45"],
+  ccl18: ["CCL18 850 ng/mL", "CCL18 (PARC) 850 ng/mL", "PARC 850", "Plasma CCL-18 850 ng/mL"],
+  pt: ["Prothrombin time 12.1 seconds", "PT 12.1 sec", "Protime 12.1 sec", "PT: 12.1 seconds", "Prothrombin Time (PT) 12.1 sec"],
+  ptt: ["PTT 31 seconds", "aPTT 31 sec", "Partial thromboplastin time 31 sec", "Activated partial thromboplastin time 31 seconds", "APTT 31"],
+  c3: ["C3 110 mg/dL", "Complement C3 110 mg/dL", "C3 Complement 110", "Serum C3 110 mg/dL", "Complement component 3 1.1 g/L", "C3, Serum 110 mg/dL"],
+  c4: ["C4 22 mg/dL", "Complement C4 22 mg/dL", "C4 Complement 22", "Serum C4 22 mg/dL", "Complement component 4 0.22 g/L"],
+  igg4: ["IgG4 85 mg/dL", "Immunoglobulin G4 85 mg/dL", "IgG subclass 4 85 mg/dL", "Serum IgG4 0.85 g/L", "IgG-4 85"],
+  ldh: ["LDH 210 U/L", "Lactate dehydrogenase 210 U/L", "Serum LDH 210", "Lactic dehydrogenase 210 IU/L", "LD, total 210 U/L", "LD 210 U/L"],
+  hapto: ["Haptoglobin 95 mg/dL", "Serum haptoglobin 95", "Haptoglobin 0.95 g/L", "HAPTO 95 mg/dL"],
+  tkv: ["Total kidney volume 1250 mL", "TKV 1250 mL", "TKV: 1250 cc", "Total kidney volume 1250 cm3"],
+  uCystine: ["Urine cystine 420 mg/24h", "Cystine, urine 24 hr 420 mg/24 h", "Cystine, 24h urine 420 mg/day", "24 hour urine cystine 1750 umol/24h"],
+  uCitrate: ["Urine citrate 640 mg/day", "Citrate, urine 24 hr 640 mg/24h", "Citrate, 24h urine 3.3 mmol/24h", "24 hour urine citrate 640 mg/d"],
+  uCalcium: ["Urine calcium 250 mg/day", "Calcium, urine 24 hr 250 mg/24h", "Calcium, 24h urine 6.2 mmol/24h", "24 hour urine calcium 250 mg/d"],
+  uvol: ["Urine volume 2500 mL/day", "24 hr urine volume 2.5 L/day", "Volume, 24h urine 2500 mL", "Total volume, urine 2500 mL/24h"],
+  uOsm: ["Urine osmolality 650 mOsm/kg", "Osmolality, urine 650 mOsm/kg", "Urine Osm 650"],
+  uPh: ["Urine pH 6.5", "pH, urine 6.5", "pH (urine) 6.5"],
+  ssCaOx: ["SS CaOx 8.2", "Calcium oxalate supersaturation 8.2", "Supersaturation CaOx 8.2", "SS Calcium Oxalate 8.2"],
+  uox: ["Urine oxalate 45 mg/day", "Oxalate, 24 hr urine 45 mg/24h", "Oxalate, urine 24h 45 mg/24h", "24 hour urine oxalate 0.5 mmol/24h", "Oxalic acid, urine 45 mg/d"],
+  pox: ["Plasma oxalate 12 umol/L", "Oxalate, plasma 12 umol/L", "Serum oxalate 12 µmol/L"],
+  wbcCystine: ["Cystine, WBC 0.4 nmol/mg", "WBC cystine 0.4 nmol half-cystine/mg protein", "Leukocyte cystine 0.4 nmol/mg", "White cell cystine 0.4 nmol/mg", "Cystine (leukocytes) 0.4 nmol/mg"],
+  carnitine: ["Free carnitine 32 umol/L", "Carnitine, free 32 umol/L", "Carnitine free (C0) 32 nmol/mL"],
 };
 for (const [metric, lines] of Object.entries(READ)) {
   assert.ok(TEXT_METRICS.includes(metric), metric);
@@ -149,5 +174,16 @@ for (const [metric, lines] of Object.entries(READ)) {
   noMed(l);
 });
 
+// Look-alikes of the new tests are not taken, and physical therapy is not a clotting time.
+["PT 3 times a week", "PT 12 visits", "PT/INR clinic", "ACE inhibitor 10 mg", "Total T3 110 ng/dL", "Reverse T3 15 ng/dL", "Serum osmolality 290 mOsm/kg", "pH 7.40", "Serum calcium 9.4 mg/dL",
+  "Height-adjusted TKV 650 mL/m", "Potassium citrate 10 mEq", "Mean platelet volume 9.8 fL", "C3 glomerulopathy", "IgG4 antibody 1:40", "Citrate supersaturation 2"].forEach((l) => {
+  const f = lab(`Collected: 11/02/2026\n${l}`).found.filter((x) => ["pt", "ptt", "ace", "freeT3", "uOsm", "uPh", "uCalcium", "tkv", "uCitrate", "uvol", "c3", "igg4"].includes(x.metric));
+  check(!f.length, `"${l}" should not be read as ${f.map((x) => x.metric)}`);
+});
+// Values are converted to the unit the app saves in.
+const val = (l) => lab(`Collected: 11/02/2026\n${l}`).found.map((x) => `${x.metric} ${x.value}`).join();
+[["Free T3 4.8 pmol/L", "freeT3 3.125"], ["Free T3 310 pg/dL", "freeT3 3.1"], ["C3 1.1 g/L", "c3 110"], ["Haptoglobin 0.95 g/L", "hapto 95"], ["IgG4 0.85 g/L", "igg4 85"],
+  ["Total kidney volume 1.25", "tkv 1250"], ["Urine volume 2.5", "uvol 2500"], ["24 hr urine volume 2.5 L/day", "uvol 2500"], ["Urine citrate 3.3 mmol/24h", "uCitrate 634.0058"], ["Urine calcium 6.2 mmol/24h", "uCalcium 248.497"],
+  ["Urine cystine 1750 umol/24h", "uCystine 420.525"]].forEach(([l, want]) => check(val(l) === want, `"${l}" should give ${want} (got ${val(l)})`));
 assert.deepEqual(fails, [], `${fails.length} problems:\n${fails.join("\n")}`);
 console.log("labNames tests passed");

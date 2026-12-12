@@ -65,9 +65,43 @@ const TESTS = [
   { metric: "chito", re: /chitotriosidase|quitotriosidasa|\bchit1\b|\bchito\b/, units: ["nmol/h/ml"], typ: [1, 50000] },
   { metric: "hex4", re: /\bhex[\s-]?4\b|(?:glucose|hexose) tetrasaccharide|\bglc[\s-]?4\b/, units: ["mmol/mol"], typ: [0.1, 200] },
   { metric: "ugag", re: /glycosaminoglycans?|\bu?gags?\b|mucopolysaccharides?/, not: /dermatan|heparan|keratan|chondroitin|fraction|electrophoresis/, units: ["mg/mmol"], typ: [0.1, 500], more: { "mg/g": 1 / 8.84 } },
-  { metric: "wbcCystine", re: /cystine/, need: /wbc|leu[ck]ocyte|white|granulocyte|half|hemi|intracell/, not: /urin/, units: ["nmol/mg"], typ: [0.01, 30] },
+  { metric: "wbcCystine", re: /cystine/, need: /wbc|leu[ck]ocyte|white|granulocyte|half|hemi|intracell/, not: /urin/, units: ["nmol/mg"], typ: [0.01, 30], more: { nmol: 1 } },
   { metric: "carnitine", re: /carnitine|carnitina/, need: /free|libre|frei/, not: /total|acyl|ester|ratio/, units: ["umol/l"], typ: [1, 200] },
   { metric: "copper", re: short("cu", /\bcopper\b|\bkupfer\b|\bcobre\b|\bcuivre\b|\brame\b/), not: /urin|24|free|cerulo|orina/, units: ["ug/dl", "umol/l"], typ: [10, 400] },
+  // Tests with no rule in labRules.js (they are not read from a health record yet): every unit each comes in is
+  // listed here, value × factor = the unit the app saves in.
+  { metric: "freeT3", re: /free\s*t-?3\b|\bft3\b|\bt-?3,?\s*\(?free|free triiodothyronine|triiodothyronine,?\s*\(?free|t3 libre|freies t3/, not: /index|reverse|uptake|total/,
+    units: ["pg/ml", "pmol/l"], typ: [0.5, 30], more: { "pg/ml": 1, "ng/l": 1, "pmol/l": 1 / 1.536, "pg/dl": 0.01, "ng/dl": 10 } },
+  { metric: "ggt", re: /\bggtp?\b|\bgamma[\s-]?gt\b|\bg-gt\b|gamma[\s-]?glutamyl\s*(?:trans\w+)?/, units: ["u/l"], typ: [2, 5000], more: { "u/l": 1, "iu/l": 1 } },
+  { metric: "trap", re: /tartrate[\s-]resistant acid phosphatase|\btrap(?:[\s-]?5b)?\b|\btracp(?:[\s-]?5b)?\b/, units: ["u/l"], typ: [0.3, 100], more: { "u/l": 1, "iu/l": 1 } },
+  { metric: "ace", re: short("ace", /angiotensin[\s-]converting enzyme|\bace,?\s+(?:serum|level|activity)\b/, "\\b(?=[\\s:,(]*(?:(?:serum|plasma|blood|level|activity)\\b[\\s:,)]*)*[<>]?\\d)"), not: /inhibitor|ace-?i\b/,
+    units: ["u/l"], typ: [1, 500], more: { "u/l": 1, "iu/l": 1, "nmol/ml/min": 1 } },
+  { metric: "ccl18", re: /\bccl[\s-]?18\b|\bparc\b|pulmonary and activation[\s-]regulated chemokine/, units: ["ng/ml"], typ: [5, 10000], more: { "ng/ml": 1, "ug/l": 1 } },
+  // "PT" alone can also mean physical therapy: the short name only counts with seconds written after the number.
+  { metric: "ptt", re: /(?:activated )?partial thromboplastin(?: time)?|\ba?ptt\b/, not: /ratio|control|mixing|heparin/, units: ["seconds"], typ: [15, 250], more: { seconds: 1, second: 1, secs: 1, sec: 1, s: 1 } },
+  { metric: "pt", re: short("pt", /prothrombin time|\bpro[\s-]?time\b/, "\\b(?=[\\s:,(]*(?:(?:plasma|patient|result)\\b[\\s:,)]*)*[<>]?\\d+(?:[.,]\\d+)?\\s*(?:[hl]\\s+)?(?:s|secs?|seconds?)\\b)"), not: /partial|ratio|\binr\b|control|percent|activity|mixing/,
+    units: ["seconds"], typ: [7, 150], more: { seconds: 1, second: 1, secs: 1, sec: 1, s: 1 } },
+  { metric: "c3", re: short("c3", /complement(?: component)?,? c?3\b|\bc3,? complement\b|\bc3c\b/, "\\b(?=[\\s:,(]*(?:(?:serum|plasma|level|complement)\\b[\\s:,)]*)*[<>]?\\d)"), not: /c3a|c3d|nephritic|convertase|glomerul/,
+    units: ["mg/dl", "g/l"], typ: [5, 400], more: { "mg/dl": 1, "g/l": 100, "mg/l": 0.1 } },
+  { metric: "c4", re: short("c4", /complement(?: component)?,? c?4\b|\bc4,? complement\b|\bc4c\b/, "\\b(?=[\\s:,(]*(?:(?:serum|plasma|level|complement)\\b[\\s:,)]*)*[<>]?\\d)"), not: /c4a|c4d|binding/,
+    units: ["mg/dl", "g/l"], typ: [1, 150], more: { "mg/dl": 1, "g/l": 100, "mg/l": 0.1 } },
+  { metric: "igg4", re: /\bigg[\s-]?4\b|immunoglobulin g(?:,? subclass)?[\s-]?4\b|\bigg,? subclass 4\b/, not: /antibod|anti-|\bab\b|titer/, units: ["mg/dl", "g/l"], typ: [0.1, 6000], more: { "mg/dl": 1, "g/l": 100, "mg/l": 0.1 } },
+  // "LD" alone is LDH on some reports: only with U/L after the number.
+  { metric: "ldh", re: short("ld", /\bldh\b|lactate dehydrogenase|lactic (?:acid )?dehydrogenase|lactatdehydrogenase|\bld,?\s+total\b/, "\\b(?=[\\s:,(]*[<>]?\\d+(?:[.,]\\d+)?\\s*(?:[hl]\\s+)?i?u\\/l\\b)"), not: /isoenzyme|fraction|ldh[\s-]?[1-5]\b/, units: ["u/l"], typ: [20, 30000], more: { "u/l": 1, "iu/l": 1 } },
+  { metric: "hapto", re: /haptoglobin\w*|\bhapto\b/, not: /phenotype|genotype/, units: ["mg/dl", "g/l"], typ: [0, 1000], more: { "mg/dl": 1, "g/l": 100, "mg/l": 0.1 } },
+  { metric: "tkv", re: /total kidney volume|\btkv\b|kidney volume,? total/, not: /height|\bht\b|httkv|adjusted|per m/, units: ["ml", "l"], typ: [50, 20000], more: { ml: 1, cc: 1, cm3: 1, "cm^3": 1, l: 1000 } },
+  { metric: "uCystine", re: /cystine/, need: /urin|24|orina|harn|\/d\b|per day/, not: /wbc|leu[ck]ocyte|white|granulocyte|half|hemi|intracell|supersat|crystal|capacity/,
+    units: ["mg/24h"], typ: [0, 6000], more: { "mg/24h": 1, "umol/24h": 0.2403, "mmol/24h": 240.3 } },
+  { metric: "uCitrate", re: /citrate|citric acid|citrato|citrat\b/, need: /urin|24|orina|harn|\/d\b|per day/, not: /potassium|sodium|calcium|magnesium|\bk\b|supersat|ratio|creat/,
+    units: ["mg/24h", "mmol/24h"], typ: [5, 3000], more: { "mg/24h": 1, "mmol/24h": 1 / 0.005205, "umol/24h": 0.001 / 0.005205 } },
+  { metric: "uCalcium", re: /\bcalcium\b|\bcalcio\b|\bkalzium\b/, need: /urin|24|orina|harn|\/d\b|per day/, not: /oxalate|phosphate|supersat|ratio|creat|\bss\b|serum|plasma|ioni[sz]ed/,
+    units: ["mg/24h", "mmol/24h"], typ: [5, 1500], more: { "mg/24h": 1, "mmol/24h": 1 / 0.02495 } },
+  { metric: "uvol", re: /urine volume|volume,? urine|urinary volume|urine output|total volume|\bvolume\b/, need: /urin|24|orina|harn/, not: /kidney|spleen|liver|mean|corpuscular|\bmcv\b|\bmpv\b|platelet|blood volume/,
+    units: ["ml/24h", "l/24h"], typ: [100, 20000], more: { "ml/24h": 1, ml: 1, "l/24h": 1000, l: 1000 } },
+  { metric: "uOsm", re: /osmolality|osmolarity|\bosm\b|\bosmo\b|osmolalidad|osmolalitat/, need: /urin|orina|harn|\bur\b|\bu\b/, not: /serum|plasma|blood|gap|calculated/,
+    units: ["mosm/kg"], typ: [20, 1500], more: { "mosm/kg": 1, "mosmol/kg": 1, "mmol/kg": 1, "mosm/kgh2o": 1, "mosm/l": 1, "mosmol/l": 1 } },
+  { metric: "uPh", re: /\bph\b/, need: /urin|orina|harn|\bur\b|\bua\b/, not: /blood|arterial|venous|serum|gas/, units: [""], typ: [4, 9.5], more: { "": 1 } },
+  { metric: "ssCaOx", re: /\bss\s*ca\s*ox\b|(?:calcium oxalate|caox)\s*(?:super)?saturation|supersaturation,?\s*(?:of\s*)?(?:calcium oxalate|caox)|\bss calcium oxalate\b/, units: [""], typ: [0, 50], more: { "": 1, dg: 1 } },
   // IgA nephropathy (not released): only read in the beta.
   ...(typeof __BETA__ !== "undefined" && __BETA__ ? [
     { metric: "cysC", re: /cystatin(?:\s*c)?\b|\bcys[\s-]?c\b/, not: /gfr|clearance/, units: ["mg/l"], typ: [0.2, 12] },
@@ -103,7 +137,7 @@ const LAB_NAMES = [
   /creatinine|\bcreat\b|\bcrea\b|\bscr\b|^s?cr(?=\s+[<>]?\d)|kreatinin\w*|creatinina|\be?gfr\b|glomerular filtration|cystatin|\bcys\s?c\b/,
   /\bu?acr\b|\bupcr\b|(?:micro)?albumin\w*\s*(?:[/:-]|\bto\b|-to-)\s*creat\w*|prot(?:ein)?\w*\s*(?:[/:-]|\bto\b|-to-)\s*creat\w*|microalbumin\w*|\bp\s*\/\s*c ratio\b/,
   /\bbun\b|(?:blood )?urea nitrogen|blood urea|uric acid|\burate\b|\bco2\b|\bc02\b|\bhco3\b|\btco2\b|carbon dioxide|osmolality|supersaturation|\bss\s*caox\b/,
-  /\burin\w*\s+(?:ph|volume|rbc|red blood|dipstick|protein|blood)\b|red blood cells?|\brbc\b|\/\s*hpf\b|dipstick|kidney volume|\btkv\b/,
+  /\burin\w*\s+(?:ph|volume|output|osm\w*|rbc|red blood|dipstick|protein|blood)\b|\b(?:volume|output|ph|osm\w*)\b[^0-9]*\burin\w*|\b24[\s-]?h(?:(?:ou)?rs?)?\s+urin\w*|\burin\w*,?\s+24[\s-]?h|red blood cells?|\brbc\b|\/\s*hpf\b|dipstick|kidney volume|\btkv\b/,
   // Blood counts, chemistry, liver, heart, thyroid, bone.
   /h(?:ae|a|e)moglobin\w*|\bhgb\b|\bhb\s*a1c\b|\ba1c\b|platelets?\b|\bplt\b|white blood cells?|\bwbc\b|white cell|leu[ck]ocytes?/,
   /alkaline phosphatase|\balk\.?\s*phos\w*|\balp\b|\balkp\b|\balt\b|\bsgpt\b|\bast\b|\bsgot\b|aminotransferase|\bggt\b|gamma[\s-]?glutamyl\w*|bilirubin\w*|\bt\.?\s?bili\b/,
@@ -398,7 +432,7 @@ const isRangeTok = (t) => /^[<>≤≥]?\d+(?:[.,]\d+)?[-–]\d+(?:[.,]\d+)?$/.te
 const DOSE_WORD = /^(?:mg|mcg|ug|g|gm|grams?|units?|iu|meq|ml|tab(?:let)?s?|cap(?:sule)?s?|puffs?|drops?|sprays?|packets?)[,;.]?$/;
 const FLAG_TOK = /^(?:\(?[hl]\)?|\*+|high|low|abnormal|normal|a|c|critical|!+|↑|↓)$/i;
 // Words allowed between a test's name and its number ("Creatinine, Serum: 1.18").
-const BETWEEN = /^(?:serum|plasma|blood|whole|total|count|ct|light|lt|chains?|flc|quant|urine|urinary|urin|orina|random|spot|ur|u|level|result|value|fasting|cholesterol|chol|c|mass|activity|concentration|conc|test|assay|quant\w*|direct|calc\w*|high|sensitiv\w*|hs|intact|free|s|p|b|se|pl|t|i|25|oh|25-oh|hydroxy|25-hydroxy|iii?|gen|5th|generation|suero|sangre|plasmatic[oa]|serique|im|in|\W+)$/;
+const BETWEEN = /^(?:serum|plasma|blood|whole|total|count|ct|complement|component|24|24h|24hr|24-hour|24-hr|h|hr|hrs|hours?|timed|collection|excretion|output|wbc|leu[ck]ocytes?|white|cells?|light|lt|chains?|flc|quant|urine|urinary|urin|orina|random|spot|ur|u|level|result|value|fasting|cholesterol|chol|c|mass|activity|concentration|conc|test|assay|quant\w*|direct|calc\w*|high|sensitiv\w*|hs|intact|free|s|p|b|se|pl|t|i|25|oh|25-oh|hydroxy|25-hydroxy|iii?|gen|5th|generation|suero|sangre|plasmatic[oa]|serique|im|in|\W+)$/;
 
 // The test a line names, if any: { test, s, e } (where the name sits in the folded text).
 function testsOn(line) {
@@ -411,20 +445,29 @@ function testsOn(line) {
     while ((m = re.exec(text))) {
       if (!m[0]) { re.lastIndex++; continue; }
       const s = m.index, e = s + m[0].length;
+      // The same words can be two tests ("oxalate" in urine or in plasma, "cystine" in white cells or in urine):
+      // the later one is kept as an alternative, and the words around the name decide (see pick).
+      const first = found.find((f) => s < f.e && e > f.s);
+      if (first) { if (!first.alts.some((a) => a.test === test)) first.alts.push({ test, s, e }); continue; }
       if (taken.some(([a, b]) => s < b && e > a)) continue;
       taken.push([s, e]);
-      found.push({ test, s, e });
+      found.push({ test, s, e, alts: [] });
     }
   });
   return found.sort((a, b) => a.s - b.s);
 }
+// The test a name stands for, given the words around it: the first of the name's tests whose "not" and "need" agree.
+// Returns { test, s, e } (the alternative's own place in the text), or null.
+const pick = (hit, region) => [hit, ...(hit.alts || [])].find((a) => fits(a.test, region)) || null;
+// "24" in "24 hr urine" or "24-hour" belongs to a test's name; it is not a result.
+const isHours = (line, i) => /^24-?(?:h|hr|hrs|hours?)[,;:]?$/.test(line.fw[i]) || (line.fw[i] === "24" && /^(?:h|hr|hrs|hours?|std|heures?|horas?)\b/.test(line.fw[i + 1] || ""));
 // The name region a test's "not" and "need" words are checked in: the line up to its first number after the name.
 function nameRegion(line, hit, nextStart) {
   const from = wordAt(line, hit.e - 1) + 1;
   let end = nextStart === undefined ? line.text.length : nextStart;
   for (let i = from; i < line.words.length; i++) {
     if (line.fat[i] >= end) break;
-    if (/^[<>≤≥]?\d/.test(line.fw[i]) && !/^\d+[a-z]/.test(line.fw[i])) { end = line.fat[i]; break; }
+    if (/^[<>≤≥]?\d/.test(line.fw[i]) && !/^\d+[a-z]/.test(line.fw[i]) && !isHours(line, i)) { end = line.fat[i]; break; }
   }
   // Words before the name count too ("Urine creatinine"), back to the previous test or the start of the line.
   return line.text.slice(hit.from || 0, end);
@@ -534,7 +577,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
     let dateCols = null; // dates across the top: [{ x, date }]
     let testCols = null; // tests across the top: [{ x, test, unit }]
     let skipTo = -1; // the lines of a column heading already read
-    const namesTest = (l) => testsOn(l).some((h) => fits(h.test, nameRegion(l, h)));
+    const namesTest = (l) => testsOn(l).some((h) => pick(h, nameRegion(l, h)));
     lines.forEach((line, i) => {
       if (i < skipTo) return;
       // Dates across the top written over two or three lines ("NOV 19" / "2012" / "14:32"): words that sit above one
@@ -547,13 +590,22 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         if (cols.length >= 2) { dateCols = cols; dateCols.approx = block.some((l) => l.approx); testCols = null; skipTo = i + n; return; }
       }
       const hits = testsOn(line);
-      hits.forEach((h, k) => { h.from = k ? hits[k - 1].e : 0; h.region = nameRegion(line, h, k + 1 < hits.length ? hits[k + 1].s : undefined); });
-      const named = hits.filter((h) => fits(h.test, h.region));
+      // Two names before one number are one name ("Cystine, WBC 0.4", "Leukocyte cystine 0.4"): each is judged with
+      // the other's words. On a line of headings (no numbers) each name is judged by the words up to the next name.
+      const isNum = (j) => /^[<>≤≥]?\d/.test(line.fw[j]) && !/^\d+[a-z]/.test(line.fw[j]) && !isHours(line, j);
+      const numIn = (a, b) => line.words.some((w, j) => line.fat[j] >= a && line.fat[j] < b && isNum(j));
+      hits.forEach((h, k) => {
+        const lineEnd = line.text.length;
+        h.from = !k ? 0 : numIn(hits[k - 1].e, h.s) || !numIn(h.e, lineEnd) ? hits[k - 1].e : hits[k - 1].from;
+        const next = k + 1 < hits.length ? hits[k + 1].s : undefined;
+        h.region = nameRegion(line, h, next !== undefined && !numIn(h.e, next) && numIn(next, lineEnd) ? undefined : next);
+      });
+      const named = hits.filter((h) => { const t = pick(h, h.region); if (t) { h.test = t.test; h.s = Math.min(h.s, t.s); h.e = Math.max(h.e, t.e); } return Boolean(t); });
       const own = dates[i].filter((d) => d.label !== "skip");
       // Numbers on the line, leaving out the parts of a date and the "25" of "25 OH vitamin D".
       const numberWords = line.words.map((w, k) => ({ k, w, n: readNumber(w.t, region) })).filter((x) => x.n && !isRangeTok(x.w.t)
         && !dates[i].some((d) => line.fat[x.k] >= d.at && line.fat[x.k] < d.end)
-        && !/^(?:oh|hydroxy)/.test(line.fw[x.k + 1] || ""))
+        && !/^(?:oh|hydroxy)/.test(line.fw[x.k + 1] || "") && !isHours(line, x.k))
         .filter((x, _, all) => {
           // "0.60 - 1.30" written as three words is the normal range, not two results.
           const dash = (k) => /^(?:-|to)$/.test(line.fw[k] || "");
@@ -580,7 +632,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
           .filter(({ w }) => Math.min(w.x2, c.x2) - Math.max(w.x, c.x1) > Math.min(w.x2 - w.x, c.x2 - c.x1) * 0.3).map(({ t }) => t).join(" ") : "");
         const cells = headingCells(line).map((c) => {
           const whole = `${near(i - 1, c)} ${c.text} ${near(i + 1, c)}`.trim();
-          const fit = testsOn({ text: c.text }).filter((h) => fits(h.test, whole));
+          const fit = testsOn({ text: c.text }).map((h) => pick(h, whole)).filter(Boolean);
           const u = /[([]\s*([^()[\]]{1,24})\s*[)\]]/.exec(whole);
           const test = fit.length === 1 ? fit[0].test : null;
           return { x: (c.x1 + c.x2) / 2, x1: c.x1, x2: c.x2, test, unit: test && u && toSaved(test, 1, u[1]) !== null ? { unit: u[1].trim() } : null };
@@ -660,7 +712,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         const h = named[0];
         for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
           const nx = lines[j];
-          if (testsOn(nx).some((x) => fits(x.test, nameRegion(nx, x)))) break;
+          if (testsOn(nx).some((x) => pick(x, nameRegion(nx, x)))) break;
           let k = 0;
           while (k < nx.words.length && k < 3 && /^(?:your|value|result|results|:)$/.test(nx.fw[k].replace(/:$/, ""))) k++;
           const n = k < nx.words.length ? readNumber(nx.words[k].t, region) : null;

@@ -68,6 +68,21 @@ assert.deepEqual([got.labs, got.meds, got.undated], [[], [], 2]);
 got = both("med-list-tilt2");
 assert.deepEqual(got.labs, []);
 assert.deepEqual(got.meds, ["Lisinopril 10 mg", "Vitamin D 2000 units", "Potassium Chloride 20 mEq", "Migalastat 123 mg"]);
+// The other charted labs (24-hour urine tests, complement, clotting times, kidney volume), as real reader output of tilted photos.
+got = both("stone-report-tilt2");
+assert.deepEqual(got.labs.map((x) => x.replace(" 2026-11-02", "")), ["uvol 2450", "uCitrate 512", "uCalcium 188", "uox 45", "uCystine 310", "uPh 6.5", "uOsm 480", "ssCaOx 8.2"]);
+assert.deepEqual(got.meds, [], "a 24-hour urine report holds no medicines");
+got = both("complement-report-tiltback");
+assert.deepEqual(got.labs.map((x) => x.replace(" 2026-11-02", "")), ["c3 72", "c4 18", "igg4 140", "ldh 410", "hapto 12", "ggt 44", "freeT3 3.1", "pt 11.8", "ptt 31", "tkv 1850"]);
+assert.deepEqual(got.meds, []);
+got = both("complement-chart-tilt2");
+for (const want of ["c3 72 2026-11-02", "c3 95 2026-05-03", "c4 20 2026-08-14", "ldh 250 2026-05-03", "hapto 12 2026-11-02", "uCitrate 480 2026-08-14"]) assert.ok(got.labs.includes(want), `${want} (got ${got.labs.join("; ")})`);
+assert.equal(got.labs.length, 15);
+assert.deepEqual(got.meds, []);
+// "ACE inhibitor", potassium citrate, calcium carbonate and physical therapy ("PT") are not lab results.
+got = both("kidney-med-list-tilt2");
+assert.deepEqual(got.labs, []);
+assert.equal(got.meds.length, 4, got.meds.join("; "));
 
 // Odd input doesn't throw.
 assert.deepEqual(ocrLines(null), []);

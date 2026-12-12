@@ -110,6 +110,8 @@ const APP_CSS = `@import url('https://fonts.googleapis.com/css2?family=Atkinson+
   input[type="date"].w-full::-webkit-date-and-time-value { text-align: start; min-height: 1.5em; }
 }
 [dir="rtl"] [data-flip-rtl] { transform: scaleX(-1); }
+/* The phone's own "Choose File" button (Restore from a backup) is filled like the app's buttons. */
+input[type="file"]::file-selector-button { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 6px; padding: 8px 16px; margin-inline-end: 10px; font: inherit; font-weight: 700; min-height: 44px; }
 [dir="rtl"] .text-right { text-align: left; }
 @keyframes fxFadeUp {
   0% { opacity: 0; transform: translateY(36px); }
@@ -523,7 +525,7 @@ const MEDS = [
     examples: ["Losartan", "Valsartan", "Irbesartan", "Olmesartan", "Telmisartan", "Candesartan", "Azilsartan"] },
   { id: "sglt2", group: "kidney", name: "SGLT2 inhibitor (dapagliflozin, empagliflozin)", short: "SGLT2i", className: "SGLT2 inhibitor", color: hue("#1F7A5A") },
   { id: "statin", group: "statin", name: "Statin (atorvastatin, rosuvastatin and others)", short: "Statin", className: "Statin", color: hue("#7A5C2E") },
-  { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#12846D") },
+  { id: "gabapentin", group: "pain", name: "Gabapentin (Neurontin)", short: "Gabapentin", color: hue("#0F7A64") },
   { id: "pregabalin", group: "pain", name: "Pregabalin (Lyrica)", short: "Lyrica", color: hue("#2A7AB0") },
   { id: "carbamazepine", group: "pain", name: "Carbamazepine (Tegretol or Carbatrol)", short: "Carbamazepine", color: hue("#A04000") },
   { id: "amitriptyline", group: "pain", name: "Amitriptyline (Elavil)", short: "Elavil", color: hue("#6C3483") },
@@ -3290,7 +3292,7 @@ function QuickInfusion({ standing, onSave }) {
       {!open ? (
         <button onClick={() => { setF(blank()); setOpen(true); }}
           className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-          style={{ border: `2px solid ${C.accent}`, color: C.accent, background: C.surface }}>
+          style={FILLED}>
           Yes, log a reaction
         </button>
       ) : (
@@ -5164,7 +5166,7 @@ function FoundPopup({ lines, onReview, onMore }) {
           <button ref={goRef} onClick={onReview} data-found-review className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
             style={{ background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }}>Review now</button>
           <button onClick={onMore} data-found-more className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-            style={{ background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>Import more first</button>
+            style={FILLED}>Import more first</button>
         </div>
       </div>
     </div>
@@ -6910,7 +6912,7 @@ function ReviewPrompt({ onReview, onLater, onNever }) {
             style={{ background: C.accent, color: C.onAccent }}>Leave a review</button>
           <button onClick={onLater}
             className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-            style={{ background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>Not now</button>
+            style={FILLED}>Not now</button>
           <button onClick={onNever} className="text-sm underline mt-1 focus:outline-none focus:ring-2" style={{ color: C.muted }}>
             Don't ask again
           </button>
@@ -7517,12 +7519,14 @@ const HealthRecordIcon = () => importIcon(<>
   <path d="M12 10.5v7M8.5 14h7" strokeWidth="2.4" />
 </>);
 
+// Every button has the same filled look (Eric, Dec 11, 2026: all buttons like "Choose PDF files"). "secondary" is kept
+// as a name for the less important of two buttons, but it no longer looks different. "go" is the green of a form that
+// is ready to save.
+const FILLED = { background: C.accent, color: C.onAccent };
 function Button({ children, onClick, kind = "primary", disabled, icon = null }) {
   const style = kind === "go" && !disabled
     ? { background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }
-    : kind === "primary" || kind === "go"
-    ? { background: C.accent, color: C.onAccent }
-    : { background: "transparent", color: C.accent, border: `1px solid ${C.accent}` };
+    : FILLED;
   return (
     <button onClick={onClick} disabled={disabled} data-ready={kind === "go" && !disabled ? "" : undefined}
       className={`fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2 disabled:opacity-40${icon ? " inline-flex items-center gap-2 text-left" : ""}`}
@@ -8704,7 +8708,7 @@ function QuickProcedure({ onSave }) {
       {!open ? (
         <button onClick={() => setOpen(true)}
           className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-          style={{ border: `2px solid ${C.accent}`, color: C.accent, background: C.surface }}>
+          style={FILLED}>
           Yes, log a procedure
         </button>
       ) : (
@@ -8837,7 +8841,7 @@ function NoteEvent({ grp, onSave }) {
   return !open ? (
     <button onClick={() => setOpen(true)}
       className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-      style={{ border: `2px solid ${g.color}`, color: g.color, background: C.surface }}>
+      style={FILLED}>
       {g.label}
     </button>
   ) : (
@@ -9158,7 +9162,7 @@ function ConfirmDialog({ title, detail, yesLabel = "Yes, delete", onYes, onNo })
           <button onClick={onYes} className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
             style={{ background: C.error, color: "#FFFFFF" }}>{yesLabel}</button>
           <button ref={noRef} onClick={onNo} className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-            style={{ background: "transparent", color: C.accent, border: `1px solid ${C.accent}` }}>No</button>
+            style={FILLED}>No</button>
         </div>
       </div>
     </div>
@@ -9714,7 +9718,7 @@ function RecoveryCodeBox({ code }) {
           Email it to myself
         </a>
         <button onClick={copy} className="fx-press py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-          style={{ background: C.surface, color: C.ink, border: `2px solid ${C.line}` }}>
+          style={FILLED}>
           {copied ? "Copied" : "Copy code"}
         </button>
       </div>
@@ -9795,7 +9799,7 @@ function BioOfferScreen({ onDone }) {
             </button>
             <button onClick={onDone} disabled={state.busy} data-bio-skip
               className="fx-press w-full py-3 rounded-md text-lg font-bold focus:outline-none focus:ring-2 disabled:opacity-40"
-              style={{ background: C.surface, color: C.ink, border: `2px solid ${C.line}` }}>
+              style={FILLED}>
               Not now
             </button>
           </>
@@ -10674,9 +10678,9 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
       {!writing && (
         <button onClick={() => { setEditing(null); setGallery(true); }} data-photo-album
           className="fx-press w-full flex flex-col items-center justify-center py-4 px-3 mb-4 rounded-lg text-lg font-bold text-center focus:outline-none focus:ring-2"
-          style={{ background: C.surface, color: C.accent, border: `2px solid ${C.accent}`, minHeight: 64 }}>
+          style={{ ...FILLED, minHeight: 64 }}>
           <span className="flex items-center justify-center gap-2"><CameraIcon /><span>{PHOTO_ALBUM}</span></span>
-          {allPics.length > 0 && <span className="text-sm font-normal mt-1" style={{ color: C.muted }}>{`Pictures (${allPics.length})`}</span>}
+          {allPics.length > 0 && <span className="text-sm font-normal mt-1">{`Pictures (${allPics.length})`}</span>}
         </button>
       )}
       {journal.length > 4 && (
@@ -13264,7 +13268,7 @@ function FabryTracker() {
                   <p className="text-sm mb-2" style={{ color: C.muted }}>Blood pressure at home</p>
                   <button onClick={() => goTo("add", "add-bp")}
                     className="fx-press w-full py-3 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-                    style={{ border: `2px solid ${C.accent}`, color: C.accent, background: C.surface }}>
+                    style={FILLED}>
                     Add a home blood pressure reading
                   </button>
                 </div>
@@ -13282,7 +13286,7 @@ function FabryTracker() {
             )}
             <button onClick={() => setTab("journal")}
               className="fx-press w-full flex items-center justify-center gap-2 py-3 mb-4 rounded-lg text-base font-bold focus:outline-none focus:ring-2"
-              style={{ background: C.surface, color: C.accent, border: `2px solid ${C.accent}` }}>
+              style={FILLED}>
               <PenIcon /> {JOURNAL_TITLE}
             </button>
             {sortedMeds.length > 0 && (
