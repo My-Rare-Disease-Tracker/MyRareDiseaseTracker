@@ -4362,5 +4362,7 @@
   "Sono stati letti esami di laboratorio, ma nessuno è un test dei tuoi grafici.",
   "Mostra il testo letto dal telefono",
   "Nascondi il testo",
-  "Questo è ciò che il telefono ha letto dalla foto, riga per riga. Se le righe sono mescolate o mancano dei numeri, riprova con la pagina piatta, diritta e che riempie l'immagine."
+  "Questo è ciò che il telefono ha letto dalla foto, riga per riga. Se le righe sono mescolate o mancano dei numeri, riprova con la pagina piatta, diritta e che riempie l'immagine.",
+  "Alcuni esami di laboratorio sono stati esclusi perché non è stato possibile leggerne la data. Scatta di nuovo la foto con la data visibile.",
+  "È stato visto un esame di laboratorio, ma non è stato possibile leggerne l'unità di misura. Puoi aggiungerlo a mano."
 ]

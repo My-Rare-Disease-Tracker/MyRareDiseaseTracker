@@ -14,6 +14,7 @@
 //     existing: { id, name } | null }       a medicine already in the list that it looks like
 
 import { perDayFromText } from "./dose.js";
+import { namesLabOnly, labNameAt, foldText } from "./labText.js";
 
 // ---------- Names ----------
 // Names the app knows, for each of its own medicines (the generic name first). Brand names are matched too. A class
@@ -262,7 +263,7 @@ export function freqFromText(text) {
 
 // ---------- Reading a medication list (photo or PDF) ----------
 // Words that start lines which are not medicines (headings, the patient's details, allergies, lab results).
-const NOT_A_MED = /^(allerg|patient|serum|plasma|specimen|component|analyte|name|dob|date of birth|birth|mrn|address|phone|tel|fax|page|printed|provider|prescriber|pharmacy|refills?|qty|quantity|dispense|sig|instructions?|diagnos|problem|lab|result|reference|vital|blood pressure|bp|pulse|weight|height|temp|signature|signed|reviewed|ordered|start date|end date|last|next|visit|appointment|follow|note|comment|discontinued|stopped|stop taking)\b/i;
+const NOT_A_MED = /^(allerg|patient|serum|plasma|specimen|component|analyte|name|dob|date of birth|birth|mrn|address|phone|tel|fax|page|printed|provider|prescriber|pharmacy|refills?|qty|quantity|dispense|sig|instructions?|diagnos|problem|lab|result|value|level|normal|abnormal|range|units?|flag|status|test|collected|received|reported|final|reference|ref|vital|blood pressure|bp|pulse|weight|height|temp|signature|signed|reviewed|ordered|start date|end date|last|next|visit|appointment|follow|note|comment|discontinued|stopped|stop taking)\b/i;
 const FORM_WORDS = /\b(tablets?|tabs?|capsules?|caps?|oral|by mouth|po|solution|suspension|injection|injectable|inject|pen|vial|syringe|cream|ointment|patch|drops?|spray|inhaler|er|xr|xl|sr|dr|ec|cr|la|extended release|delayed release|chewable|liquid|powder|packet|subcutaneous|subq|sc|iv|im|topical|ophthalmic|nasal|take|takes|taking|use|apply|give)\b/gi;
 
 // A medicine read from one line (plus the line after it, which often says how to take it), or null.
@@ -273,6 +274,10 @@ export function medFromLine(text, index, next = []) {
   // A lab result ("Creatinine 1.2 mg/dL") is not a medicine.
   if (/\b(mg|g|mmol|umol|µmol|meq|ng|pg|mcg|u|iu)\s*\/\s*(dl|l|24 ?h|day|min|g creat|mmol)\b/i.test(line)) return null;
   const known = findMed(line, index);
+  // A line that names a lab test ("GL3, Plasma 7.4 ug/mL", "Lyso-GL3 5 ng/mL") is a result, however its number reads.
+  // "Lisinopril 10 mg, check creatinine in 2 weeks" stays a medicine: its name comes first.
+  const labAt = labNameAt(line);
+  if (labAt >= 0 && (!known || foldText(line).replace(/\s+/g, " ").trim().indexOf(known.n.split(" ")[0]) >= labAt)) return null;
   const s = strengthOf(line);
   let name = "";
   if (known) {
@@ -291,7 +296,7 @@ export function medFromLine(text, index, next = []) {
   let freq = freqFromText(line);
   for (const nx of next.slice(0, 2)) {
     const l = String(nx || "");
-    if (!l.trim() || findMed(l, index) || (strengthOf(l) && /^[A-Za-z]{4,}/.test(l.trim()) && !/^(take|use|inject|apply|give|inhale|place|dissolve)/i.test(l.trim()))) break;
+    if (!l.trim() || findMed(l, index) || namesLabOnly(l) || (strengthOf(l) && /^[A-Za-z]{4,}/.test(l.trim()) && !/^(take|use|inject|apply|give|inhale|place|dissolve)/i.test(l.trim()))) break;
     if (!dose) { const s2 = strengthOf(l); if (s2) dose = s2.text; }
     if (!freq) freq = freqFromText(l);
   }

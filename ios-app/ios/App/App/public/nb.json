@@ -4362,5 +4362,7 @@
   "Laboratorieresultater ble lest, men ingen av dem er tester i diagrammene dine.",
   "Vis teksten telefonen leste",
   "Skjul teksten",
-  "Dette er det telefonen leste fra bildet, linje for linje. Hvis linjene er rotet sammen eller tall mangler, prøv igjen med siden flat, rett og slik at den fyller bildet."
+  "Dette er det telefonen leste fra bildet, linje for linje. Hvis linjene er rotet sammen eller tall mangler, prøv igjen med siden flat, rett og slik at den fyller bildet.",
+  "Noen laboratorieresultater ble utelatt fordi datoen ikke kunne leses. Ta bildet på nytt med datoen med.",
+  "Et laboratorieresultat ble funnet, men enheten kunne ikke leses. Du kan legge det til for hånd."
 ]

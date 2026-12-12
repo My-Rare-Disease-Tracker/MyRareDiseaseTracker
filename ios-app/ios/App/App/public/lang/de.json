@@ -4362,5 +4362,7 @@
   "Laborwerte wurden gelesen, aber keiner davon gehört zu einem Test in Ihren Diagrammen.",
   "Text anzeigen, den Ihr Telefon gelesen hat",
   "Text ausblenden",
-  "Das hat Ihr Telefon auf dem Foto gelesen, Zeile für Zeile. Wenn Zeilen durcheinander sind oder Zahlen fehlen, versuchen Sie es erneut: Seite flach, gerade und bildfüllend."
+  "Das hat Ihr Telefon auf dem Foto gelesen, Zeile für Zeile. Wenn Zeilen durcheinander sind oder Zahlen fehlen, versuchen Sie es erneut: Seite flach, gerade und bildfüllend.",
+  "Einige Laborwerte wurden ausgelassen, weil ihr Datum nicht gelesen werden konnte. Machen Sie das Foto noch einmal mit dem Datum darauf.",
+  "Ein Laborwert wurde erkannt, aber seine Einheit konnte nicht gelesen werden. Sie können ihn von Hand hinzufügen."
 ]

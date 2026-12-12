@@ -4362,5 +4362,7 @@
   "Lab results were read, but none of them are tests on your charts.",
   "Show the text your phone read",
   "Hide the text",
-  "This is what your phone read from the photo, line by line. If lines are jumbled or numbers are missing, try again with the page flat, straight and filling the picture."
+  "This is what your phone read from the photo, line by line. If lines are jumbled or numbers are missing, try again with the page flat, straight and filling the picture.",
+  "Some lab results were left out because their date couldn't be read. Take the photo again with the date on it.",
+  "A lab result was seen, but its unit couldn't be read. You can add it by hand."
 ]

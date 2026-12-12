@@ -5421,12 +5421,19 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     const labs = out.found.map((f) => ({ ...f, key: uid(), from: "photo", srcName: "Photo", page: pics.length > 1 ? f.page : 0, fileId: id, pictured: true }));
     if (labs.length) setImp((s) => (s ? { ...s, batch: [...s.batch, ...labs] } : s));
     const found = [labs.length > 0 && `Results found: ${labs.length}`, meds > 0 && `Medicines found: ${meds}`].filter(Boolean);
+    // Why a lab result that was seen isn't offered. This is said even when medicines or other results were found, so a
+    // photo of lab results never ends with only "Medicines found".
+    const why = [
+      out.undated > 0 && (labs.length
+        ? "Some lab results were left out because their date couldn't be read. Take the photo again with the date on it."
+        : "Lab results were seen, but not the date they were taken. Take the photo again with the date on it."),
+      out.badUnit > 0 && "A lab result was seen, but its unit couldn't be read. You can add it by hand.",
+    ].filter(Boolean);
+    // Results were read, but only for tests this condition has no chart for.
+    if (!labs.length && !why.length && findLabs(pages, { region, latest: today() }).found.length) why.push("Lab results were read, but none of them are tests on your charts.");
     setPhotoNote(failed && !labs.length && !meds
       ? "This photo couldn't be read. Try again in good light, with the whole page flat and in focus. If your app was just updated, close it and open it again."
-      : found.length ? found
-      : out.undated > 0 ? "Lab results were seen, but not the date they were taken. Take the photo again with the date on it."
-      // Results were read, but only for tests this condition has no chart for.
-      : findLabs(pages, { region, latest: today() }).found.length ? "Lab results were read, but none of them are tests on your charts."
+      : found.length || why.length ? [...found, ...why]
       : "No lab results or medicines were found.");
     setPhotoText(seen.slice(0, 400));
     setPhotoBusy(false);

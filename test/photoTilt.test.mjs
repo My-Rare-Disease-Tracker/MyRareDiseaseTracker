@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { findLabs, ocrLines } from "../src/labText.js";
+import { buildMedIndex, medsFromLines } from "../src/medImport.js";
 
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/lab-table-${name}.json`, import.meta.url), "utf8"));
 const read = (f, { words = true, aspect = true } = {}) => {
@@ -35,6 +36,38 @@ assert.deepEqual(read(load("rows-tilt3"), { words: false }), []);
 const lines = ocrLines(load("tilt2").items, { aspect: load("tilt2").w / load("tilt2").h }).map((l) => l.raw);
 assert.ok(lines.some((l) => /^CREAT 1\.00 mg\/dL/.test(l)), "the creatinine row is one line");
 assert.ok(lines.findIndex((l) => /^NOV 19/.test(l)) < lines.findIndex((l) => /^CREAT/.test(l)));
+
+// More photos through the real reader. A Fabry report (Lyso-GL3 and GL3 in plasma, serum creatinine; collected
+// Nov 2, 2026), a chart with "Serum Creatinine" among its column headings, one test's results listed under its name,
+// and a medication list. Lab results are read as lab results, and none of them is offered as a medicine.
+const idx = buildMedIndex([{ id: "migalastat" }, { id: "acei", examples: ["Lisinopril"] }, { id: "custom" }], ["migalastat", "acei", "custom"], []);
+const both = (name) => {
+  const f = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
+  const rows = ocrLines(f.items, { aspect: f.w / f.h });
+  const out = findLabs([{ page: 1, lines: rows }], { latest: "2026-12-11" });
+  return { labs: out.found.map((x) => `${x.metric} ${x.value} ${x.date}`), undated: out.undated, meds: medsFromLines(rows.map((l) => l.raw), idx, { skipLabLines: true }).map((m) => `${m.name} ${m.dose}`) };
+};
+let got = both("fabry-report-tiltback");
+assert.deepEqual(got.labs, ["lysoGb3 6.6158 2026-11-02", "gb3 7.4 2026-11-02", "creatinine 1.18 2026-11-02"]);
+assert.deepEqual(got.meds, [], "GL3 7.4 ug/mL is a lab result, not a medicine");
+for (const name of ["creatinine-chart-tilt2", "creatinine-chart-rows-tiltback"]) {
+  got = both(name);
+  for (const want of ["creatinine 1.18 2026-11-02", "creatinine 1.1 2026-08-14", "creatinine 1.05 2026-05-03", "lysoGb3 5.2 2026-11-02", "gb3 7.4 2026-11-02", "gb3 7.8 2026-05-03"]) {
+    assert.ok(got.labs.includes(want), `${name}: ${want} (got ${got.labs.join("; ")})`);
+  }
+  assert.equal(got.labs.length, 9, `${name}: the eGFR column is not read as anything else`);
+  assert.deepEqual(got.meds, []);
+}
+got = both("creatinine-list-tilt2");
+assert.deepEqual(got.labs, ["creatinine 1.18 2026-11-02", "creatinine 1.1 2026-08-14", "creatinine 1.05 2026-05-03"]);
+assert.deepEqual(got.meds, []);
+// No date in the picture: nothing is offered as a result or as a medicine, and the two results are counted as undated.
+got = both("fabry-nodate-tilt2");
+assert.deepEqual([got.labs, got.meds, got.undated], [[], [], 2]);
+// A medication list stays a medication list: its doses are not read as lab results.
+got = both("med-list-tilt2");
+assert.deepEqual(got.labs, []);
+assert.deepEqual(got.meds, ["Lisinopril 10 mg", "Vitamin D 2000 units", "Potassium Chloride 20 mEq", "Migalastat 123 mg"]);
 
 // Odd input doesn't throw.
 assert.deepEqual(ocrLines(null), []);
