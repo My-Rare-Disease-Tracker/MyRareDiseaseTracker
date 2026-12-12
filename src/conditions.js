@@ -363,7 +363,7 @@ export const MEDS_EXTRA = [
   { id: "potassiumSupp", group: "fanconi", name: "Potassium (citrate or chloride)", short: "Potassium", color: "#9A6200" },
   { id: "bicarbSupp", group: "fanconi", name: "Bicarbonate or citrate (sodium bicarbonate, Bicitra)", short: "Bicarbonate", color: "#6B4FA0" },
   { id: "phosSupp", group: "fanconi", name: "Phosphate supplement", short: "Phosphate", color: "#1D5FA8" },
-  { id: "growthHormone", group: "growth", name: "Growth hormone (somatropin)", short: "Growth hormone", color: "#12846D" },
+  { id: "growthHormone", group: "growth", name: "Growth hormone (somatropin)", short: "Growth hormone", color: "#0F7A64" },
   { id: "levothyroxine", group: "thyroid", name: "Levothyroxine (Synthroid)", short: "Levothyroxine", color: "#A04000" },
   { id: "levocarnitine", group: "carnitineSupp", name: "Levocarnitine (Carnitor)", short: "Levocarnitine", color: "#6B4FA0" },
   { id: "copperTabs", group: "copperSupp", name: "Copper tablets", short: "Copper", color: "#AF611C" },
@@ -384,7 +384,7 @@ export const MEDS_EXTRA = [
   { id: "sulfonylurea", group: "diabetes", name: "Sulfonylurea (gliclazide, glipizide, glimepiride)", short: "Sulfonylurea", color: "#9A6200" },
   // HNF1B
   { id: "hnf1bTrial", group: "hnf1b", trial: true, name: "Clinical trial drug", short: "Trial drug", color: "#8E44AD" },
-  { id: "magnesiumSupp", group: "magnesium", name: "Magnesium supplement", short: "Magnesium", color: "#12846D" },
+  { id: "magnesiumSupp", group: "magnesium", name: "Magnesium supplement", short: "Magnesium", color: "#0F7A64" },
   { id: "allopurinol", group: "urateLowering", name: "Allopurinol or febuxostat", short: "Allopurinol", color: "#A04000" },
   // Primary hyperoxaluria
   { id: "lumasiran", group: "ph", name: "Lumasiran (Oxlumo), PH1", short: "Oxlumo", color: "#C0392B" },
@@ -422,7 +422,7 @@ export const MEDS_EXTRA = [
   { id: "laronidase", group: "mps", name: "Laronidase (Aldurazyme), MPS I", short: "Aldurazyme", color: "#1D5FA8" },
   { id: "idursulfase", group: "mps", name: "Idursulfase (Elaprase), MPS II", short: "Elaprase", color: "#C0392B" },
   { id: "tividenofusp", group: "mps", name: "Tividenofusp alfa (Avlayah), MPS II", short: "Avlayah", color: "#B0457A" },
-  { id: "ux111", group: "mps", name: "UX111 gene therapy (Fayuvi), MPS IIIA", short: "Fayuvi", color: "#12846D" },
+  { id: "ux111", group: "mps", name: "UX111 gene therapy (Fayuvi), MPS IIIA", short: "Fayuvi", color: "#0F7A64" },
   { id: "elosulfase", group: "mps", name: "Elosulfase alfa (Vimizim), MPS IVA", short: "Vimizim", color: "#1F7A5A" },
   { id: "galsulfase", group: "mps", name: "Galsulfase (Naglazyme), MPS VI", short: "Naglazyme", color: "#9A6200" },
   { id: "vestronidase", group: "mps", name: "Vestronidase alfa (Mepsevii), MPS VII", short: "Mepsevii", color: "#6B4FA0" },

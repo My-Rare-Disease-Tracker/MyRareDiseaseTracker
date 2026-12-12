@@ -4362,5 +4362,7 @@
   "Laboratoriotuloksia luettiin, mutta mikään niistä ei ole kaavioidesi testi.",
   "Näytä puhelimen lukema teksti",
   "Piilota teksti",
-  "Tämän puhelimesi luki kuvasta rivi riviltä. Jos rivit ovat sekaisin tai numeroita puuttuu, yritä uudelleen niin, että sivu on tasaisena, suorassa ja täyttää kuvan."
+  "Tämän puhelimesi luki kuvasta rivi riviltä. Jos rivit ovat sekaisin tai numeroita puuttuu, yritä uudelleen niin, että sivu on tasaisena, suorassa ja täyttää kuvan.",
+  "Osa laboratoriotuloksista jätettiin pois, koska niiden päivämäärää ei voitu lukea. Ota kuva uudelleen niin, että päivämäärä näkyy.",
+  "Laboratoriotulos löytyi, mutta sen yksikköä ei voitu lukea. Voit lisätä sen käsin."
 ]

@@ -3,7 +3,7 @@
 // they sit, 0 to 1000 across and up the picture (y grows upward). The app turns them into lines (linesOf) and reads
 // them like a PDF page (findLabs).
 import assert from "node:assert/strict";
-import { findLabs, linesOf } from "../src/labText.js";
+import { findLabs, linesOf, ocrLines, linesFromText } from "../src/labText.js";
 
 // One piece of text: text, left edge (0-1000), line number from the top. Each column of a printed table is its own piece.
 const at = (text, x, row, rowH = 22) => ({ text, x, y: 1000 - (row + 1) * rowH, w: text.length * 11, h: 16 });
@@ -127,3 +127,37 @@ for (const [m, v] of [["potassium", 4.1], ["calcium", 9.4], ["mg", 2.1], ["alp",
 out = short(["Collected: 03/02/2023", "CA 19-9 12 U/mL", "CA 125 35 U/mL", "Cr clearance 88 mL/min", "mg/dL 5 see note"].join("\n"));
 assert.deepEqual(out.found, []);
 console.log("photoLabs: short names passed");
+
+// ---------- A test among column headings, and one test's results listed under its name ----------
+{
+  const tbl = (items) => findLabs([{ page: 1, lines: ocrLines(items, { aspect: 0.75 }) }], { latest: "2026-12-11" });
+  const list = (o) => o.found.map((f) => `${f.metric} ${f.date} ${f.value}`);
+  // "Serum Creatinine" next to an eGFR column: each heading is judged on its own, each number by the heading it is under.
+  let o = tbl([at("Date", 40, 0), at("Serum Creatinine", 300, 0), at("eGFR", 620, 0), at("11/02/2026", 40, 1), at("1.2", 350, 1), at("65", 630, 1), at("10/01/2026", 40, 2), at("1.1", 350, 2), at("70", 630, 2)]);
+  assert.deepEqual(list(o), ["creatinine 2026-11-02 1.2", "creatinine 2026-10-01 1.1"]);
+  // The unit in the heading, or on the line under it.
+  o = tbl([at("Date", 40, 0), at("Serum Creatinine", 300, 0), at("eGFR", 620, 0), at("(umol/L)", 320, 1), at("11/02/2026", 40, 2), at("106", 350, 2), at("65", 630, 2)]);
+  assert.deepEqual(o.found.map((f) => `${f.metric} ${f.value} ${f.unit} ${f.flags}`), ["creatinine 1.1991 µmol/L "]);
+  // A heading over two lines: "Urine" above "Creatinine" is not the blood test. Neither is "Creatinine clearance" or "eGFR Creatinine".
+  o = tbl([at("Date", 40, 0), at("Urine", 300, 0), at("Creatinine", 300, 1), at("11/02/2026", 40, 2), at("120", 320, 2)]);
+  assert.deepEqual(list(o), []);
+  o = tbl([at("Creatinine clearance", 60, 0), at("11/02/2026", 60, 1), at("85", 500, 1)]);
+  assert.deepEqual(list(o), []);
+  o = tbl([at("Date", 40, 0), at("eGFR Creatinine", 300, 0), at("11/02/2026", 40, 1), at("65", 350, 1)]);
+  assert.deepEqual(list(o), []);
+  // One test's results under its name, as a patient portal lists them. The list ends at the first line that isn't a
+  // dated result, so "3 refills" and a page number further down are not read as creatinine.
+  o = tbl([at("Serum Creatinine", 60, 0), at("Nov 2, 2026", 60, 1), at("1.2 mg/dL", 500, 1), at("Oct 1, 2026", 60, 2), at("1.1 mg/dL", 500, 2), at("Sep 3, 2026 3 refills", 60, 3), at("Aug 3, 2026 2", 60, 4)]);
+  assert.deepEqual(list(o), ["creatinine 2026-11-02 1.2", "creatinine 2026-10-01 1.1"]);
+  // Fabry's markers as columns of a chart.
+  o = tbl([at("Date", 40, 0), at("Serum Creatinine", 240, 0), at("eGFR", 480, 0), at("Lyso-GL3", 600, 0), at("GL3", 780, 0),
+    at("11/02/2026", 40, 1), at("1.2", 290, 1), at("65", 490, 1), at("5.2", 620, 1), at("7.4", 780, 1)]);
+  assert.deepEqual(list(o), ["creatinine 2026-11-02 1.2", "lysoGb3 2026-11-02 5.2", "gb3 2026-11-02 7.4"]);
+  // A dated medication list gives no lab results: a dose is not a result.
+  o = findLabs([{ page: 1, lines: linesFromText(["Medication list 11/02/2026", "Vitamin D 2000 units daily", "Vitamin B12 1000 mcg daily", "Potassium chloride 20 mEq tablet", "Calcium 600 mg", "Magnesium 250 mg"].join("\n")) }], { latest: "2026-12-11" });
+  assert.deepEqual([o.found, o.undated, o.badUnit], [[], 0, 0]);
+  // ... while the same names with a lab unit are results, also when the unit is written apart ("mg / dL").
+  o = findLabs([{ page: 1, lines: linesFromText(["Collected 11/02/2026", "Vitamin D 32 ng/mL", "Potassium 4.5 mEq/L", "Creatinine 1.2 mg / dL"].join("\n")) }], { latest: "2026-12-11" });
+  assert.deepEqual(list(o), ["vitD 2026-11-02 32", "potassium 2026-11-02 4.5", "creatinine 2026-11-02 1.2"]);
+  console.log("photoLabs: column headings and lists passed");
+}

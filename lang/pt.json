@@ -4362,5 +4362,7 @@
   "Resultados de exames foram lidos, mas nenhum é de um teste dos seus gráficos.",
   "Mostrar o texto que seu celular leu",
   "Ocultar o texto",
-  "Isto é o que seu celular leu da foto, linha por linha. Se as linhas estiverem misturadas ou faltarem números, tente de novo com a página plana, reta e ocupando a imagem toda."
+  "Isto é o que seu celular leu da foto, linha por linha. Se as linhas estiverem misturadas ou faltarem números, tente de novo com a página plana, reta e ocupando a imagem toda.",
+  "Alguns resultados de exames ficaram de fora porque a data não pôde ser lida. Tire a foto de novo com a data aparecendo.",
+  "Um resultado de exame foi visto, mas a unidade não pôde ser lida. Você pode adicioná-lo à mão."
 ]

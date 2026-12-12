@@ -4362,5 +4362,7 @@
   "Des résultats d’analyses ont été lus, mais aucun ne correspond à un test de vos graphiques.",
   "Afficher le texte lu par votre téléphone",
   "Masquer le texte",
-  "Voici ce que votre téléphone a lu sur la photo, ligne par ligne. Si les lignes sont mélangées ou si des chiffres manquent, réessayez avec la page à plat, bien droite et remplissant l’image."
+  "Voici ce que votre téléphone a lu sur la photo, ligne par ligne. Si les lignes sont mélangées ou si des chiffres manquent, réessayez avec la page à plat, bien droite et remplissant l’image.",
+  "Certains résultats d’analyses ont été écartés car leur date n’a pas pu être lue. Reprenez la photo avec la date visible.",
+  "Un résultat d’analyse a été vu, mais son unité n’a pas pu être lue. Vous pouvez l’ajouter à la main."
 ]

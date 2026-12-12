@@ -4362,5 +4362,7 @@
   "Se leyeron resultados de laboratorio, pero ninguno es de una prueba de sus gráficos.",
   "Mostrar el texto que leyó su teléfono",
   "Ocultar el texto",
-  "Esto es lo que su teléfono leyó de la foto, línea por línea. Si las líneas están mezcladas o faltan números, inténtelo de nuevo con la página plana, recta y ocupando toda la imagen."
+  "Esto es lo que su teléfono leyó de la foto, línea por línea. Si las líneas están mezcladas o faltan números, inténtelo de nuevo con la página plana, recta y ocupando toda la imagen.",
+  "Algunos resultados de laboratorio se omitieron porque no se pudo leer su fecha. Vuelva a tomar la foto con la fecha incluida.",
+  "Se vio un resultado de laboratorio, pero no se pudo leer su unidad. Puede añadirlo a mano."
 ]

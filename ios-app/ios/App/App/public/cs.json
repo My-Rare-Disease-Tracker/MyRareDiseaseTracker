@@ -4362,5 +4362,7 @@
   "Laboratorní výsledky byly přečteny, ale žádný z nich není test z vašich grafů.",
   "Zobrazit text, který telefon přečetl",
   "Skrýt text",
-  "Tohle telefon přečetl z fotky, řádek po řádku. Pokud jsou řádky pomíchané nebo chybí čísla, zkuste to znovu se stránkou rovně, bez naklonění a přes celý snímek."
+  "Tohle telefon přečetl z fotky, řádek po řádku. Pokud jsou řádky pomíchané nebo chybí čísla, zkuste to znovu se stránkou rovně, bez naklonění a přes celý snímek.",
+  "Některé laboratorní výsledky byly vynechány, protože se nepodařilo přečíst jejich datum. Vyfoťte to znovu i s datem.",
+  "Byl nalezen laboratorní výsledek, ale nepodařilo se přečíst jeho jednotku. Můžete ho přidat ručně."
 ]
