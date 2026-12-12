@@ -4416,5 +4416,6 @@
   "Importer data fra PDF",
   "Etter hver kontroll trykker du på Resultater nederst på skjermen og skriver inn resultatene dine. Fyll bare ut det du har. Eller trykk på Importer data øverst i Resultater for å hente dem fra pasientjournalen din, en CSV-mal eller en PDF.",
   "Trykk på Importer data for å hente inn laboratorieresultater, vitale tegn og legemidler fra pasientjournalen din, appens regnearkmal (CSV) eller PDF-filer. Du sjekker alt før det lagres, og legemidler som allerede står i listen din, endres aldri. Den samme knappen finnes øverst i Resultater og Behandlinger.",
-  "Om {0} og {1}"
+  "Om {0} og {1}",
+  "Hver dato du har lagret resultater for, nyeste først. Du kan slette en dato her."
 ]

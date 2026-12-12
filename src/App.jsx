@@ -13828,8 +13828,9 @@ function FabryTracker() {
             </div>
 
             {sortedEntries.length > 0 && (
-              <div>
-                <h2 className="text-base font-bold mb-2">Past results</h2>
+              <LearnFold id="past" accent title="Past results" blurb="Each date you saved results for, newest first. You can delete a date here."
+                open={!openEmpty.pastFolded}
+                onToggle={() => setOpenEmpty((x) => { const n = { ...x }; if (n.pastFolded) delete n.pastFolded; else n.pastFolded = true; return n; })}>
                 {sortedEntries.map((e) => (
                   <div key={e.id} className="flex justify-between items-start py-3" style={{ borderTop: `1px solid ${C.line}` }}>
                     <div>
@@ -13846,7 +13847,7 @@ function FabryTracker() {
                     </button>
                   </div>
                 ))}
-              </div>
+              </LearnFold>
             )}
           </div>
         )}

@@ -4416,5 +4416,6 @@
   "Daten aus PDF importieren",
   "Tippen Sie nach jedem Arztbesuch unten auf dem Bildschirm auf „Ergebnisse“ und tragen Sie Ihre Ergebnisse ein. Füllen Sie nur aus, was Sie haben. Oder tippen Sie oben unter „Ergebnisse“ auf „Daten importieren“, um sie aus Ihrer Patientenakte, einer CSV-Vorlage oder einem PDF zu übernehmen.",
   "Tippen Sie auf „Daten importieren“, um Laborwerte, Vitalwerte und Medikamente aus Ihrer Patientenakte, der Tabellenvorlage der App (CSV) oder PDF-Dateien zu übernehmen. Sie prüfen alles, bevor es gespeichert wird, und Medikamente, die schon in Ihrer Liste stehen, werden nie geändert. Dieselbe Schaltfläche finden Sie oben unter „Ergebnisse“ und „Behandlungen“.",
-  "Über {0} und {1}"
+  "Über {0} und {1}",
+  "Jedes Datum, für das Sie Ergebnisse gespeichert haben, das neueste zuerst. Hier können Sie ein Datum löschen."
 ]
