@@ -365,7 +365,7 @@ public class TextReaderPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // { data: the picture as base64 (JPEG or PNG) } -> { items: [{ text, x, y, w, h }] }
+    // { data: the picture as base64 (JPEG or PNG) } -> { items: [{ text, x, y, w, h, words: [{ text, x, y, w, h }] }] }
     @objc func read(_ call: CAPPluginCall) {
         guard let b64 = call.getString("data"), let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters),
               let image = UIImage(data: data), let cg = image.cgImage else {
@@ -379,7 +379,23 @@ public class TextReaderPlugin: CAPPlugin, CAPBridgedPlugin {
                 for case let obs as VNRecognizedTextObservation in req.results ?? [] {
                     guard let best = obs.topCandidates(1).first else { continue }
                     let b = obs.boundingBox
-                    items.append(["text": best.string, "x": b.minX * 1000, "y": b.minY * 1000, "w": b.width * 1000, "h": b.height * 1000])
+                    // Each word with its own box too: a line of a lab table can cross several columns, and the page
+                    // needs to know which column each number sits under.
+                    let s = best.string
+                    var words: [[String: Any]] = []
+                    var i = s.startIndex
+                    while i < s.endIndex {
+                        if s[i] == " " || s[i] == "\t" || s[i] == "\n" { i = s.index(after: i); continue }
+                        var j = i
+                        while j < s.endIndex && s[j] != " " && s[j] != "\t" && s[j] != "\n" { j = s.index(after: j) }
+                        let found: VNRectangleObservation? = try? best.boundingBox(for: i..<j)
+                        if let box = found {
+                            let wb = box.boundingBox
+                            words.append(["text": String(s[i..<j]), "x": wb.minX * 1000, "y": wb.minY * 1000, "w": wb.width * 1000, "h": wb.height * 1000])
+                        }
+                        i = j
+                    }
+                    items.append(["text": s, "x": b.minX * 1000, "y": b.minY * 1000, "w": b.width * 1000, "h": b.height * 1000, "words": words])
                 }
                 call.resolve(["items": items])
             }

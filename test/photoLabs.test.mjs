@@ -91,3 +91,39 @@ assert.deepEqual(pick(out, "potassium"), ["2012-10-29 4.1 mmol/L"]);
 // A lone "K" or "NA" that isn't a table row label is not a test.
 assert.equal(readPhotos([at("Collected: 03/02/2023", 20, 0), at("Vitamin K antagonist taken", 20, 1), at("NA", 20, 2)]).found.length, 0);
 console.log("photoLabs: flowsheet tests passed");
+
+// A date beside each result, between the name and the number (a "Date" column).
+out = readPhotos([at("Test", 20, 0), at("Date", 300, 0), at("Result", 520, 0),
+  at("Creatinine", 20, 1), at("03/02/2023", 300, 1), at("1.18", 520, 1), at("mg/dL", 640, 1),
+  at("Creatinine", 20, 2), at("Jun 14, 2023 8:15 AM", 300, 2), at("1.25", 560, 2), at("mg/dL", 640, 2)]);
+assert.deepEqual(pick(out, "creatinine"), ["2023-03-02 1.18 mg/dL", "2023-06-14 1.25 mg/dL"]);
+// A month run into its day, or a stray dot after the day, as a text reader can give them.
+const c = (x) => (t, row) => at(t, x - t.length * 5.5, row);
+out = readPhotos([c(250)("NOV19", 0), c(400)("OCT29.", 0), c(545)("AUG 29", 0), c(250)("2012", 1), c(400)("2012", 1), c(545)("2012", 1),
+  at("CREAT", 20, 2), c(400)("1.10", 2), c(545)("1.00", 2), at("mg/dL", 690, 2)]);
+assert.deepEqual(pick(out, "creatinine").sort(), ["2012-08-29 1 mg/dL", "2012-10-29 1.1 mg/dL"]);
+// A heading that can't be read as a date: the number under it is left out, never moved under a neighbor's date.
+out = readPhotos([c(250)("NOV 19", 0), c(400)("0CT Z9", 0), c(545)("AUG 29", 0), c(250)("2012", 1), c(400)("2012", 1), c(545)("2012", 1),
+  at("CREAT", 20, 2), c(400)("1.10", 2), c(545)("1.00", 2), at("mg/dL", 690, 2)]);
+assert.deepEqual(pick(out, "creatinine"), ["2012-08-29 1 mg/dL"]);
+assert.equal(out.undated, 1);
+console.log("photoLabs: date layouts passed");
+
+// The short names lab tables use (Eric asked, Dec 11, 2026).
+const short = (text) => findLabs([{ page: 1, lines: linesOf(text.split("\n").map((t, i) => at(t, 20, i))) }], { latest: "2026-12-01" });
+out = short(["Collected: 03/02/2023", "K 4.1 mmol/L 3.5 - 5", "CO2 27 mmol/L", "BICARB 26 mmol/L", "CREAT 1.00 mg/dL", "CR 1.1 mg/dL", "SCr 1.2 mg/dL", "CREA 1.3 mg/dL",
+  "CA 9.4 mg/dL 8.5 - 10.5", "MG 2.1 mg/dL", "PHOS 3.5 mg/dL", "PO4 3.6 mg/dL", "ALK PHOS 71 U/L", "AST 22 U/L", "ALT 25 U/L", "HGB 13.2 g/dL", "PLT 245 K/uL",
+  "TRIG 150 mg/dL", "LDL 96 mg/dL", "URIC 5.5 mg/dL", "VIT D 31 ng/mL", "B12 460 pg/mL", "PTH 45 pg/mL", "TSH 2.3 uIU/mL", "FT4 1.1 ng/dL", "HGBA1C 5.6 %",
+  "CK 120 U/L", "TROP 6 ng/L", "UACR 30 mg/g", "UPCR 150 mg/g"].join("\n"));
+const vals = (m) => out.found.filter((f) => f.metric === m).map((f) => f.value);
+assert.deepEqual(vals("creatinine"), [1, 1.1, 1.2, 1.3]);
+assert.deepEqual(vals("bicarb"), [27, 26]);
+assert.deepEqual(vals("phos"), [3.5, 3.6]);
+for (const [m, v] of [["potassium", 4.1], ["calcium", 9.4], ["mg", 2.1], ["alp", 71], ["ast", 22], ["alt", 25], ["hgb", 13.2], ["plt", 245], ["tg", 150], ["ldl", 96],
+  ["urate", 5.5], ["vitD", 31], ["b12", 460], ["pth", 45], ["tsh", 2.3], ["freeT4", 1.1], ["hba1c", 5.6], ["ck", 120], ["troponin", 6], ["uacr", 30], ["upcr", 150]]) {
+  assert.deepEqual(vals(m), [v], `short name for ${m}`);
+}
+// Look-alikes are not taken: tumor markers "CA 19-9" and "CA 125", creatinine clearance, a line that starts with a unit.
+out = short(["Collected: 03/02/2023", "CA 19-9 12 U/mL", "CA 125 35 U/mL", "Cr clearance 88 mL/min", "mg/dL 5 see note"].join("\n"));
+assert.deepEqual(out.found, []);
+console.log("photoLabs: short names passed");

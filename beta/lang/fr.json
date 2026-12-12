@@ -4358,5 +4358,9 @@
   "Partage et exportation",
   "Utilisation d’outils d’IA",
   "Autres services, avis et e-mail",
-  "L’importation automatique depuis Apple Health est désactivée. Pour l’activer, choisissez Connecter Apple Santé."
+  "L’importation automatique depuis Apple Health est désactivée. Pour l’activer, choisissez Connecter Apple Santé.",
+  "Des résultats d’analyses ont été lus, mais aucun ne correspond à un test de vos graphiques.",
+  "Afficher le texte lu par votre téléphone",
+  "Masquer le texte",
+  "Voici ce que votre téléphone a lu sur la photo, ligne par ligne. Si les lignes sont mélangées ou si des chiffres manquent, réessayez avec la page à plat, bien droite et remplissant l’image."
 ]
