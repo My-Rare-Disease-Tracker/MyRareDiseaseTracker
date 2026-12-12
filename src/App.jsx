@@ -5742,6 +5742,10 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             </p>
             <Button kind={main && !epicOn ? "primary" : "secondary"} disabled={reading} icon={<HealthRecordIcon />} onClick={onAppleHealth}>Connect Apple Health</Button>
             <HealthRecordsCard onOpen={onHealthRecords} />
+            {/* Said plainly when nothing imports by itself, so nobody looks for a Stop import button that isn't needed. */}
+            {IOS_APP && !imp.first && !healthAuto && !recordsAuto && (
+              <p className="mt-3 text-sm" style={{ color: C.muted }} data-auto-updates-off>Automatic import from Apple Health is off. To turn it on, choose Connect Apple Health.</p>
+            )}
             {/* Connecting and stopping sit together. Stop import ends automatic updates from Apple Health and Health Records. */}
             {(healthAuto || recordsAuto) && (
               <div className="mt-3 pt-3 text-sm" style={{ borderTop: `1px solid ${C.line}` }} data-auto-updates="health">
@@ -11442,12 +11446,48 @@ function FabryTracker() {
       if (healthBusy.current || document.hidden) return;
       const pid = peopleRef.current.active;
       const rec = recordsRef.current[pid];
-      const auto = healthAutoOf(rec), autoRec = healthRecordsAutoOf(rec);
-      if (!auto && !autoRec) return;
+      if (!rec) return;
+      let auto = healthAutoOf(rec), autoRec = healthRecordsAutoOf(rec);
+      // The iPhone may already let this app read Apple Health (allowed in an earlier version, before automatic
+      // imports existed) while this record doesn't say so. Then nothing imports by itself and there is no Stop import
+      // button. So when the app opens, the phone owner's own record is looked at once: if Apple Health hands over
+      // anything, automatic import turns on from today, with its Stop import button. Never after Stop import, which
+      // is remembered, and never for a family member's record, since Apple Health belongs to the phone's owner.
+      const askHealth = first && pid === SELF && !auto && rec.healthAuto === undefined;
+      const askRecords = first && pid === SELF && !autoRec && rec.healthRecordsAuto === undefined;
+      if (!auto && !autoRec && !askHealth && !askRecords) return;
       if (!first && Date.now() - (healthChecked.current[pid] || 0) < 30 * 60 * 1000) return;
       healthChecked.current[pid] = Date.now();
       healthBusy.current = true;
       try {
+        const found = {};
+        if (askHealth) {
+          try {
+            const any = healthRows(await healthRead(HEALTH_DAYS), new Set(["sbp", "dbp", "hr", "weight", "heightCm"]));
+            if (Object.keys(any).length) found.healthAuto = true;
+          } catch (e) { /* not allowed, or Apple Health couldn't be read */ }
+        }
+        if (askRecords) {
+          try {
+            if (await healthRecordsAvailable()) {
+              const raw = await healthRecordsRead();
+              if ((Array.isArray(raw.labs) && raw.labs.length) || (Array.isArray(raw.vitals) && raw.vitals.length)) found.healthRecordsAuto = true;
+            }
+          } catch (e) { /* not allowed */ }
+        }
+        if (Object.keys(found).length) {
+          const on = { on: true, since: today(), lastCheck: today() };
+          setRecords((rs) => {
+            const x = rs[pid];
+            if (!x) return rs;
+            const next = { ...x };
+            Object.keys(found).forEach((f) => { if (next[f] === undefined) next[f] = on; });
+            return { ...rs, [pid]: next };
+          });
+          if (found.healthAuto) auto = on;
+          if (found.healthRecordsAuto) autoRec = on;
+        }
+        if (!auto && !autoRec) return;
         const cond = condOf(rec);
         const cands = [];
         const read = {};
