@@ -8,7 +8,7 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, healthMedsAvailable, healthMedsConnect, healthMedsRead, textReaderAvailable, readTextInImage, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
+import { NATIVE_APP, IOS_APP, healthMedsAvailable, healthMedsConnect, healthMedsRead, textReaderAvailable, readTextInImage, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, portalKeyRemoveAll, wipePermanentCopy, storeReviewRequest, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { FREQS as DOSE_FREQS, freqById, cleanFreq, dayDose } from "./dose.js";
@@ -36,9 +36,11 @@ const APP_INFO = {
   name: "My Rare Disease Tracker",
   version: "3.29",
   contactEmail: "customerservice@myrarediseasetracker.com", // where the Contact us button sends email
-  // App reviews go to a Google Form owned by rarediseasetracker@gmail.com. Fill these in from the form's
-  // pre-filled link (see README). While formId is empty, Send opens an email with the review instead.
-  reviews: { formId: "", rating: "", comment: "", version: "" },
+  // Rate the app: ratings and reviews go to the App Store and Google Play, not to us (see rateApp).
+  // appStoreId is the number App Store Connect shows as "Apple ID" (App Information). While it is empty, the iPhone
+  // app asks iOS for Apple's own rating box instead of opening the App Store page.
+  appStoreId: "",
+  playStoreId: "com.myrarediseasetracker.app",
   developers: [
     {
       name: "Eric Wallace, MD",
@@ -3822,7 +3824,7 @@ const TERMS = {
     {
       h: "6. Contacting us and other services",
       p: [
-        "If you send a review of the app, your star rating and comment are sent anonymously, through Google Forms, to the developers. Do not include health or personal information in a review.",
+        "If you rate or review the app, you do so in the App Store or Google Play, under Apple's or Google's own terms. Your rating and review go to them, not to us. Do not include health or personal information in a review.",
         `If you email us, for example with a complaint or to report a problem, we receive what you write. Do not include health or personal information in an email. Email is not a secure way to send it, and the address is not monitored for medical questions.`,
         "The app links to and retrieves information from other services, such as ClinicalTrials.gov, PubMed and patient organizations. When it searches these services it sends only the topic you choose, not your health information. Their own terms and privacy policies apply, and we are not responsible for their content or availability.",
       ],
@@ -6953,7 +6955,8 @@ function InstallSection() {
 }
 
 // Contact us: messages go by email. The app only opens the patient's own email app.
-// Rate the app: 1 to 5 stars and an optional comment, sent anonymously to the developers' Google Form.
+// Rate the app: on the phones the rating and review go to the App Store or Google Play (rateApp). Only a copy opened
+// outside the phone apps (the beta page) still has its own star form, which opens an email.
 const REVIEW_KEY = "fabry-tracker-reviewed";
 // Asking for a review: first a week after someone starts using the app, then every 6 weeks.
 // The clock restarts after a review is sent or "Not now". "Don't ask again" stops the reminders.
@@ -7005,7 +7008,22 @@ function ReviewPrompt({ onReview, onLater, onNever }) {
     </div>
   );
 }
-const reviewsOn = () => Boolean(APP_INFO.reviews && APP_INFO.reviews.formId && APP_INFO.reviews.rating);
+// Returns true when the store took over (phone apps); false means show the app's own star form (beta page only).
+async function rateApp() {
+  try { window.localStorage.setItem(REVIEW_KEY, new Date().toISOString()); } catch (e) { /* not critical */ }
+  if (IOS_APP) {
+    if (APP_INFO.appStoreId) window.location.href = `https://apps.apple.com/app/id${APP_INFO.appStoreId}?action=write-review`;
+    else await storeReviewRequest();
+    return true;
+  }
+  if (ANDROID_APP) {
+    window.location.href = `https://play.google.com/store/apps/details?id=${APP_INFO.playStoreId}`;
+    return true;
+  }
+  return false;
+}
+const RATE_WHERE = IOS_APP ? "Rate the app and write a review in the App Store." : ANDROID_APP ? "Rate the app and write a review on Google Play."
+  : "Give the app a star rating and tell us what you think.";
 const STAR_WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 function StarIcon({ filled }) {
   return (
@@ -7028,27 +7046,10 @@ function ReviewDialog({ onClose }) {
   }, []);
   const send = async () => {
     const text = comment.trim().slice(0, 1000);
-    if (!reviewsOn()) {
-      const body = `Rating: ${stars} out of 5 stars\n\nComment: ${text || "(none)"}\n\n(${APP_INFO.name} ${APP_INFO.version})`;
-      window.location.href = `mailto:${APP_INFO.contactEmail}?subject=${encodeURIComponent(`${APP_INFO.name} review: ${stars} stars`)}&body=${encodeURIComponent(body)}`;
-      setState("sent");
-      return;
-    }
-    setState("sending");
-    const r = APP_INFO.reviews;
-    const form = new URLSearchParams();
-    form.set(`entry.${r.rating}`, String(stars));
-    if (r.comment && text) form.set(`entry.${r.comment}`, text);
-    if (r.version) form.set(`entry.${r.version}`, APP_INFO.version);
-    try {
-      // Google Forms doesn't send a readable reply to other websites, so a completed request counts as sent.
-      await fetch(`https://docs.google.com/forms/d/e/${encodeURIComponent(r.formId)}/formResponse`,
-        { method: "POST", mode: "no-cors", body: form });
-      try { window.localStorage.setItem(REVIEW_KEY, new Date().toISOString()); } catch (e) { /* not critical */ }
-      setState("sent");
-    } catch (e) {
-      setState("error");
-    }
+    const body = `Rating: ${stars} out of 5 stars\n\nComment: ${text || "(none)"}\n\n(${APP_INFO.name} ${APP_INFO.version})`;
+    window.location.href = `mailto:${APP_INFO.contactEmail}?subject=${encodeURIComponent(`${APP_INFO.name} review: ${stars} stars`)}&body=${encodeURIComponent(body)}`;
+    try { window.localStorage.setItem(REVIEW_KEY, new Date().toISOString()); } catch (e) { /* not critical */ }
+    setState("sent");
   };
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: C.scrim }} onClick={onClose}>
@@ -7065,8 +7066,7 @@ function ReviewDialog({ onClose }) {
           <div className="fx-fade">
             <p className="text-lg font-bold mb-2">Thank you!</p>
             <p className="text-base mb-4">
-              {reviewsOn() ? "Your review was sent. It helps us make the app better for everyone."
-                : "Your email app should open with your review filled in. Tap send there to finish."}
+              Your email app should open with your review filled in. Tap send there to finish.
             </p>
             <Button onClick={onClose}>Done</Button>
           </div>
@@ -7091,7 +7091,6 @@ function ReviewDialog({ onClose }) {
             </Field>
             <p className="text-sm mb-4 p-2 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
               Please don't include health or personal information. Reviews are anonymous: no name or email is sent.
-              {reviewsOn() ? " They go to the developers through Google Forms." : ""}
             </p>
             {state === "error" && (
               <p className="text-sm mb-2" role="alert" style={{ color: C.error }}>
@@ -7272,6 +7271,7 @@ function MoodSlider({ hint }) {
 function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, notify, onNotify, theme, onTheme, region, onRegion, onTour, onTerms, onConnect, onContact, onReview, onPassword, onNewCode, lastImport, portalLinks, onStopLink, onStopHealth, record, onPrivacy, onAppleHealth, onHealthRecords, lastHealth, onClose }) {
   const closeRef = useRef(null);
   const [notifyOpen, setNotifyOpen] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   // Automatic imports that are on (iPhone app only), each with its own Stop import button, as on the Import data page.
   const autoLinks = IOS_APP && Array.isArray(portalLinks) ? portalLinks.filter((l) => l && l.tag) : [];
   const healthAuto = IOS_APP && record ? healthAutoOf(record) : null, recordsAuto = IOS_APP && record ? healthRecordsAutoOf(record) : null;
@@ -7487,9 +7487,17 @@ function SettingsDialog({ viewing, onSwitchPerson, alertsOff, onToggleAlerts, no
         </section>
         <section className="mb-5">
           <h3 className="text-base font-bold mb-1">Rate the app</h3>
-          <p className="text-sm mb-2" style={{ color: C.muted }}>Give the app a star rating and tell us what you think.</p>
+          <p className="text-sm mb-2" style={{ color: C.muted }}>{RATE_WHERE}</p>
           <Button kind="secondary" onClick={onReview}>Rate {APP_INFO.name}</Button>
         </section>
+        <section className="mb-5 p-3 rounded-md" data-settings-delete-account style={{ border: `2px solid ${C.error}` }}>
+          <h3 className="text-base font-bold mb-1 flex items-center gap-2"><CautionIcon />Delete my account</h3>
+          <p className="text-sm mb-2" style={{ color: C.muted }}>
+            Permanently deletes your account and every record on this phone. It can't be undone.
+          </p>
+          <Button kind="secondary" icon={<CautionIcon />} onClick={() => setAskDelete(true)}>Delete my account</Button>
+        </section>
+        {askDelete && <DeleteAccountDialog onNo={() => setAskDelete(false)} />}
         <Button onClick={onClose}>Done</Button>
       </div>
     </div>
@@ -9244,10 +9252,81 @@ function ConfirmDialog({ title, detail, yesLabel = "Yes, delete", onYes, onNo })
         {detail && <p id="confirm-detail" className="text-base mb-4" style={{ color: C.muted }}>{detail}</p>}
         <div className="flex flex-wrap gap-2">
           <button onClick={onYes} className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-            style={{ background: C.error, color: "#FFFFFF" }}>{yesLabel}</button>
+            style={{ background: C.error, color: C.onAccent }}>{yesLabel}</button>
           <button ref={noRef} onClick={onNo} className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
             style={FILLED}>No</button>
         </div>
+      </div>
+    </div>
+  ), document.body);
+}
+
+// The caution sign: a yellow triangle with "!" (dark outline, so it shows on light, dark and colored backgrounds).
+const CautionIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }} data-caution>
+    <path d="M12 2.5L1.8 20.5h20.4z" fill="#F2C200" stroke="#1A1A1A" strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M12 9v5.5" stroke="#1A1A1A" strokeWidth="2.4" strokeLinecap="round" />
+    <circle cx="12" cy="17.4" r="1.4" fill="#1A1A1A" />
+  </svg>
+);
+
+// "Delete my account" (Settings) and "Erase and start over" (lost password and recovery code): erases the account,
+// every record and picture on this phone, both stored copies, the Face ID / fingerprint key, the health record
+// connection keys and the waiting reminders, then starts the app again at the beginning. Nothing is kept anywhere else.
+async function deleteAccountNow() {
+  const bio = eraseEverything();
+  await Promise.all([
+    bio,
+    forgetAllPictures().catch(() => {}),
+    portalKeyRemoveAll(),
+    NUDGE_NATIVE ? nudgeSchedule("", "", []) : null,
+    wipePermanentCopy(),
+  ]);
+  window.location.reload();
+}
+
+// The "Are you sure?" popup for "Delete my account": what deleting means, then Yes or No. No has the focus.
+function DeleteAccountDialog({ onNo }) {
+  const noRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (noRef.current) noRef.current.focus();
+    const onKey = (e) => { if (e.key === "Escape" && !busy) { e.stopPropagation(); onNo(); } };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [busy]);
+  const yes = async () => { setBusy(true); await deleteAccountNow(); };
+  return createPortal((
+    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ background: C.scrim, zIndex: 60 }} onClick={busy ? undefined : onNo}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title" aria-describedby="delete-account-detail"
+        className="fx-fade w-full max-w-sm rounded-lg p-5 overflow-y-auto" data-delete-account-dialog
+        style={{ background: C.surface, color: C.ink, maxHeight: "calc(100vh - 32px)", boxShadow: `0 8px 30px ${C.shadow}` }}
+        onClick={(e) => e.stopPropagation()}>
+        <h2 id="delete-account-title" className="text-lg font-bold mb-3 flex items-start gap-2">
+          <CautionIcon /><span>Are you sure you want to delete your account?</span>
+        </h2>
+        <div id="delete-account-detail" className="text-base mb-4">
+          <p className="mb-2">This permanently deletes everything this app keeps on this phone:</p>
+          <ul className="list-disc pl-5 mb-3 space-y-1">
+            <li>Your account, password, recovery code and Face ID or fingerprint login</li>
+            <li>Every record on this phone, including family members' records</li>
+            <li>All results, treatments, journal entries and pictures</li>
+            <li>Connections to your health records and Apple Health, and your reminders</li>
+          </ul>
+          <p className="mb-2 font-bold">This can't be undone. Nothing is stored anywhere else, so we can't get it back for you.</p>
+          <p className="mb-2" style={{ color: C.muted }}>If you might need your data, export a backup first (Data, then Export data).</p>
+          <p style={{ color: C.muted }}>Records kept by your health system and in Apple Health are not changed.</p>
+        </div>
+        {busy ? (
+          <p className="text-base font-bold" role="status">Deleting your account…</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <button onClick={yes} data-delete-account-yes className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+              style={{ background: C.error, color: C.onAccent }}>Yes, delete my account</button>
+            <button ref={noRef} onClick={onNo} className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+              style={FILLED}>No, keep my account</button>
+          </div>
+        )}
       </div>
     </div>
   ), document.body);
@@ -9981,7 +10060,7 @@ function ForgotPassword({ account, onDone, onBack }) {
       {askErase && (
         <ConfirmDialog title="Are you sure you would like to erase everything on this phone?"
           detail="This deletes your account and every record on this phone. It can't be undone." yesLabel="Yes, erase everything"
-          onYes={async () => { eraseEverything(); await forgetAllPictures(); window.location.reload(); }} onNo={() => setAskErase(false)} />
+          onYes={deleteAccountNow} onNo={() => setAskErase(false)} />
       )}
     </GateShell>
   );
@@ -12564,7 +12643,10 @@ function FabryTracker() {
     const a = readAsk();
     if (!a.first) { writeAsk({ ...a, first: new Date().toISOString() }); return; }
     if (tourOn || connect || showReview || !reviewDue()) return;
-    const h = setTimeout(() => setAskReview(true), 1500);
+    // iPhone: Apple allows only its own rating box, and decides itself whether to show it.
+    const h = setTimeout(() => {
+      if (IOS_APP) { writeAsk({ ...readAsk(), last: new Date().toISOString() }); storeReviewRequest(); } else setAskReview(true);
+    }, 1500);
     return () => clearTimeout(h);
   }, [onMainScreen, tourOn, connect]);
   const reviewLater = () => { writeAsk({ ...readAsk(), last: new Date().toISOString() }); setAskReview(false); };
@@ -14364,7 +14446,7 @@ function FabryTracker() {
             </p>
             <div className="mb-4">
               <div className="flex flex-wrap gap-2">
-                <Button kind="secondary" onClick={() => setShowReview(true)}>Rate the app</Button>
+                <Button kind="secondary" onClick={async () => { if (!(await rateApp())) setShowReview(true); }}>Rate the app</Button>
                 <Button kind="secondary" onClick={() => setShowContact(true)}>Contact us</Button>
               </div>
             </div>
@@ -14800,7 +14882,7 @@ function FabryTracker() {
         onTour={() => { setShowSettings(false); setTab("trends"); setTourOn(true); }}
         onTerms={() => { setShowSettings(false); setShowTerms(true); }}
         onContact={() => { setShowSettings(false); setShowContact(true); }}
-        onReview={() => { setShowSettings(false); setShowReview(true); }}
+        onReview={async () => { if (!(await rateApp())) { setShowSettings(false); setShowReview(true); } }}
         onPassword={() => { setShowSettings(false); setShowPassword(true); }}
         onNewCode={() => { setShowSettings(false); setShowNewCode(true); }}
         onConnect={() => { setShowSettings(false); setConnect({ stage: "intro" }); }} lastImport={data.lastImport}
@@ -14838,7 +14920,7 @@ function FabryTracker() {
       {showPassword && <ChangePasswordDialog onClose={() => setShowPassword(false)} />}
       {showNewCode && <NewCodeDialog onClose={() => setShowNewCode(false)} />}
       {askReview && !showReview && !tourOn && !connect && (
-        <ReviewPrompt onReview={() => { reviewLater(); setShowReview(true); }} onLater={reviewLater}
+        <ReviewPrompt onReview={async () => { reviewLater(); if (!(await rateApp())) setShowReview(true); }} onLater={reviewLater}
           onNever={() => { writeAsk({ ...readAsk(), never: true }); setAskReview(false); }} />
       )}
       {showPeople && <PeopleSheet people={people} condNameOf={condNameOf} onSwitch={(id) => (id === people.active ? setShowPeople(false) : openPerson(id))}

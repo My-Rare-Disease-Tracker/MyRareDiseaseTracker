@@ -4391,5 +4391,22 @@
   "Lascia fuori questi",
   "La lettura degli esami di laboratorio da una foto può dare risultati non sempre corretti. Se gli stessi errori si ripetono, inserire i risultati a mano è più preciso.",
   "Il tuo referto riporta {0}. Significa che il risultato era troppo basso per essere misurato dal laboratorio. Se lo aggiungi, viene salvato come {1}.",
-  "Il tuo referto riporta {0}. Significa che il risultato era troppo alto per essere misurato dal laboratorio. Se lo aggiungi, viene salvato come {1}."
+  "Il tuo referto riporta {0}. Significa che il risultato era troppo alto per essere misurato dal laboratorio. Se lo aggiungi, viene salvato come {1}.",
+  "Se valuta o recensisce l'app, lo fa nell'App Store o su Google Play, secondo i termini di Apple o di Google. La Sua valutazione e la Sua recensione vanno a loro, non a noi. Non includa informazioni sanitarie o personali in una recensione.",
+  "Valuti l'app e scriva una recensione nell'App Store.",
+  "Valuti l'app e scriva una recensione su Google Play.",
+  "Elimina il mio account",
+  "Elimina definitivamente il Suo account e tutte le cartelle su questo telefono. Non può essere annullato.",
+  "È sicuro di voler eliminare il Suo account?",
+  "Questa operazione elimina definitivamente tutto ciò che questa app conserva su questo telefono:",
+  "Il Suo account, la password, il codice di recupero e l'accesso con Face ID o impronta digitale",
+  "Tutte le cartelle su questo telefono, comprese quelle dei familiari",
+  "Tutti i risultati, le terapie, le voci del diario e le immagini",
+  "I collegamenti alle Sue cartelle sanitarie e ad Apple Salute, e i Suoi promemoria",
+  "Non può essere annullato. Nulla viene conservato altrove, quindi non possiamo recuperarlo per Lei.",
+  "Se i Suoi dati potrebbero servirLe, esporti prima un backup (Dati, poi Esporta dati).",
+  "Le cartelle conservate dalla Sua struttura sanitaria e in Apple Salute non vengono modificate.",
+  "Sì, elimina il mio account",
+  "No, mantieni il mio account",
+  "Eliminazione dell'account in corso…"
 ]

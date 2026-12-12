@@ -4391,5 +4391,22 @@
   "Diese weglassen",
   "Das Lesen von Laborwerten aus einem Foto kann unterschiedlich gut gelingen. Wenn dieselben Fehler immer wieder auftreten, ist das Eintippen der Werte von Hand genauer.",
   "In Ihrem Befund steht {0}. Das bedeutet, dass der Wert zu niedrig war, um vom Labor gemessen zu werden. Wenn Sie ihn hinzufügen, wird er als {1} gespeichert.",
-  "In Ihrem Befund steht {0}. Das bedeutet, dass der Wert zu hoch war, um vom Labor gemessen zu werden. Wenn Sie ihn hinzufügen, wird er als {1} gespeichert."
+  "In Ihrem Befund steht {0}. Das bedeutet, dass der Wert zu hoch war, um vom Labor gemessen zu werden. Wenn Sie ihn hinzufügen, wird er als {1} gespeichert.",
+  "Wenn Sie die App bewerten oder rezensieren, tun Sie das im App Store oder bei Google Play, nach den eigenen Bedingungen von Apple oder Google. Ihre Bewertung und Rezension gehen an sie, nicht an uns. Geben Sie in einer Rezension keine Gesundheits- oder persönlichen Informationen an.",
+  "Bewerten Sie die App und schreiben Sie eine Rezension im App Store.",
+  "Bewerten Sie die App und schreiben Sie eine Rezension bei Google Play.",
+  "Mein Konto löschen",
+  "Löscht Ihr Konto und alle Akten auf diesem Telefon endgültig. Das kann nicht rückgängig gemacht werden.",
+  "Möchten Sie Ihr Konto wirklich löschen?",
+  "Dadurch wird alles endgültig gelöscht, was diese App auf diesem Telefon speichert:",
+  "Ihr Konto, Passwort, Wiederherstellungscode und die Anmeldung mit Face ID oder Fingerabdruck",
+  "Alle Akten auf diesem Telefon, auch die von Familienmitgliedern",
+  "Alle Ergebnisse, Behandlungen, Tagebucheinträge und Bilder",
+  "Verbindungen zu Ihren Gesundheitsakten und zu Apple Health sowie Ihre Erinnerungen",
+  "Das kann nicht rückgängig gemacht werden. Nichts wird anderswo gespeichert, daher können wir es nicht für Sie wiederherstellen.",
+  "Wenn Sie Ihre Daten noch brauchen könnten, exportieren Sie zuerst eine Sicherung (Daten, dann Daten exportieren).",
+  "Akten bei Ihrer Gesundheitseinrichtung und in Apple Health werden nicht verändert.",
+  "Ja, mein Konto löschen",
+  "Nein, mein Konto behalten",
+  "Ihr Konto wird gelöscht…"
 ]

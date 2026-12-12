@@ -195,12 +195,14 @@ export function logOut() {
   vault.username = "";
 }
 
-// Last resort when both the password and the recovery code are lost: erase and start over.
+// Erases the account and every record on this phone: "Delete my account" in Settings, and the last resort when both
+// the password and the recovery code are lost. Resolves once the Face ID / fingerprint key is gone too.
 export function eraseEverything() {
   const s = ls();
   if (s) Object.keys(s).filter((k) => k.startsWith("fabry-tracker-")).forEach((k) => s.removeItem(k));
-  if (NATIVE_APP) nativeBioRemove(NATIVE_BIO_KEY);
+  const bio = NATIVE_APP ? Promise.resolve().then(() => nativeBioRemove(NATIVE_BIO_KEY)).catch(() => {}) : Promise.resolve();
   logOut();
+  return bio;
 }
 
 // ---------- Face ID / fingerprint ----------

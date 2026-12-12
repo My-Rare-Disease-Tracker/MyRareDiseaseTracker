@@ -420,6 +420,28 @@ export async function portalKeyRemove(tag) {
   try { await prefsLike("PortalKey", "remove", { tag }); } catch (e) { /* already gone */ }
 }
 
+// "Delete my account": every connection key, for every person on the phone.
+export async function portalKeyRemoveAll() {
+  if (!IOS_APP) return;
+  try { await prefsLike("PortalKey", "removeAll", {}); } catch (e) { /* none kept */ }
+}
+
+// "Delete my account" (iPhone): the permanent copy of the app's storage is emptied too, and the app waits until it
+// is done. Otherwise the next start would put the deleted record back from that copy (see reconcile above).
+export async function wipePermanentCopy() {
+  if (!IOS_APP) return;
+  try {
+    const { keys = [] } = await prefs("keys");
+    for (const key of keys) {
+      const k = isStamp(key) ? key.slice(STAMP.length) : key;
+      if (k.startsWith("fabry-tracker-") || k.startsWith("rdt-")) await prefs("remove", { key }).catch(() => {});
+    }
+  } catch (e) { /* no permanent copy */ }
+}
+
+// "Rate the app" (iPhone): Apple's own rating box. Resolves false when iOS couldn't be asked.
+export const storeReviewRequest = () => prefsLike("Review", "request", {}).then((r) => Boolean(r && r.asked)).catch(() => false);
+
 // ----- Phone notifications for the "How are you doing?" nudge (iPhone app) -----
 // The nudge is a local notification: the iPhone itself shows it at the time the app asked for. Nothing is sent
 // to or from a server. status and request resolve { granted, asked }.
