@@ -428,3 +428,15 @@ export const nudgeStatus = () => prefsLike("Nudge", "status", {}).catch(() => ({
 export const nudgeRequest = () => prefsLike("Nudge", "request", {}).catch(() => ({ granted: false, asked: true }));
 // times: when to show it (milliseconds). Replaces any nudges already waiting; an empty list just clears them.
 export const nudgeSchedule = (title, body, times) => prefsLike("Nudge", "schedule", { title, body, times: JSON.stringify(times) }).catch(() => {});
+
+// ---------- Journal pictures: the iPhone's extra copy ----------
+// Journal pictures are kept in the page's larger storage (IndexedDB, see pictures.js), locked with the record key.
+// On iPhone that storage can, rarely, be cleared by iOS (like the page's other storage, see the top of this file), so
+// PictureFilesPlugin (SceneDelegate.swift) also keeps each locked picture as a file in the app's own private folder.
+// The file holds the same locked bytes: it can't be opened without the person's password. Nothing leaves the phone.
+// Android keeps the page's storage in the app's private folder and doesn't clear it, so no copy is needed there.
+export const PICTURE_FILES = IOS_APP;
+export const pictureFilePut = (id, base64) => prefsLike("PictureFiles", "put", { id, data: base64 });
+export const pictureFileGet = (id) => prefsLike("PictureFiles", "get", { id }).then((r) => (r && r.data) || "");
+export const pictureFileRemove = (id) => prefsLike("PictureFiles", "remove", { id });
+export const pictureFileClear = () => prefsLike("PictureFiles", "clear", {});

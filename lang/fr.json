@@ -4317,5 +4317,18 @@
   "Arrêter l’importation",
   "Importation automatique depuis Apple Health et les Dossiers médicaux",
   "Importation automatique depuis Apple Health",
-  "Importation automatique depuis les Dossiers médicaux"
+  "Importation automatique depuis les Dossiers médicaux",
+  "Cette image n’a pas pu être ouverte",
+  "Enregistrement…",
+  "Images",
+  "Retour au journal",
+  "Toutes les images du journal, de la plus récente à la plus ancienne. Touchez-en une pour l’agrandir ou aller à son entrée. Elles restent sur ce téléphone, verrouillées par votre mot de passe, et sont incluses lorsque vous exportez une sauvegarde.",
+  "Pas encore d’images. Touchez « Ajouter une image » lorsque vous écrivez une entrée.",
+  "Image du {0}",
+  "Images ({0})",
+  "Aller à cette entrée",
+  "Entrées du journal : {0}. Images : {1}.",
+  "Images qui n’ont pas pu être ajoutées à la sauvegarde : {0}.",
+  "Cette sauvegarde contient des images ; elle est donc trop volumineuse pour être copiée sous forme de texte. Si rien n’a été téléchargé, exportez-la de nouveau.",
+  "Restauration…"
 ]

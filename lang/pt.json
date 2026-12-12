@@ -4317,5 +4317,18 @@
   "Parar importação",
   "Importando automaticamente do Apple Health e dos Registros de Saúde",
   "Importando automaticamente do Apple Health",
-  "Importando automaticamente dos Registros de Saúde"
+  "Importando automaticamente dos Registros de Saúde",
+  "Não foi possível abrir esta imagem",
+  "Salvando…",
+  "Imagens",
+  "Voltar ao diário",
+  "Todas as imagens do diário, da mais recente para a mais antiga. Toque em uma para vê-la maior ou ir para o registro dela. Elas ficam neste telefone, protegidas com a sua senha, e são incluídas quando você exporta um backup.",
+  "Ainda não há imagens. Toque em “Adicionar uma imagem” ao escrever um registro.",
+  "Imagem de {0}",
+  "Imagens ({0})",
+  "Ir para este registro",
+  "Registros do diário: {0}. Imagens: {1}.",
+  "Imagens que não puderam ser adicionadas ao backup: {0}.",
+  "Este backup contém imagens, por isso é grande demais para ser copiado como texto. Se nada foi baixado, exporte-o novamente.",
+  "Restaurando…"
 ]

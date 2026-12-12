@@ -50,6 +50,23 @@ const decryptWith = async (key, value) => new TextDecoder().decode(await decrypt
 export const encryptValue = (text) => encryptWith(vault.key, text);
 export const decryptValue = (value) => decryptWith(vault.key, value);
 
+// Journal pictures (pictures.js) are kept as bytes, locked with the same record key: the 12-byte IV, then the
+// encrypted picture. Only possible while the account is open.
+export async function lockBytes(bytes) {
+  if (!vault.key) throw new Error("locked");
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, vault.key, bytes));
+  const out = new Uint8Array(12 + data.length);
+  out.set(iv, 0);
+  out.set(data, 12);
+  return out;
+}
+export async function unlockBytes(locked) {
+  if (!vault.key) throw new Error("locked");
+  const u = locked instanceof Uint8Array ? locked : new Uint8Array(locked);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12) }, vault.key, u.subarray(12)));
+}
+
 // Recovery codes: 16 letters and digits in groups of four, without look-alikes (0/O, 1/I/L).
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export function newRecoveryCode() {
