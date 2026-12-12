@@ -4408,5 +4408,12 @@
   "Los registros que guardan su sistema de salud y Apple Salud no cambian.",
   "Sí, eliminar mi cuenta",
   "No, conservar mi cuenta",
-  "Eliminando su cuenta…"
+  "Eliminando su cuenta…",
+  "Traiga resultados de laboratorio, signos vitales y medicamentos desde su expediente médico, una plantilla CSV o un PDF, en lugar de escribirlos.",
+  "Agregue datos desde una plantilla CSV",
+  "Si tiene resultados en papel o en una hoja de cálculo, puede escribirlos en la plantilla en blanco de la aplicación, en una computadora si lo prefiere, e importarlos todos a la vez.",
+  "Agregue datos desde un PDF",
+  "Importar datos desde PDF",
+  "Después de cada consulta, toque Resultados en la parte inferior de la pantalla y anote sus resultados. Llene solo lo que tenga. O toque Importar datos en la parte superior de Resultados para traerlos de su historia clínica, una plantilla CSV o un PDF.",
+  "Toque Importar datos para traer resultados de laboratorio, signos vitales y medicamentos desde su historia clínica, la plantilla de hoja de cálculo de la aplicación (CSV) o archivos PDF. Usted revisa todo antes de guardarlo, y los medicamentos que ya están en su lista nunca se cambian. El mismo botón está en la parte superior de Resultados y Tratamientos."
 ]

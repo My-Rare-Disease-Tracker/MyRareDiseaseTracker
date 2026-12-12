@@ -613,7 +613,9 @@ public class PortalSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     @objc func start(_ call: CAPPluginCall) {
         guard let s = call.getString("url"), let url = URL(string: s), url.scheme == "https",
               let scheme = call.getString("scheme"), !scheme.isEmpty else { call.reject("Bad sign-in address", "failed"); return }
-        DispatchQueue.main.async {
+        // [self] is spelled out so the compiler knows this one-time block holds self on purpose; the sign-in sheet's
+        // callback below still holds it weakly, so the plugin and its sheet don't keep each other alive.
+        DispatchQueue.main.async { [self] in
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] back, error in
                 self?.session = nil
                 if let back = back {

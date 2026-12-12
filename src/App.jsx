@@ -5158,7 +5158,11 @@ function PhotoDate({ list, units, onUse, onSkip }) {
 
 // Turned on once the Android app can read Health Connect; until then Android setup skips that step.
 const HEALTH_CONNECT_READY = false;
-const IMPORT_DATA_TEXT = "Bring in lab results, vital signs and medications from a PDF, a photo or your health record instead of typing them.";
+// Import from a photo is switched off (Eric, Dec 12, 2026: reading photos of lab results and medication lists was too
+// unreliable). The code stays; setting this to true brings the photo button back on the Import data page and in first setup.
+// (Scanned pages inside a PDF are still read with the phone's text reader.)
+const PHOTO_IMPORT = false;
+const IMPORT_DATA_TEXT = "Bring in lab results, vital signs and medications from your health record, a CSV template or a PDF instead of typing them.";
 // The Import data button at the top of the Results and Treatments tabs (the Data tab has its own, larger card).
 function ImportDataCard({ onOpen }) {
   return (
@@ -5673,7 +5677,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     const epicOn = region !== "eu";
     const appleOn = IOS_APP && healthOk;
     const androidOn = ANDROID_APP && HEALTH_CONNECT_READY;
-    const photoOn = textReaderAvailable();
+    const photoOn = PHOTO_IMPORT && textReaderAvailable();
     // The ways in, shared by the guided first setup and the Import data page.
     const pdfPart = (
       <>
@@ -5863,7 +5867,8 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     );
 
     if (imp.first) {
-      // First setup: the health record first, then files and photos, then typing by hand. Every step can be skipped.
+      // First setup: the health record first, then the CSV template, then PDF files (and photos, when PHOTO_IMPORT is on),
+      // then typing by hand (Eric, Dec 12, 2026). Every step can be skipped.
       // What a step finds is reviewed before the next step. The tour comes after the last one.
       const steps = [
         ...(epicOn || appleOn || androidOn ? [{ id: "record", title: "Connect to your health record",
@@ -5873,7 +5878,10 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             "You can connect more than one health system, one after the other."] : []),
           ...(appleOn ? ["Your iPhone asks which kinds of data to share. You can turn on only some of them."] : [])],
           part: recordPart(!imp.gotRecord), done: Boolean(imp.gotRecord) }] : []),
-        { id: "files", title: "Add data from a PDF or photo",
+        { id: "csv", title: "Add data from a CSV template",
+          intro: "If you have results on paper or in a spreadsheet, you can type them into the app's blank template, on a computer if you like, and import them all at once.",
+          how: [], part: csvPart, done: sheets.some((f) => f.state === "done") },
+        { id: "files", title: photoOn ? "Add data from a PDF or photo" : "Add data from a PDF",
           intro: photoOn ? "Your phone can read lab results and medicines in PDF files and in photos. Nothing is sent anywhere."
             : "If you have lab reports saved as PDF files, your phone can read the results in them. The files stay on this phone and are not sent anywhere.",
           how: ["In MyChart or another patient portal, open a test result and choose Download or Print, then Save as PDF.",
@@ -5924,9 +5932,11 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
               <p className="text-base mb-3">{st.intro}</p>
               <section className="p-4 mb-3 rounded-lg" style={box} data-import-step={st.id}>
                 <h3 className="text-base font-bold mb-2">How to do it</h3>
-                <ol className="list-decimal text-sm mb-4" style={{ paddingInlineStart: 20 }}>
-                  {st.how.map((h) => <li key={h} className="mb-1">{h}</li>)}
-                </ol>
+                {st.how.length > 0 && (
+                  <ol className="list-decimal text-sm mb-4" style={{ paddingInlineStart: 20 }}>
+                    {st.how.map((h) => <li key={h} className="mb-1">{h}</li>)}
+                  </ol>
+                )}
                 {st.part}
               </section>
               {foundBox}
@@ -5969,18 +5979,8 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             Bring in your lab results and medicines instead of typing them. You check everything before it is saved. The same result is never added twice, and medicines already in your list are never changed.
           </p>
 
-          {/* The two ways in start folded: touching a heading opens it, and it stays open. With only one way in, it is open. */}
-          <section className="p-4 mb-3 rounded-lg" style={box} data-import-files>
-            {fold("files", "Import data from PDF/photo", !hasRecord)}
-            <div id="import-fold-files" hidden={!(openPart.files || !hasRecord)} className="mt-2">
-              <p className="text-sm mb-3" style={{ color: C.muted }}>
-                Choose PDF files of your lab results or your medication list, such as a visit summary. Your phone reads them. The files stay on this phone and are not sent anywhere.
-              </p>
-              {pdfPart}
-              {photoPart}
-            </div>
-          </section>
-
+          {/* The ways in, in this order everywhere (Eric, Dec 12, 2026): health record, CSV template, PDF. They start folded:
+              touching a heading opens it, and it stays open. Without a health record, the PDF part is always open. */}
           {hasRecord && (
             <section className="p-4 mb-3 rounded-lg" style={box} data-import-record>
               {fold("record", "Import data from your health record", false)}
@@ -5994,6 +5994,17 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             {fold("csv", "Import from CSV template", false)}
             <div id="import-fold-csv" hidden={!openPart.csv} className="mt-2">
               {csvPart}
+            </div>
+          </section>
+
+          <section className="p-4 mb-3 rounded-lg" style={box} data-import-files>
+            {fold("files", photoOn ? "Import data from PDF/photo" : "Import data from PDF", !hasRecord)}
+            <div id="import-fold-files" hidden={!(openPart.files || !hasRecord)} className="mt-2">
+              <p className="text-sm mb-3" style={{ color: C.muted }}>
+                Choose PDF files of your lab results or your medication list, such as a visit summary. Your phone reads them. The files stay on this phone and are not sent anywhere.
+              </p>
+              {pdfPart}
+              {photoPart}
             </div>
           </section>
 
@@ -6564,7 +6575,7 @@ const ALL_TOUR_STEPS = [
   {
     target: "tab-add",
     title: "Add your lab results",
-    body: "After each visit, tap Results at the bottom of the screen and type in your results. Fill in only what you have. Or tap Import data at the top of Results to bring them in from a PDF, a photo or your health record.",
+    body: "After each visit, tap Results at the bottom of the screen and type in your results. Fill in only what you have. Or tap Import data at the top of Results to bring them in from your health record, a CSV template or a PDF.",
   },
   {
     tab: "add",
@@ -6613,7 +6624,7 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "data-import",
     title: "Import your data",
-    body: "Tap Import data to bring in lab results, vital signs and medicines from PDF files, a photo, your health record or the app's spreadsheet template (CSV). You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments.",
+    body: "Tap Import data to bring in lab results, vital signs and medicines from your health record, the app's spreadsheet template (CSV) or PDF files. You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments.",
   },
   {
     tab: "data",
@@ -13053,7 +13064,7 @@ function FabryTracker() {
               ...(setup.country ? { city: setup.city.trim(), area: setup.area.trim(), near: setup.near } : {}), infusions }
           : { ...d.profile, infusions },
       }));
-      // Next step of first setup: bringing in records (the health record, then PDF files and photos, then by hand).
+      // Next step of first setup: bringing in records (the health record, then the CSV template, then PDF files, then by hand).
       setImp({ first: true, stage: "home", batch: [], files: {} });
       setShowWelcome(false);
     };
@@ -14570,7 +14581,7 @@ function FabryTracker() {
         {/* Data: bringing records in, Analyze with AI, exports, restoring a backup and the stored data. */}
         {tab === "data" && (
           <div>
-            {/* One way in for lab results, vital signs and medicines: PDF files or a photo, and the health record. */}
+            {/* One way in for lab results, vital signs and medicines: the health record, the CSV template and PDF files. */}
             {/* The whole box is one button (Eric, Dec 11, 2026): connecting and stopping automatic imports are inside it. */}
             <section className="mb-5" data-tour="data-import">
               <button type="button" onClick={openImport} data-import-card

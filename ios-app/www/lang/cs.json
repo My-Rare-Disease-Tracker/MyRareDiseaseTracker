@@ -4408,5 +4408,12 @@
   "Záznamy vedené vaším zdravotnickým zařízením a ve Zdraví (Apple) se nemění.",
   "Ano, smazat můj účet",
   "Ne, ponechat můj účet",
-  "Mazání účtu…"
+  "Mazání účtu…",
+  "Přeneste laboratorní výsledky, životní funkce a léky ze svého zdravotního záznamu, ze šablony CSV nebo z PDF, místo abyste je vypisovali.",
+  "Přidejte data ze šablony CSV",
+  "Pokud máte výsledky na papíře nebo v tabulce, můžete je zapsat do prázdné šablony aplikace, klidně na počítači, a importovat je všechny najednou.",
+  "Přidejte data z PDF",
+  "Importovat data z PDF",
+  "Po každé návštěvě klepněte dole na obrazovce na Výsledky a zadejte své výsledky. Vyplňte jen to, co máte. Nebo klepněte nahoře na stránce Výsledky na Importovat data a načtěte je ze své zdravotní dokumentace, ze šablony CSV nebo z PDF.",
+  "Klepnutím na Importovat data načtete laboratorní výsledky, vitální funkce a léky ze své zdravotní dokumentace, z tabulkové šablony aplikace (CSV) nebo ze souborů PDF. Před uložením vše zkontrolujete a léky, které už máte v seznamu, se nikdy nezmění. Stejné tlačítko je nahoře v částech Výsledky a Léčba."
 ]
