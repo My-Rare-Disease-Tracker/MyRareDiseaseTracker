@@ -41,6 +41,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NudgePlugin())
         bridge?.registerPluginInstance(FileExportPlugin())
         bridge?.registerPluginInstance(TextReaderPlugin())
+        bridge?.registerPluginInstance(PictureFilesPlugin())
         WatchLink.shared.start()
     }
 }
@@ -896,5 +897,74 @@ public class FileExportPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerD
 
     public func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
         return (previewURL ?? documents()) as NSURL
+    }
+}
+
+
+// Journal pictures: a second copy on the iPhone (used by src/native.js and src/pictures.js).
+// The app keeps journal pictures in the web view's storage, locked with the record key. iOS can, rarely, clear that
+// storage, so each locked picture is also written here, as a file in the app's private Application Support folder
+// (not the Files app). The bytes are already locked by the app: without the person's password they can't be opened.
+// They are treated like the record itself: kept on this phone only, never sent anywhere.
+public class PictureFilesPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PictureFilesPlugin"
+    public let jsName = "PictureFiles"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "put", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
+    ]
+
+    private func folder() throws -> URL {
+        let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let dir = base.appendingPathComponent("JournalPictures", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    // Only the app's own picture ids (letters and digits), so a file can only ever be inside this folder.
+    private func fileURL(_ raw: String?) -> URL? {
+        guard let id = raw, id.count >= 8, id.count <= 40,
+              id.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) && $0.isASCII }),
+              let dir = try? folder() else { return nil }
+        return dir.appendingPathComponent(id + ".pic")
+    }
+
+    // { id, data (base64 of the locked picture) }
+    @objc func put(_ call: CAPPluginCall) {
+        guard let url = fileURL(call.getString("id")), let b64 = call.getString("data"),
+              let bytes = Data(base64Encoded: b64) else { call.reject("Bad picture", "failed"); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                // Readable after the phone's first unlock since restart, so a save that finishes as the app goes to
+                // the background still works.
+                try bytes.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                call.resolve()
+            } catch {
+                call.reject("The picture couldn't be saved", "failed")
+            }
+        }
+    }
+
+    // { id } -> { data } ("" if there is no such picture)
+    @objc func get(_ call: CAPPluginCall) {
+        guard let url = fileURL(call.getString("id")) else { call.reject("Bad picture", "failed"); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let data = (try? Data(contentsOf: url))?.base64EncodedString() ?? ""
+            call.resolve(["data": data])
+        }
+    }
+
+    @objc func remove(_ call: CAPPluginCall) {
+        guard let url = fileURL(call.getString("id")) else { call.reject("Bad picture", "failed"); return }
+        try? FileManager.default.removeItem(at: url)
+        call.resolve()
+    }
+
+    // Only when everything on the phone is erased (the person lost both their password and recovery code).
+    @objc func clear(_ call: CAPPluginCall) {
+        if let dir = try? folder() { try? FileManager.default.removeItem(at: dir) }
+        call.resolve()
     }
 }

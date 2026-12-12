@@ -4317,5 +4317,18 @@
   "Interrompi importazione",
   "Importazione automatica da Apple Health e Cartelle cliniche",
   "Importazione automatica da Apple Health",
-  "Importazione automatica da Cartelle cliniche"
+  "Importazione automatica da Cartelle cliniche",
+  "Non è stato possibile aprire questa immagine",
+  "Salvataggio…",
+  "Immagini",
+  "Torna al diario",
+  "Tutte le immagini del diario, dalla più recente. Tocca un'immagine per vederla più grande o andare alla sua voce. Restano su questo telefono, protette dalla tua password, e sono incluse quando esporti un backup.",
+  "Ancora nessuna immagine. Tocca «Aggiungi un'immagine» quando scrivi una voce.",
+  "Immagine del {0}",
+  "Immagini ({0})",
+  "Vai a questa voce",
+  "Voci del diario: {0}. Immagini: {1}.",
+  "Immagini che non è stato possibile aggiungere al backup: {0}.",
+  "Questo backup contiene immagini, quindi è troppo grande per essere copiato come testo. Se non è stato scaricato nulla, esportalo di nuovo.",
+  "Ripristino in corso…"
 ]

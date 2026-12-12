@@ -4317,5 +4317,18 @@
   "Zastavit import",
   "Automatický import z Apple Health a Zdravotních záznamů",
   "Automatický import z Apple Health",
-  "Automatický import ze Zdravotních záznamů"
+  "Automatický import ze Zdravotních záznamů",
+  "Tento obrázek se nepodařilo otevřít",
+  "Ukládání…",
+  "Obrázky",
+  "Zpět do deníku",
+  "Všechny obrázky v deníku, od nejnovějších. Klepnutím na obrázek ho zvětšíte nebo přejdete k jeho záznamu. Zůstávají v tomto telefonu, zamčené vaším heslem, a jsou součástí exportované zálohy.",
+  "Zatím žádné obrázky. Při psaní záznamu klepněte na „Přidat obrázek“.",
+  "Obrázek z {0}",
+  "Obrázky ({0})",
+  "Přejít k tomuto záznamu",
+  "Záznamy deníku: {0}. Obrázky: {1}.",
+  "Obrázky, které se nepodařilo přidat do zálohy: {0}.",
+  "Tato záloha obsahuje obrázky, a proto je příliš velká na zkopírování jako text. Pokud se nic nestáhlo, exportujte ji znovu.",
+  "Obnovování…"
 ]

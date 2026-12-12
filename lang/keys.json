@@ -4317,5 +4317,18 @@
   "Stop import",
   "Importing automatically from Apple Health and Health Records",
   "Importing automatically from Apple Health",
-  "Importing automatically from Health Records"
+  "Importing automatically from Health Records",
+  "This picture couldn't be opened",
+  "Saving…",
+  "Pictures",
+  "Back to the journal",
+  "Every picture in the journal, newest first. Tap one to see it bigger or go to its entry. They stay on this phone, locked with your password, and are included when you export a backup.",
+  "No pictures yet. Tap \"Add a picture\" when you write an entry.",
+  "Picture from {0}",
+  "Pictures ({0})",
+  "Go to this entry",
+  "Journal entries: {0}. Pictures: {1}.",
+  "Pictures that couldn't be added to the backup: {0}.",
+  "This backup holds pictures, so it's too big to copy as text. If nothing downloaded, export it again.",
+  "Restoring…"
 ]

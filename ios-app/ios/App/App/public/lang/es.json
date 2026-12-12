@@ -4317,5 +4317,18 @@
   "Detener importación",
   "Importando automáticamente desde Apple Health y Registros de salud",
   "Importando automáticamente desde Apple Health",
-  "Importando automáticamente desde Registros de salud"
+  "Importando automáticamente desde Registros de salud",
+  "No se pudo abrir esta imagen",
+  "Guardando…",
+  "Imágenes",
+  "Volver al diario",
+  "Todas las imágenes del diario, de la más reciente a la más antigua. Toque una para verla más grande o ir a su entrada. Permanecen en este teléfono, protegidas con su contraseña, y se incluyen cuando exporta una copia de seguridad.",
+  "Todavía no hay imágenes. Toque «Agregar una imagen» cuando escriba una entrada.",
+  "Imagen del {0}",
+  "Imágenes ({0})",
+  "Ir a esta entrada",
+  "Entradas del diario: {0}. Imágenes: {1}.",
+  "Imágenes que no se pudieron agregar a la copia de seguridad: {0}.",
+  "Esta copia de seguridad contiene imágenes, por lo que es demasiado grande para copiarla como texto. Si no se descargó nada, expórtela de nuevo.",
+  "Restaurando…"
 ]

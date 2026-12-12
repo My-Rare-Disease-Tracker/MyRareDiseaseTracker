@@ -4317,5 +4317,18 @@
   "Import beenden",
   "Automatischer Import aus Apple Health und Gesundheitsakten",
   "Automatischer Import aus Apple Health",
-  "Automatischer Import aus Gesundheitsakten"
+  "Automatischer Import aus Gesundheitsakten",
+  "Dieses Bild konnte nicht geöffnet werden",
+  "Wird gespeichert…",
+  "Bilder",
+  "Zurück zum Tagebuch",
+  "Alle Bilder im Tagebuch, die neuesten zuerst. Tippen Sie auf ein Bild, um es größer zu sehen oder zu seinem Eintrag zu gehen. Sie bleiben auf diesem Telefon, mit Ihrem Passwort gesperrt, und sind enthalten, wenn Sie eine Sicherung exportieren.",
+  "Noch keine Bilder. Tippen Sie auf „Bild hinzufügen“, wenn Sie einen Eintrag schreiben.",
+  "Bild vom {0}",
+  "Bilder ({0})",
+  "Zu diesem Eintrag",
+  "Tagebucheinträge: {0}. Bilder: {1}.",
+  "Bilder, die nicht zur Sicherung hinzugefügt werden konnten: {0}.",
+  "Diese Sicherung enthält Bilder und ist deshalb zu groß, um sie als Text zu kopieren. Wenn nichts heruntergeladen wurde, exportieren Sie sie erneut.",
+  "Wird wiederhergestellt…"
 ]

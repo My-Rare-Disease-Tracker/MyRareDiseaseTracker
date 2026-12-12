@@ -4317,5 +4317,18 @@
   "Stopp import",
   "Importerer automatisk fra Apple Health og Helsejournaler",
   "Importerer automatisk fra Apple Health",
-  "Importerer automatisk fra Helsejournaler"
+  "Importerer automatisk fra Helsejournaler",
+  "Dette bildet kunne ikke åpnes",
+  "Lagrer …",
+  "Bilder",
+  "Tilbake til dagboken",
+  "Alle bildene i dagboken, de nyeste først. Trykk på et bilde for å se det større eller gå til oppføringen. De blir på denne telefonen, låst med passordet ditt, og er med når du eksporterer en sikkerhetskopi.",
+  "Ingen bilder ennå. Trykk på «Legg til et bilde» når du skriver en oppføring.",
+  "Bilde fra {0}",
+  "Bilder ({0})",
+  "Gå til denne oppføringen",
+  "Dagbokoppføringer: {0}. Bilder: {1}.",
+  "Bilder som ikke kunne legges til i sikkerhetskopien: {0}.",
+  "Denne sikkerhetskopien inneholder bilder, så den er for stor til å kopieres som tekst. Hvis ingenting ble lastet ned, eksporter den på nytt.",
+  "Gjenoppretter …"
 ]

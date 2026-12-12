@@ -20,6 +20,7 @@ import { flowsheetGrid, readFlowsheet, decodeText } from "./flowsheet.js";
 import { checkValue, valuesOf, eventLogStart } from "./valueChecks.js";
 import { NOTIFY_KEY, NUDGE_STATE_KEY, FREQS, cleanNotify, freqDays, nudgeDue, nudgeTimes } from "./notify.js";
 import { readPdf, fileFingerprint, scannedPageImages } from "./pdfText.js";
+import { isPictureRef, isInlinePicture, keepPicture, loadPicture, forgetPictures, forgetAllPictures, withPicturesInside, pictureRefs, picturesAvailable } from "./pictures.js";
 import EPIC_BRANDS from "./epicBrands.json";
 import { makeVoiceParser } from "./voice.js";
 import { labInfo } from "./labInfo.js";
@@ -7618,9 +7619,13 @@ async function unlockRecord(env, password) {
 }
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+// Bigger than this (a backup with many pictures), an export isn't shown as text to copy: it would freeze the phone.
+const MAX_COPY_CHARS = 4000000;
+// A backup holds every journal picture, so it can be much bigger than other files.
+const MAX_BACKUP_BYTES = 300 * 1024 * 1024;
 function readJSONFile(file) {
   return new Promise((resolve, reject) => {
-    if (file.size > MAX_FILE_BYTES) { reject(new Error("bad")); return; }
+    if (file.size > MAX_BACKUP_BYTES) { reject(new Error("bad")); return; }
     const reader = new FileReader();
     reader.onload = () => {
       try { resolve(JSON.parse(reader.result)); } catch (e) { reject(new Error("bad")); }
@@ -8976,7 +8981,9 @@ function ConfirmDialog({ title, detail, yesLabel = "Yes, delete", onYes, onNo })
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, []);
-  return (
+  // Drawn on the page itself (a portal): inside a tab, the tab's slide-in animation would place it by the tab's
+  // size, not the screen's, so on a long page it could open out of sight.
+  return createPortal((
     <div className="fixed inset-0 flex items-center justify-center p-4" style={{ background: C.scrim, zIndex: 60 }} onClick={onNo}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-detail"
         className="fx-fade w-full max-w-sm rounded-lg p-5" style={{ background: C.surface, color: C.ink, boxShadow: `0 8px 30px ${C.shadow}` }}
@@ -8991,7 +8998,7 @@ function ConfirmDialog({ title, detail, yesLabel = "Yes, delete", onYes, onNo })
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 const TrashIcon = () => (
@@ -9665,7 +9672,7 @@ function ForgotPassword({ account, onDone, onBack }) {
       {askErase && (
         <ConfirmDialog title="Are you sure you would like to erase everything on this phone?"
           detail="This deletes your account and every record on this phone. It can't be undone." yesLabel="Yes, erase everything"
-          onYes={() => { eraseEverything(); window.location.reload(); }} onNo={() => setAskErase(false)} />
+          onYes={async () => { eraseEverything(); await forgetAllPictures(); window.location.reload(); }} onNo={() => setAskErase(false)} />
       )}
     </GateShell>
   );
@@ -10092,7 +10099,8 @@ function cleanJournal(list) {
     at: j.at,
     edited: typeof j.edited === "string" && !isNaN(Date.parse(j.edited)) ? j.edited : undefined,
     text: typeof j.text === "string" ? j.text.slice(0, 20000) : "",
-    pics: (Array.isArray(j.pics) ? j.pics : []).filter(isPicture).slice(0, MAX_JOURNAL_PICS),
+    // A picture is either inside the entry (a data: address) or kept apart from the record ("pic:<id>", pictures.js).
+    pics: (Array.isArray(j.pics) ? j.pics : []).filter((p) => isPicture(p) || isPictureRef(p)).slice(0, MAX_JOURNAL_PICS),
   })).filter((j) => j.text.trim() || j.pics.length);
 }
 
@@ -10122,13 +10130,61 @@ function JournalIntro({ onStart }) {
   );
 }
 
+// A journal picture: kept apart from the record ("pic:<id>", opened from pictures.js) or still inside the entry.
+// null while it opens, "" if it can't be found.
+function usePicture(p) {
+  const [url, setUrl] = useState(() => (isInlinePicture(p) ? p : null));
+  useEffect(() => {
+    let on = true;
+    if (isInlinePicture(p)) { setUrl(p); return undefined; }
+    setUrl(null);
+    loadPicture(p).then((u) => { if (on) setUrl(u || ""); });
+    return () => { on = false; };
+  }, [p]);
+  return url;
+}
+function JournalPicture({ src, alt = "", className, style }) {
+  const url = usePicture(src);
+  if (url) return <img src={url} alt={alt} className={className} style={style} />;
+  return (
+    <div className={className} role={alt || url === "" ? "img" : undefined} aria-label={url === "" ? "This picture couldn't be opened" : alt || undefined}
+      style={{ ...style, background: C.subtle, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 80 }}>
+      {url === "" && <span className="text-sm p-2 text-center" style={{ color: C.muted }}>This picture couldn't be opened</span>}
+    </div>
+  );
+}
+
+// Moves the pictures inside journal entries (a restored backup's) to where pictures are kept (pictures.js) and
+// returns the journal with references in their place. A picture that can't be moved stays inside its entry.
+async function keepJournalPictures(journal) {
+  if (!(await picturesAvailable())) return journal;
+  const out = [];
+  let stuck = false;
+  for (const j of journal) {
+    const pics = [];
+    for (const p of j.pics || []) {
+      if (stuck || !isInlinePicture(p)) { pics.push(p); continue; }
+      try { pics.push(await keepPicture(p)); } catch (e) { stuck = true; pics.push(p); }
+    }
+    out.push({ ...j, pics });
+  }
+  return out;
+}
+
+const inlineChars = (pics) => (pics || []).filter(isInlinePicture).reduce((n, p) => n + p.length, 0);
+
 function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
   const [text, setText] = useState(initial ? initial.text : "");
   const [pics, setPics] = useState(initial ? initial.pics : []);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
+  // Whether pictures can be kept apart from the record (pictures.js). If not, they go inside the entry, as before,
+  // and the record's room is the limit.
+  const [apart, setApart] = useState(false);
+  useEffect(() => { let on = true; picturesAvailable().then((ok) => { if (on) setApart(ok); }); return () => { on = false; }; }, []);
   const fileRef = useRef(null);
-  const added = (initial ? -initial.pics.reduce((n, p) => n + p.length, 0) : 0) + pics.reduce((n, p) => n + p.length, 0);
+  const added = inlineChars(pics) - (initial ? inlineChars(initial.pics) : 0);
   const addFiles = async (files) => {
     const list = [...files].filter((f) => /^image\//.test(f.type));
     if (!list.length) return;
@@ -10140,7 +10196,7 @@ function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
       if (next.length >= MAX_JOURNAL_PICS) { setNote(`An entry can hold up to ${MAX_JOURNAL_PICS} pictures.`); break; }
       try {
         const p = await shrinkPicture(f);
-        if (used + p.length > roomLeft) { setNote("This phone is running out of room for pictures. Export a backup, then remove some older pictures."); break; }
+        if (!apart && used + p.length > roomLeft) { setNote("This phone is running out of room for pictures. Export a backup, then remove some older pictures."); break; }
         next = [...next, p];
         used += p.length;
       } catch (e) {
@@ -10154,7 +10210,26 @@ function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
     const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type));
     if (files.length) { e.preventDefault(); addFiles(files); }
   };
-  const can = (text.trim() || pics.length) && !busy;
+  const can = (text.trim() || pics.length) && !busy && !saving;
+  // New pictures are kept apart from the record when the entry is saved. One that can't be kept that way stays
+  // inside the entry, as before, if the record has room for it.
+  const save = async () => {
+    if (!can) return;
+    setSaving(true);
+    setNote("");
+    const out = [];
+    for (const p of pics) {
+      if (!isInlinePicture(p) || !apart) { out.push(p); continue; }
+      try { out.push(await keepPicture(p)); } catch (e) { out.push(p); }
+    }
+    setSaving(false);
+    if (inlineChars(out) - (initial ? inlineChars(initial.pics) : 0) > roomLeft) {
+      forgetPictures(out.filter((p) => isPictureRef(p) && !(initial && initial.pics.includes(p))));
+      setNote("This phone is running out of room for pictures. Export a backup, then remove some older pictures.");
+      return;
+    }
+    onSave({ text: text.trim(), pics: out });
+  };
   return (
     <div className="p-4 mb-4 rounded-lg" style={{ background: C.surface, border: `2px solid ${C.accent}` }}>
       <p className="text-sm mb-2" style={{ color: C.muted }}>
@@ -10170,7 +10245,7 @@ function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
         <div className="grid grid-cols-3 gap-2 mt-3">
           {pics.map((p, i) => (
             <div key={i} className="relative">
-              <img src={p} alt={`Picture ${i + 1}`} className="w-full rounded-md" style={{ aspectRatio: "1 / 1", objectFit: "cover", border: `1px solid ${C.line}` }} />
+              <JournalPicture src={p} alt={`Picture ${i + 1}`} className="w-full rounded-md" style={{ aspectRatio: "1 / 1", objectFit: "cover", border: `1px solid ${C.line}` }} />
               <button onClick={() => setPics(pics.filter((_, j) => j !== i))} aria-label={`Remove picture ${i + 1}`}
                 className="fx-press absolute flex items-center justify-center rounded-full text-base font-bold"
                 style={{ top: 4, right: 4, width: 30, height: 30, background: C.scrim, color: "#fff" }}>×</button>
@@ -10183,7 +10258,7 @@ function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
       <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => { addFiles(e.target.files || []); e.target.value = ""; }} />
       <div className="flex flex-wrap gap-2 mt-3">
-        <Button onClick={() => { if (can) onSave({ text: text.trim(), pics }); }} disabled={!can}>{initial ? "Save changes" : "Save entry"}</Button>
+        <Button onClick={save} disabled={!can}>{saving ? "Saving…" : initial ? "Save changes" : "Save entry"}</Button>
         <Button kind="secondary" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy || pics.length >= MAX_JOURNAL_PICS}>
           {busy ? "Adding picture…" : "Add a picture"}
         </Button>
@@ -10195,7 +10270,7 @@ function JournalComposer({ initial, roomLeft, onSave, onCancel, autoFocus }) {
 
 function JournalEntry({ j, onEdit, onDelete, onView }) {
   return (
-    <article className="p-4 mb-3 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+    <article id={`journal-${j.id}`} className="p-4 mb-3 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className="text-sm font-bold" style={{ color: C.accent }}>
           {fmtStamp(j.at)}
@@ -10213,7 +10288,7 @@ function JournalEntry({ j, onEdit, onDelete, onView }) {
         <div className={`grid gap-2 ${j.text ? "mt-3" : ""} ${j.pics.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {j.pics.map((p, i) => (
             <button key={i} onClick={() => onView(p)} className="fx-press block focus:outline-none focus:ring-2 rounded-md" aria-label={`Open picture ${i + 1}`}>
-              <img src={p} alt="" className="w-full rounded-md" style={{ maxHeight: j.pics.length === 1 ? 420 : 220, objectFit: j.pics.length === 1 ? "contain" : "cover", aspectRatio: j.pics.length === 1 ? "auto" : "1 / 1", background: C.subtle }} />
+              <JournalPicture src={p} className="w-full rounded-md" style={{ maxHeight: j.pics.length === 1 ? 420 : 220, objectFit: j.pics.length === 1 ? "contain" : "cover", aspectRatio: j.pics.length === 1 ? "auto" : "1 / 1", background: C.subtle }} />
             </button>
           ))}
         </div>
@@ -10264,6 +10339,7 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
   const [editing, setEditing] = useState(null);
   const [writing, setWriting] = useState(false);
   const [viewing, setViewing] = useState(null);
+  const [gallery, setGallery] = useState(false);
   const [ask, setAsk] = useState(null);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(20);
@@ -10277,12 +10353,84 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
   const sorted = [...journal].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const q = query.trim().toLowerCase();
   const list = q ? sorted.filter((j) => j.text.toLowerCase().includes(q)) : sorted;
+  // The Pictures page: every picture in the journal, newest first.
+  const allPics = sorted.flatMap((j) => j.pics.map((p, i) => ({ p, j, key: `${j.id}-${i}` })));
+  const goToEntry = (j) => {
+    setViewing(null);
+    setGallery(false);
+    setQuery("");
+    const at = sorted.findIndex((x) => x.id === j.id);
+    setShown((n) => Math.max(n, at + 1));
+    setTimeout(() => {
+      const el = document.getElementById(`journal-${j.id}`);
+      if (el) { el.scrollIntoView({ block: "start" }); el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
+    }, 60);
+  };
+  // viewing: { p, j } (j: the entry, when opened from the Pictures page).
+  // Drawn on the page itself (a portal), not inside the tab: the tab's slide-in animation would otherwise make
+  // "the whole screen" mean "the whole tab", and the picture would sit off-center or off the screen.
+  const viewer = viewing && createPortal((
+    <div className="fixed inset-0 flex flex-col items-center p-3" style={{ background: "rgba(0,0,0,0.85)", zIndex: 60 }}
+      onClick={() => setViewing(null)} role="dialog" aria-modal="true" aria-label="Picture">
+      {viewing.j && (
+        <p className="w-full text-base font-bold flex items-center" onClick={(e) => e.stopPropagation()}
+          style={{ color: "#fff", minHeight: 44, paddingRight: 56, paddingTop: "env(safe-area-inset-top)", marginBottom: 8 }}>{fmtStamp(viewing.j.at)}</p>
+      )}
+      <div className="flex items-center justify-center w-full" style={{ flex: "1 1 0", minHeight: 0 }}>
+        <JournalPicture src={viewing.p} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+      </div>
+      {viewing.j && (
+        <div className="pt-3" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+          <button onClick={() => goToEntry(viewing.j)} className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
+            style={{ background: "#fff", color: "#1A1A1A", minHeight: 44 }}>Go to this entry</button>
+        </div>
+      )}
+      <button onClick={() => setViewing(null)} aria-label="Close picture" className="fixed flex items-center justify-center rounded-full text-2xl font-bold"
+        style={{ top: "max(12px, env(safe-area-inset-top))", right: 12, width: 44, height: 44, background: "rgba(255,255,255,0.2)", color: "#fff" }}>×</button>
+    </div>
+  ), document.body);
   if (!introSeen || showIntro) return <><JournalIntro onStart={startWriting} /><CaregiverNote /></>;
+  if (gallery) {
+    return (
+      <div>
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <h2 className="text-xl font-bold">Pictures</h2>
+          <button onClick={() => setGallery(false)} className="text-sm underline font-bold mt-1" style={{ color: C.accent, flexShrink: 0 }}>Back to the journal</button>
+        </div>
+        <p className="text-sm mb-4" style={{ color: C.muted }}>
+          Every picture in the journal, newest first. Tap one to see it bigger or go to its entry. They stay on this phone,
+          locked with your password, and are included when you export a backup.
+        </p>
+        {allPics.length === 0 ? (
+          <p className="text-base" style={{ color: C.muted }}>No pictures yet. Tap "Add a picture" when you write an entry.</p>
+        ) : (
+          <ul className="grid grid-cols-3 gap-2" aria-label="Pictures">
+            {allPics.map(({ p, j, key }) => (
+              <li key={key}>
+                <button onClick={() => setViewing({ p, j })} aria-label={`Picture from ${fmtStamp(j.at)}`}
+                  className="fx-press block w-full focus:outline-none focus:ring-2 rounded-md">
+                  <JournalPicture src={p} className="w-full rounded-md" style={{ aspectRatio: "1 / 1", objectFit: "cover", border: `1px solid ${C.line}` }} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {viewer}
+      </div>
+    );
+  }
   return (
     <div>
       <div className="flex items-start justify-between gap-2 mb-1">
         <h2 className="text-xl font-bold">{JOURNAL_TITLE}</h2>
-        <button onClick={() => setShowIntro(true)} className="text-sm underline font-bold mt-1" style={{ color: C.accent, flexShrink: 0 }}>About</button>
+        <div className="flex items-center gap-4 mt-1" style={{ flexShrink: 0 }}>
+          {allPics.length > 0 && (
+            <button onClick={() => { setWriting(false); setEditing(null); setGallery(true); }} className="text-sm underline font-bold" style={{ color: C.accent }}>
+              {`Pictures (${allPics.length})`}
+            </button>
+          )}
+          <button onClick={() => setShowIntro(true)} className="text-sm underline font-bold" style={{ color: C.accent }}>About</button>
+        </div>
       </div>
       <p className="text-sm mb-4" style={{ color: C.muted }}>
         {`How you feel, what you made, what you imagine. ${whose === "your" ? "You are" : "Everyone is"} more than a diagnosis. Saved with the date and time, only on this phone.`}
@@ -10310,20 +10458,13 @@ function JournalTab({ journal, recordChars, onAdd, onUpdate, onDelete, whose }) 
         <JournalComposer key={j.id} initial={j} roomLeft={roomLeft} onCancel={() => setEditing(null)}
           onSave={(v) => { onUpdate(j.id, v); setEditing(null); }} />
       ) : (
-        <JournalEntry key={j.id} j={j} onEdit={() => { setWriting(false); setEditing(j.id); }} onView={setViewing}
+        <JournalEntry key={j.id} j={j} onEdit={() => { setWriting(false); setEditing(j.id); }} onView={(p) => setViewing({ p })}
           onDelete={() => setAsk(j)} />
       )))}
       {list.length > shown && (
         <Button kind="secondary" onClick={() => setShown((n) => n + 20)}>{`Show older entries (${list.length - shown} left)`}</Button>
       )}
-      {viewing && (
-        <div className="fixed inset-0 flex items-center justify-center p-3" style={{ background: "rgba(0,0,0,0.85)", zIndex: 60 }}
-          onClick={() => setViewing(null)} role="dialog" aria-modal="true" aria-label="Picture">
-          <img src={viewing} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-          <button onClick={() => setViewing(null)} aria-label="Close picture" className="fixed flex items-center justify-center rounded-full text-2xl font-bold"
-            style={{ top: "max(12px, env(safe-area-inset-top))", right: 12, width: 44, height: 44, background: "rgba(255,255,255,0.2)", color: "#fff" }}>×</button>
-        </div>
-      )}
+      {viewer}
       {ask && (
         <ConfirmDialog title="Delete this journal entry?" detail={`Written ${fmtStamp(ask.at)}. This can't be undone unless you have a backup.`}
           onYes={() => { onDelete(ask.id); setAsk(null); }} onNo={() => setAsk(null)} />
@@ -10690,6 +10831,7 @@ function FabryTracker() {
   const [exported, setExported] = useState(null);
   const [copied, setCopied] = useState(false);
   const [pendingImport, setPendingImport] = useState(null);
+  const [restoring, setRestoring] = useState(false);
 
   const [exportAsk, setExportAsk] = useState(""); // "backup" or "csv" while the export options are open
   const [backupDates, setBackupDates] = useState(readBackupDates);
@@ -10699,8 +10841,13 @@ function FabryTracker() {
     if (period === false) return;
     if (kind === "csv") text = buildCSV(data, units, { period, heartRate: exportSel.hr });
     else if (kind === "csvai") text = buildCSV(data, units, { forAI: true, period });
-    else if (password) text = JSON.stringify(await lockRecord(recordFile(data, activePerson), password));
-    else text = JSON.stringify(recordFile(data, activePerson), null, 2);
+    else {
+      // A backup holds the journal's pictures in full, wherever they are kept on this phone (pictures.js).
+      const { record: full, missing } = await withPicturesInside(data);
+      if (missing) setToast({ text: `Pictures that couldn't be added to the backup: ${missing}.`, undo: null });
+      if (password) text = JSON.stringify(await lockRecord(recordFile(full, activePerson), password));
+      else text = JSON.stringify(recordFile(full, activePerson), null, 2);
+    }
     // The AI copy's file name has no person's name and no date in it.
     const filename = kind === "csvai" ? AI_FILE_NAME : recordFileName(people.list.length > 1 ? activePerson : null, kind);
     // In the phone apps the spreadsheet is saved (iPhone: Files, On My iPhone > My RDT; Android: Downloads) and opened
@@ -11581,6 +11728,7 @@ function FabryTracker() {
     } else {
       setPeople((ppl) => ({ ...ppl, list }));
     }
+    forgetWhenSaved(pictureRefs((records[id] || {}).journal));
     setRecords((rs) => { const { [id]: _gone, ...rest } = rs; return rest; });
     delete saved.current[id];
     window.storage.delete(personKey(id)).catch(() => {});
@@ -11613,6 +11761,22 @@ function FabryTracker() {
 
   const cancelNewPerson = () => removePerson(people.active);
 
+  // Journal pictures the person deleted (with an entry, a record, or by restoring a backup) are deleted from where
+  // they are kept (pictures.js) only after the record without them has been saved, and only if no record on this
+  // phone still uses them. If the app closes before that, the pictures simply stay.
+  const forgetQueue = useRef([]);
+  const recordsNow = useRef(records);
+  recordsNow.current = records;
+  const forgetWhenSaved = (refs) => { if (refs && refs.length) forgetQueue.current.push(...refs); };
+  const forgetSaved = (savedRecords) => {
+    const q = forgetQueue.current;
+    if (!q.length) return;
+    const refsIn = (recs) => new Set(Object.values(recs || {}).flatMap((r) => pictureRefs(r && r.journal)));
+    const inSaved = refsIn(savedRecords), inNow = refsIn(recordsNow.current);
+    forgetQueue.current = q.filter((p) => inSaved.has(p) && !inNow.has(p)); // these wait for the next save
+    forgetPictures(q.filter((p) => !inSaved.has(p) && !inNow.has(p)));
+  };
+
   useEffect(() => {
     if (!loaded) return;
     const changed = Object.keys(records).filter((id) => records[id] !== saved.current[id] && mayWrite(personKey(id)));
@@ -11621,6 +11785,7 @@ function FabryTracker() {
     if (!changed.length) {
       setStatus((st) => st || "Saved on this device");
       watchSaved();
+      forgetSaved(records);
       return;
     }
     (async () => {
@@ -11635,9 +11800,49 @@ function FabryTracker() {
         }
       }
       setStatus(ok ? "Saved on this device" : "Couldn't save. Export a backup to keep your data safe.");
-      if (ok) watchSaved();
+      if (ok) { watchSaved(); forgetSaved(records); }
     })();
   }, [records, loaded, startOver]);
+
+  // Journal pictures still inside their entries (saved by an earlier version, restored from a backup, or added when
+  // the larger storage couldn't be used) are moved to the larger storage (pictures.js), a few at a time. A picture
+  // leaves its entry only after its kept copy has been read back and matches, and only if the entry still holds that
+  // same picture. If the larger storage can't be used, they simply stay in their entries, as before.
+  const movingPics = useRef(false);
+  const picsStuck = useRef(false);
+  useEffect(() => {
+    if (!loaded || movingPics.current || picsStuck.current) return;
+    const todo = [];
+    for (const [id, rec] of Object.entries(records)) {
+      for (const j of (rec && rec.journal) || []) for (const p of j.pics || []) if (isInlinePicture(p)) todo.push({ id, jid: j.id, p });
+    }
+    if (!todo.length) return;
+    movingPics.current = true;
+    (async () => {
+      const done = [];
+      if (await picturesAvailable()) {
+        for (const t of todo.slice(0, 6)) {
+          try { done.push({ ...t, ref: await keepPicture(t.p) }); } catch (e) { picsStuck.current = true; break; }
+        }
+      } else picsStuck.current = true;
+      movingPics.current = false;
+      if (!done.length) return;
+      setRecords((rs) => {
+        let next = rs;
+        for (const d of done) {
+          const rec = next[d.id];
+          if (!rec) continue;
+          let hit = false;
+          const jr = (rec.journal || []).map((j) => (j.id !== d.jid ? j : { ...j, pics: j.pics.map((p) => {
+            if (!hit && p === d.p) { hit = true; return d.ref; }
+            return p;
+          }) }));
+          if (hit) next = { ...next, [d.id]: { ...rec, journal: jr } };
+        }
+        return next;
+      });
+    })();
+  }, [records, loaded]);
 
   const allDomain = useMemo(() => {
     const ts = [
@@ -11973,9 +12178,19 @@ function FabryTracker() {
     setData((d) => ({ ...d, journal: [...(d.journal || []), { id: uid(), at: new Date().toISOString(), text, pics }] }));
     setToast({ text: "Journal entry saved", undo: null });
   };
-  const updateJournal = (id, { text, pics }) => setData((d) => ({ ...d,
-    journal: (d.journal || []).map((j) => (j.id === id ? { ...j, text, pics, edited: new Date().toISOString() } : j)) }));
-  const deleteJournal = (id) => setData((d) => ({ ...d, journal: (d.journal || []).filter((j) => j.id !== id) }));
+  // Pictures the person takes out of an entry, or deletes with it, are deleted from where they're kept (pictures.js),
+  // once the record without them is saved (forgetWhenSaved).
+  const updateJournal = (id, { text, pics }) => {
+    const before = journal.find((j) => j.id === id);
+    setData((d) => ({ ...d,
+      journal: (d.journal || []).map((j) => (j.id === id ? { ...j, text, pics, edited: new Date().toISOString() } : j)) }));
+    if (before) forgetWhenSaved(pictureRefs([before]).filter((p) => !pics.includes(p)));
+  };
+  const deleteJournal = (id) => {
+    const gone = journal.find((j) => j.id === id);
+    setData((d) => ({ ...d, journal: (d.journal || []).filter((j) => j.id !== id) }));
+    if (gone) forgetWhenSaved(pictureRefs([gone]));
+  };
 
   // Review reminder: remember the first day of use, then ask when it's due, once the main screen is showing.
   const [askReview, setAskReview] = useState(false);
@@ -14087,10 +14302,14 @@ function FabryTracker() {
                   somewhere safe, such as your email or cloud storage. If nothing downloaded, copy the text below and paste
                   it into an email or note.
                 </p>
-                <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
-                  className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
+                {exported.text.length <= MAX_COPY_CHARS ? (
+                  <textarea readOnly value={exported.text} rows={6} onFocus={(e) => e.target.select()}
+                    className="w-full p-2 rounded-md text-xs mb-2" style={{ ...inputStyle, fontFamily: "inherit" }} />
+                ) : (
+                  <p className="text-sm mb-2 font-bold" data-export-too-big>This backup holds pictures, so it's too big to copy as text. If nothing downloaded, export it again.</p>
+                )}
                 <div className="flex gap-2 items-center">
-                  <Button kind="secondary" onClick={copyExport}>Copy text</Button>
+                  {exported.text.length <= MAX_COPY_CHARS && <Button kind="secondary" onClick={copyExport}>Copy text</Button>}
                   <Button kind="secondary" onClick={() => setExported(null)}>Close</Button>
                   {copied && <span className="text-sm" style={{ color: C.accent }}>Copied</span>}
                 </div>
@@ -14111,13 +14330,25 @@ function FabryTracker() {
                   {pendingImport.events.length} logged symptoms. Restoring replaces everything currently in{" "}
                   {family ? `${whoseRecord(activePerson)} record` : "the app"}.
                 </p>
+                <p className="text-sm mb-2" data-restore-journal>
+                  {`Journal entries: ${(pendingImport.journal || []).length}. Pictures: ${(pendingImport.journal || []).reduce((n, j) => n + j.pics.length, 0)}.`}
+                </p>
                 <div className="flex gap-2">
-                  <Button onClick={() => {
+                  <Button disabled={restoring} onClick={async () => {
                     const { exported: _x, person: _p, ...rest } = pendingImport;
-                    setData((d) => ({ ...EMPTY, ...rest, recordId: rest.recordId || d.recordId, onboarded: true }));
+                    // The backup's pictures go to where pictures are kept first (pictures.js), so the record that gets
+                    // saved is small from the start. Any that can't be moved stay inside their entries, as before.
+                    setRestoring(true);
+                    let journal = rest.journal || [];
+                    try { journal = await keepJournalPictures(journal); } catch (e) { /* they stay inside the entries */ }
+                    setRestoring(false);
+                    // The old journal's kept pictures are deleted with the rest of the old record, once the restored
+                    // record is safely saved.
+                    forgetWhenSaved(pictureRefs(data.journal));
+                    setData((d) => ({ ...EMPTY, ...rest, journal, recordId: rest.recordId || d.recordId, onboarded: true }));
                     setPendingImport(null);
                     setTab("trends");
-                  }}>Restore backup</Button>
+                  }}>{restoring ? "Restoring…" : "Restore backup"}</Button>
                   <Button kind="secondary" onClick={() => setPendingImport(null)}>Cancel</Button>
                 </div>
               </div>
