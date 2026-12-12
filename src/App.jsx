@@ -13,7 +13,7 @@ import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { FREQS as DOSE_FREQS, freqById, cleanFreq, dayDose } from "./dose.js";
 import { LAB_MAP } from "./labRules.js";
-import { findLabs, linesOf } from "./labText.js";
+import { findLabs, ocrLines } from "./labText.js";
 import { buildMedIndex, findMed, medsFromLines, medsFromHealth, medsFromFhir, findExisting, drugKey, normName } from "./medImport.js";
 import { planImport, groupForSaving } from "./importPlan.js";
 import { flowsheetGrid, readFlowsheet, decodeText } from "./flowsheet.js";
@@ -5224,12 +5224,13 @@ async function photoBase64(file) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   const out = canvas.toDataURL("image/jpeg", 0.9).split(",")[1] || "";
+  const aspect = canvas.width / Math.max(1, canvas.height);
   canvas.width = 0; canvas.height = 0;
-  return out;
+  return { data: out, aspect };
 }
 // What the phone's text reader saw in a picture, as lines of words that keep where they sit (so lab tables can be read).
-const textRows = (items) => linesOf((items || []).filter((it) => it && typeof it.text === "string")
-  .map((it) => ({ text: it.text, x: Number(it.x) || 0, y: Number(it.y) || 0, w: Number(it.w) || 0, h: Number(it.h) || 10 })));
+// (src/labText.js takes out the tilt of a handheld photo first; `aspect` is the picture's width / height.)
+const textRows = (items, aspect) => ocrLines(items, { aspect });
 const textLines = (items) => textRows(items).map((l) => l.raw);
 
 // What a candidate becomes when saved. Only fields the app already keeps, plus `from` (where it came from).
@@ -5274,6 +5275,9 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
   const [files, setFiles] = useState([]);
   const [cands, setCands] = useState([]); // medicines found so far, none saved yet
   const [photoNote, setPhotoNote] = useState("");
+  // The text the phone read from the last photos, line by line, for the person to look at (never saved or sent).
+  const [photoText, setPhotoText] = useState([]);
+  const [photoTextOpen, setPhotoTextOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [healthOk, setHealthOk] = useState(false);
   const [healthMedsOk, setHealthMedsOk] = useState(null); // null until the iPhone has answered
@@ -5344,7 +5348,7 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
         // Pages that are pictures of paper are read for lab results too, the same way as a photo.
         const scannedPages = [];
         for (const p of pics) {
-          const rows = textRows(await readTextInImage(p.jpeg).catch(() => []));
+          const rows = textRows(await readTextInImage(p.jpeg).catch(() => []), p.aspect);
           scannedPages.push({ page: p.page || scannedPages.length + 1, lines: rows });
           lines = lines.concat(rows.map((l) => l.raw));
         }
@@ -5397,11 +5401,16 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     setPhotoBusy(true);
     let meds = 0, failed = 0;
     const pages = [];
+    const seen = [];
+    setPhotoText([]);
+    setPhotoTextOpen(false);
     for (let i = 0; i < pics.length; i++) {
       if (gone.current) return;
       setPhotoNote(pics.length > 1 ? `Reading photo ${i + 1} of ${pics.length}…` : "Reading the photo…");
       try {
-        const rows = textRows(await readTextInImage(await photoBase64(pics[i])));
+        const pic = await photoBase64(pics[i]);
+        const rows = textRows(await readTextInImage(pic.data), pic.aspect);
+        seen.push(...rows.map((l) => l.raw));
         pages.push({ page: i + 1, lines: rows });
         meds += take(medsFromLines(rows.map((l) => l.raw), index, { skipLabLines: true }), "photo");
       } catch (e) { failed++; }
@@ -5416,7 +5425,10 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
       ? "This photo couldn't be read. Try again in good light, with the whole page flat and in focus. If your app was just updated, close it and open it again."
       : found.length ? found
       : out.undated > 0 ? "Lab results were seen, but not the date they were taken. Take the photo again with the date on it."
+      // Results were read, but only for tests this condition has no chart for.
+      : findLabs(pages, { region, latest: today() }).found.length ? "Lab results were read, but none of them are tests on your charts."
       : "No lab results or medicines were found.");
+    setPhotoText(seen.slice(0, 400));
     setPhotoBusy(false);
   };
 
@@ -5644,6 +5656,21 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
           {IOS_APP ? "Take or choose a photo" : "Choose a photo"}
         </Button>
         {photoNote && <p className="text-sm mt-2 font-bold" aria-live="polite" data-photo-note>{[].concat(photoNote).map((t, i) => <span key={i} className="block">{t}</span>)}</p>}
+        {/* What the phone's reader made of the photo, so a person can see why something was or wasn't found. */}
+        {photoText.length > 0 && !photoBusy && (
+          <div className="mt-2" data-photo-text>
+            <button className="text-sm underline py-2" style={{ color: C.accent }} aria-expanded={photoTextOpen}
+              onClick={() => setPhotoTextOpen((v) => !v)}>{photoTextOpen ? "Hide the text" : "Show the text your phone read"}</button>
+            {photoTextOpen && (
+              <div className="mt-1 p-3 rounded-md" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                <p className="text-sm mb-2" style={{ color: C.muted }}>This is what your phone read from the photo, line by line. If lines are jumbled or numbers are missing, try again with the page flat, straight and filling the picture.</p>
+                <ul className="text-sm" data-no-translate dir="ltr" style={{ overflowWrap: "anywhere" }}>
+                  {photoText.map((t, i) => <li key={i} className="py-0.5" style={{ borderTop: i ? `1px solid ${C.line}` : "none" }}>{t}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
     const sheetNote = (f) => (f.state === "done" ? `Results found: ${f.found}.`

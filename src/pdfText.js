@@ -75,7 +75,7 @@ export async function readPdf(buffer, { onPage = () => {}, stop = () => false } 
 }
 
 // Pictures of the pages that have no text to read (scans and faxes), so the phone's own text reader can read them
-// (see readTextInImage in native.js). Nothing leaves the phone. Resolves to [{ page, jpeg }] (jpeg: base64), at most
+// (see readTextInImage in native.js). Nothing leaves the phone. Resolves to [{ page, jpeg, aspect }] (jpeg: base64; aspect: width / height), at most
 // maxPages pages.
 export async function scannedPageImages(buffer, { maxPages = 10, stop = () => false } = {}) {
   const pdfjs = await loadPdfJs();
@@ -107,7 +107,7 @@ export async function scannedPageImages(buffer, { maxPages = 10, stop = () => fa
           ctx.fillStyle = "#fff";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, canvas, viewport }).promise;
-          out.push({ page: n, jpeg: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] || "" });
+          out.push({ page: n, jpeg: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] || "", aspect: canvas.width / Math.max(1, canvas.height) });
           canvas.width = 0; canvas.height = 0;
         }
         page.cleanup();

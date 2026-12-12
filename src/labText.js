@@ -162,7 +162,7 @@ export function findDates(text, { region = "us", latest = new Date().toISOString
   each(/(?:^|[^\d.])((\d{4})[-/.](\d{1,2})[-/.](\d{1,2}))(?![\d.]*\d)/g, (m) => add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, makeDate(m[2], m[3], m[4], latest)));
   each(new RegExp(`(?:^|[^a-z0-9])((\\d{1,2})(?:st|nd|rd|th|\\.|er|o)?[\\s.-]+(?:de\\s+|of\\s+)?(${MONTH_WORD})\\.?,?[\\s.-]+(?:de\\s+|del\\s+)?(\\d{4}))(?!\\d)`, "g"),
     (m) => add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, makeDate(m[4], MONTHS[m[3]], m[2], latest)));
-  each(new RegExp(`(?:^|[^a-z0-9])((${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4}))(?!\\d)`, "g"),
+  each(new RegExp(`(?:^|[^a-z0-9])((${MONTH_WORD})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?[.,]?\\s+(\\d{4}))(?!\\d)`, "g"),
     (m) => add({ index: m.index + m[0].indexOf(m[1]), 0: m[1] }, makeDate(m[4], MONTHS[m[2]], m[3], latest)));
   each(/(?:^|[^\d./-])((\d{1,2})([/.-])(\d{1,2})\3(\d{4}|\d{2}))(?![\d/-]|\.\d)/g, (m) => {
     const a = Number(m[2]), b = Number(m[4]);
@@ -211,6 +211,87 @@ export const linesFromText = (text) => String(text).split(/\r?\n/).map((raw) => 
   while ((m = re.exec(raw))) words.push({ t: m[0], x: m.index * 6, x2: (m.index + m[0].length) * 6 });
   return makeLine(words);
 }).filter((l) => l.words.length);
+
+// ---------- Lines from a photo ----------
+// What a phone's text reader (Apple Vision, Google ML Kit) saw in a picture becomes lines of words, like linesOf does
+// for a PDF page. items: [{ text, x, y, w, h, words: [{ text, x, y, w, h }] }], 0 to 1000 across and up the picture.
+// A photo differs from a PDF in three ways, all handled here:
+//  - It is rarely straight. A page tilted by one degree already puts the two ends of a table row at different heights,
+//    so the tilt is measured first (the slant at which the text falls into the sharpest rows) and taken out.
+//  - The reader gives a box for each word where it can (`words`). Without them a piece of text that spans several
+//    table columns has only one box, and where each word sits has to be estimated; such a line is marked `approx`,
+//    and findLabs doesn't trust it to say which column a number is under.
+//  - Boxes vary in height from word to word, so rows are told apart by the middle of each box, not its bottom edge.
+// aspect: the picture's width divided by its height, when known; with it the tilt is also taken out of where each
+// word sits across the page (a tilted table's lower rows are shifted sideways from its headings).
+export function ocrLines(items, { aspect = 0 } = {}) {
+  const num = (v) => (isFinite(Number(v)) ? Number(v) : 0);
+  const box = (it) => ({ text: String(it.text).trim(), x: num(it.x), y: num(it.y), w: Math.max(0, num(it.w)), h: num(it.h) > 0 ? num(it.h) : 10 });
+  const pieces = [];
+  (items || []).forEach((raw) => {
+    if (!raw || typeof raw.text !== "string" || !raw.text.trim()) return;
+    const line = box(raw);
+    const count = line.text.split(/\s+/).length;
+    const words = (Array.isArray(raw.words) ? raw.words : []).filter((w) => w && typeof w.text === "string" && w.text.trim()).map(box);
+    // The reader's own word boxes are used when there is one for each word and they are different boxes.
+    const own = words.length === count && words.every((w) => w.w > 0 && !/\s/.test(w.text))
+      && (count === 1 || new Set(words.map((w) => Math.round(w.x * 10))).size === count);
+    if (own) words.forEach((w) => pieces.push({ ...w, exact: true }));
+    else pieces.push({ ...line, count, exact: count === 1 });
+  });
+  if (!pieces.length) return [];
+  // How wide a letter is for its height, from the single words. A longer piece that is no wider than its letters need
+  // has no hidden gaps in it, so its words can be placed by counting letters.
+  const ratios = pieces.filter((p) => p.exact && p.text.length >= 2 && p.w > 0).map((p) => p.w / (p.text.length * p.h)).sort((a, b) => a - b);
+  const ratio = ratios.length >= 3 ? ratios[ratios.length >> 1] : 0;
+  pieces.forEach((p) => { if (!p.exact && ratio && p.w <= ratio * p.text.length * p.h * 1.35) p.exact = true; });
+
+  const cx = (p) => p.x + p.w / 2, cy = (p) => p.y + p.h / 2;
+  const heights = pieces.map((p) => p.h).sort((a, b) => a - b);
+  const mh = heights[heights.length >> 1];
+  // The tilt: the slant (rise per 1000 across) at which the middles of the boxes pile up into the sharpest rows.
+  let slant = 0;
+  if (pieces.length >= 4) {
+    const bin = Math.max(1, mh * 0.4);
+    const sharp = (k) => {
+      let total = 0;
+      for (const shift of [0, 0.5]) {
+        const counts = new Map();
+        pieces.forEach((p) => { const b = Math.floor((cy(p) - k * (cx(p) - 500)) / bin + shift); counts.set(b, (counts.get(b) || 0) + 1); });
+        counts.forEach((c) => { total += c * c; });
+      }
+      return total * (1 - Math.abs(k) * 0.15);
+    };
+    let best = sharp(0);
+    for (let step = 1; step <= 150; step++) {
+      for (const k of [step * 0.003, -step * 0.003]) { const v = sharp(k); if (v > best * 1.0001) { best = v; slant = k; } }
+    }
+  }
+  if (slant && aspect > 0) {
+    const side = slant / (aspect * aspect);
+    pieces.forEach((p) => { p.x += side * (cy(p) - 500); });
+  }
+  const rows = [];
+  pieces.map((p) => ({ p, y: cy(p) - slant * (cx(p) - 500) })).sort((a, b) => b.y - a.y || a.p.x - b.p.x).forEach(({ p, y }) => {
+    const tol = Math.max(2, Math.min(p.h, mh * 1.5) * 0.45);
+    // Two pieces that sit one above the other (a heading written over two lines) are never the same row.
+    const clear = (r) => r.items.every((q) => Math.min(q.x + q.w, p.x + p.w) - Math.max(q.x, p.x) <= Math.min(q.w, p.w) * 0.2);
+    const row = rows.find((r) => Math.abs(r.y - y) <= tol && clear(r));
+    if (row) { row.y = (row.y * row.items.length + y) / (row.items.length + 1); row.items.push(p); } else rows.push({ y, items: [p] });
+  });
+  return rows.sort((a, b) => b.y - a.y).map((r) => {
+    const words = [];
+    r.items.sort((a, b) => a.x - b.x).forEach((p) => {
+      const per = (p.w || p.text.length * 5) / Math.max(1, p.text.length);
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(p.text))) words.push({ t: m[0], x: p.x + m.index * per, x2: p.x + (m.index + m[0].length) * per });
+    });
+    const line = makeLine(words);
+    if (r.items.some((p) => !p.exact)) line.approx = true;
+    return line;
+  }).filter((l) => l.words.length);
+}
 
 // "1.18mg/dL" written with no space is two words: the number and its unit.
 const unglue = (words) => words.flatMap((w) => {
@@ -322,16 +403,24 @@ function stackedDates(block, opts) {
   const words = block.flatMap((l, r) => l.words.map((w) => ({ ...w, r })));
   const group = words.map((_, k) => k);
   const top = (k) => (group[k] === k ? k : (group[k] = top(group[k])));
-  words.forEach((a, j) => words.forEach((b, k) => { if (k > j && a.r !== b.r && a.x < b.x2 && b.x < a.x2) group[top(k)] = top(j); }));
+  // "Above one another" means overlapping by more than a sliver (a photo's boxes aren't exact).
+  const share = (a, b) => Math.min(a.x2, b.x2) - Math.max(a.x, b.x) > Math.min(a.x2 - a.x, b.x2 - b.x) * 0.15;
+  words.forEach((a, j) => words.forEach((b, k) => { if (k > j && a.r !== b.r && share(a, b)) group[top(k)] = top(j); }));
   const cols = {};
   words.forEach((w, k) => { (cols[top(k)] = cols[top(k)] || []).push(w); });
   const out = [];
   Object.values(cols).forEach((list) => {
     if (!list.some((w) => w.r === 0) || new Set(list.map((w) => w.r)).size < 2) return;
+    // The words a column takes from one line must be next to each other there ("NOV 19"), or two columns have run together.
+    const apart = block.some((l, r) => { const at = l.words.map((w, k) => (list.some((x) => x.r === r && x.x === w.x && x.t === w.t) ? k : -1)).filter((k) => k >= 0); return at.length > 1 && at[at.length - 1] - at[0] !== at.length - 1; });
+    if (apart) return;
     const text = foldText([...list].sort((a, b) => a.r - b.r || a.x - b.x).map((w) => w.t).join(" "));
     const d = findDates(text, opts);
     if (d.length !== 1 || d[0].label) return;
-    out.push({ date: d[0].date, x: (Math.min(...list.map((w) => w.x)) + Math.max(...list.map((w) => w.x2))) / 2 });
+    // A month name left over next to the date means two columns have run together ("OCT 29 AUG 29 2012"): not trusted.
+    if (new RegExp(`(?:^|[^a-z])(?:${MONTH_WORD})(?![a-z])`).test(text.slice(0, d[0].at) + " " + text.slice(d[0].end))) return;
+    const x1 = Math.min(...list.map((w) => w.x)), x2 = Math.max(...list.map((w) => w.x2));
+    out.push({ date: d[0].date, x: (x1 + x2) / 2, x1, x2 });
   });
   return out.sort((a, b) => a.x - b.x);
 }
@@ -388,7 +477,7 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         // No line of it may hold a whole date of its own (a line of dates is read below, the usual way).
         if (block.length < n || block.some((l, k) => dates[i + k].length) || block.some(namesTest)) continue;
         const cols = stackedDates(block, opts);
-        if (cols.length >= 2) { dateCols = cols; testCols = null; skipTo = i + n; return; }
+        if (cols.length >= 2) { dateCols = cols; dateCols.approx = block.some((l) => l.approx); testCols = null; skipTo = i + n; return; }
       }
       const hits = testsOn(line);
       hits.forEach((h, k) => { h.from = k ? hits[k - 1].e : 0; h.region = nameRegion(line, h, k + 1 < hits.length ? hits[k + 1].s : undefined); });
@@ -407,7 +496,8 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
 
       // A row of dates with no test on it starts a table with dates across the top.
       if (!named.length && own.length >= 2 && new Set(own.map((d) => d.date)).size >= 2 && own.every((d) => !d.label)) {
-        dateCols = own.map((d) => ({ date: d.date, x: (line.words[wordAt(line, d.at)].x + line.words[wordAt(line, d.end - 1)].x2) / 2 }));
+        dateCols = own.map((d) => { const x1 = line.words[wordAt(line, d.at)].x, x2 = line.words[wordAt(line, d.end - 1)].x2; return { date: d.date, x: (x1 + x2) / 2, x1, x2 }; });
+        dateCols.approx = Boolean(line.approx);
         testCols = null;
         return;
       }
@@ -418,17 +508,25 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
           const u = /^\s*[([]\s*([^()[\]]{1,24})\s*[)\]]/.exec(line.text.slice(h.e));
           return { test: h.test, x: (w1.x + w2.x2) / 2, unit: u && toSaved(h.test, 1, u[1]) !== null ? { unit: u[1].trim() } : null };
         });
+        testCols.approx = Boolean(line.approx);
         dateCols = null;
         return;
       }
       const spacing = (cols) => Math.min(...cols.slice(1).map((c, k) => Math.abs(c.x - cols[k].x)));
-      const nearest = (cols, x) => {
+      // The column a word is under: the nearest one, when the word also sits under that column's own heading (within
+      // half the heading's width). Going by the gap between columns alone would put a number under the wrong date
+      // when a heading in between couldn't be read.
+      const nearest = (cols, x, w) => {
         const c = cols.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-        return Math.abs(c.x - x) <= spacing(cols) * 0.45 ? c : null;
+        if (Math.abs(c.x - x) > spacing(cols) * 0.45) return null;
+        if (w && c.x1 !== undefined) { const m = (c.x2 - c.x1) * 0.5; if (w.x2 < c.x1 - m || w.x > c.x2 + m) return null; }
+        return c;
       };
 
       // One date per row, under a row of test names.
       if (testCols && !named.length && own.length === 1 && own[0].at <= 14 && numberWords.length) {
+        // In a photo read without word positions, which column a number is under can't be told: nothing is taken.
+        if (testCols.approx || line.approx) { undated += numberWords.length; return; }
         numberWords.forEach(({ w, n }) => {
           const col = nearest(testCols, center(w));
           if (col && !n.censored) push(col.test, n.value, col.unit, { date: own[0].date, sure: true }, line);
@@ -468,11 +566,15 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         const after = numberWords.filter((x) => x.k >= first && line.fat[x.k] < stop);
         if (!after.length) return;
         // One test per row, under a row of dates.
+        if (dateCols && (dateCols.approx || line.approx)) { undated++; return; }
         if (dateCols) {
-          const placed = after.map((x) => ({ ...x, col: nearest(dateCols, center(x.w)) })).filter((x) => x.col);
+          const placed = after.map((x) => ({ ...x, col: nearest(dateCols, center(x.w), x.w) })).filter((x) => x.col);
           // Numbers to the right of the last date column (a reference range, "< 5") don't count against it.
           const edge = dateCols[dateCols.length - 1].x + (dateCols.length > 1 ? spacing(dateCols) * 0.45 : 0);
-          if (placed.length >= 2 || (placed.length === 1 && after.filter((x) => center(x.w) <= edge).length === 1)) {
+          const inTable = after.filter((x) => center(x.w) <= edge).length;
+          if (placed.length >= 2 || (placed.length === 1 && (inTable === 1 || dateCols[0].x1 !== undefined))) {
+            // A number in the table that isn't under a heading that could be read is left out, not given a guessed date.
+            undated += Math.max(0, inTable - placed.length);
             const unitInfo = unitNear(line, h.test, line.words.length, h.region) || (() => {
               const u = line.words.slice(first).find((w) => toSaved(h.test, 1, w.t) !== null && !readNumber(w.t, region));
               return u ? { unit: u.t } : null;
@@ -483,8 +585,12 @@ export function findLabs(pages, { allowed = null, region = "us", latest } = {}) 
         }
         // An ordinary result line: the number must come right after the name.
         const val = after[0];
-        for (let j = first; j < val.k; j++) if (!BETWEEN.test(line.fw[j].replace(/[,:;.]+$/, "")) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
-        if (val.k - first > 5 || val.n.censored) return;
+        // The result's own date may stand between the name and the number ("Creatinine 03/02/2023 1.18 mg/dL").
+        const inDate = (j) => own.some((d) => line.fat[j] >= d.at && line.fat[j] < d.end) || /^(?:\d{1,2}:\d{2}(?::\d{2})?(?:am|pm)?|am|pm)$/.test(line.fw[j]);
+        for (let j = first; j < val.k; j++) if (!inDate(j) && !BETWEEN.test(line.fw[j].replace(/[,:;.]+$/, "")) && !/^[([].*[)\]]$/.test(line.fw[j]) && toSaved(h.test, 1, line.words[j].t) === null) return;
+        let between = 0;
+        for (let j = first; j < val.k; j++) if (!inDate(j)) between++;
+        if (between > 5 || val.n.censored) return;
         const unitInfo = unitNear(line, h.test, val.k + 1, h.region);
         const when = own.length === 1 ? { date: own[0].date, sure: true } : dateFor(i);
         push(h.test, val.n.value, unitInfo, when, line);

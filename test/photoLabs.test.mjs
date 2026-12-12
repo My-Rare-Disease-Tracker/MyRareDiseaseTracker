@@ -91,3 +91,20 @@ assert.deepEqual(pick(out, "potassium"), ["2012-10-29 4.1 mmol/L"]);
 // A lone "K" or "NA" that isn't a table row label is not a test.
 assert.equal(readPhotos([at("Collected: 03/02/2023", 20, 0), at("Vitamin K antagonist taken", 20, 1), at("NA", 20, 2)]).found.length, 0);
 console.log("photoLabs: flowsheet tests passed");
+
+// A date beside each result, between the name and the number (a "Date" column).
+out = readPhotos([at("Test", 20, 0), at("Date", 300, 0), at("Result", 520, 0),
+  at("Creatinine", 20, 1), at("03/02/2023", 300, 1), at("1.18", 520, 1), at("mg/dL", 640, 1),
+  at("Creatinine", 20, 2), at("Jun 14, 2023 8:15 AM", 300, 2), at("1.25", 560, 2), at("mg/dL", 640, 2)]);
+assert.deepEqual(pick(out, "creatinine"), ["2023-03-02 1.18 mg/dL", "2023-06-14 1.25 mg/dL"]);
+// A month run into its day, or a stray dot after the day, as a text reader can give them.
+const c = (x) => (t, row) => at(t, x - t.length * 5.5, row);
+out = readPhotos([c(250)("NOV19", 0), c(400)("OCT29.", 0), c(545)("AUG 29", 0), c(250)("2012", 1), c(400)("2012", 1), c(545)("2012", 1),
+  at("CREAT", 20, 2), c(400)("1.10", 2), c(545)("1.00", 2), at("mg/dL", 690, 2)]);
+assert.deepEqual(pick(out, "creatinine").sort(), ["2012-08-29 1 mg/dL", "2012-10-29 1.1 mg/dL"]);
+// A heading that can't be read as a date: the number under it is left out, never moved under a neighbor's date.
+out = readPhotos([c(250)("NOV 19", 0), c(400)("0CT Z9", 0), c(545)("AUG 29", 0), c(250)("2012", 1), c(400)("2012", 1), c(545)("2012", 1),
+  at("CREAT", 20, 2), c(400)("1.10", 2), c(545)("1.00", 2), at("mg/dL", 690, 2)]);
+assert.deepEqual(pick(out, "creatinine"), ["2012-08-29 1 mg/dL"]);
+assert.equal(out.undated, 1);
+console.log("photoLabs: date layouts passed");
