@@ -56,3 +56,38 @@ out = readPhotos([at("Lisinopril 10 mg tablet", 40, 1), at("Take 1 tablet by mou
 assert.equal(out.found.length, 0);
 
 console.log("photoLabs: all tests passed");
+
+// A table with the dates across the top, each written over three lines ("NOV 19" / "2012" / "14:32"), short test names
+// (NA, K, CO2, CREAT), blank boxes, then units and reference ranges in their own columns (Eric's photo, Dec 12, 2026).
+const col = (x) => (t, row) => at(t, x - t.length * 5.5, row);
+const [c1, c2, c3] = [col(250), col(400), col(545)];
+const flowsheet = [
+  c1("NOV 19", 0), c2("OCT 29", 0), c3("AUG 29", 0),
+  c1("2012", 1), c2("2012", 1), c3("2012", 1), at("REFERENCE", 800, 1),
+  at("SERUM", 20, 2), c1("14:32", 2), c2("20:31", 2), c3("13:25", 2), at("UNITS", 690, 2), at("RANGES", 830, 2),
+  at("NA", 20, 3), c3("141", 3), at("mmol/L", 680, 3), at("135 – 145", 820, 3),
+  at("K", 20, 4), c2("4.1", 4), c3("4.1", 4), at("mmol/L", 680, 4), at("3.5 – 5", 840, 4),
+  at("CL", 20, 5), c3("102", 5), at("mmol/L", 680, 5), at("100 – 110", 820, 5),
+  at("CO2", 20, 6), c3("27", 6), at("mmol/L", 680, 6), at("20 – 30", 830, 6),
+  at("BUN", 20, 7), c3("16", 7), at("mg/dL", 690, 7), at("7 – 25", 840, 7),
+  at("CREAT", 20, 8), c3("1.00", 8), at("mg/dL", 690, 8), at(".5 – 1.5", 830, 8),
+  at("eGFR", 20, 9), c3("80", 9), at("mL/min", 680, 9),
+  at("GLUCOSE", 20, 10), c3("105", 10), at("mg/dL", 690, 10), at("Ref: < - 199", 810, 10),
+];
+out = readPhotos(flowsheet);
+assert.deepEqual(pick(out, "creatinine"), ["2012-08-29 1 mg/dL"]);
+// Sodium, BUN and glucose are only read in the beta (IgA nephropathy), so not here.
+assert.deepEqual(pick(out, "sodium"), []);
+assert.deepEqual(pick(out, "potassium").sort(), ["2012-08-29 4.1 mmol/L", "2012-10-29 4.1 mmol/L"]);
+assert.deepEqual(pick(out, "bicarb"), ["2012-08-29 27 mmol/L"]);
+assert.ok(!out.found.some((f) => f.date === "2012-11-19"), "nothing in the empty column");
+assert.ok(out.found.every((f) => !f.flags.includes("date")), "dates come from the headings, so they are sure");
+// The same with each date on one line still works, and so does a date beside each result.
+out = readPhotos([c1("11/19/2012", 0), c2("10/29/2012", 0), c3("08/29/2012", 0), at("CREAT", 20, 1), c3("1.00", 1), at("mg/dL", 690, 1)]);
+assert.deepEqual(pick(out, "creatinine"), ["2012-08-29 1 mg/dL"]);
+out = readPhotos([at("Creatinine 1.00 mg/dL 08/29/2012", 20, 0), at("Potassium 4.1 mmol/L 10/29/2012", 20, 1)]);
+assert.deepEqual(pick(out, "creatinine"), ["2012-08-29 1 mg/dL"]);
+assert.deepEqual(pick(out, "potassium"), ["2012-10-29 4.1 mmol/L"]);
+// A lone "K" or "NA" that isn't a table row label is not a test.
+assert.equal(readPhotos([at("Collected: 03/02/2023", 20, 0), at("Vitamin K antagonist taken", 20, 1), at("NA", 20, 2)]).found.length, 0);
+console.log("photoLabs: flowsheet tests passed");
