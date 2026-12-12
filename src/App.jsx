@@ -14433,7 +14433,7 @@ function FabryTracker() {
 
             <div className="mt-8">
             <LearnFold id="developers" title="About the developers" open={learnOpen.developers} onToggle={() => toggleLearn("developers")}
-              blurb="Who made this app.">
+              blurb={`About ${dyn(APP_INFO.developers[0].name)} and ${dyn(APP_INFO.developers[1].name)}`}>
             {APP_INFO.developers.map((dev) => (
               <section key={dev.name} className="p-4 mb-3 rounded-lg"
                 style={{ background: C.surface, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.accent}` }}>

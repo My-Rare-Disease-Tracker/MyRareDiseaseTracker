@@ -4415,5 +4415,6 @@
   "Aggiungi dati da un PDF",
   "Importa dati da PDF",
   "Dopo ogni visita, tocchi Risultati in fondo allo schermo e inserisca i Suoi risultati. Compili solo ciò che ha. Oppure tocchi Importa dati in cima a Risultati per importarli dalla Sua cartella clinica, da un modello CSV o da un PDF.",
-  "Tocchi Importa dati per importare risultati di laboratorio, parametri vitali e farmaci dalla Sua cartella clinica, dal modello di foglio di calcolo dell'app (CSV) o da file PDF. Lei controlla tutto prima del salvataggio, e i farmaci già nel Suo elenco non vengono mai modificati. Lo stesso pulsante si trova in cima a Risultati e Terapie."
+  "Tocchi Importa dati per importare risultati di laboratorio, parametri vitali e farmaci dalla Sua cartella clinica, dal modello di foglio di calcolo dell'app (CSV) o da file PDF. Lei controlla tutto prima del salvataggio, e i farmaci già nel Suo elenco non vengono mai modificati. Lo stesso pulsante si trova in cima a Risultati e Terapie.",
+  "Informazioni su {0} e {1}"
 ]
