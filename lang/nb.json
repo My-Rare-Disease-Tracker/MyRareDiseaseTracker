@@ -4444,5 +4444,14 @@
   "Med en sikkerhetskopifil kan du hente en journal tilbake hvis appen slettes fra telefonen eller du får ny telefon.",
   "Lag sikkerhetskopi",
   "Trykk på Eksporter data for å lagre et regneark (CSV) til behandlingsteamet eller en PDF av diagrammene dine.",
-  "Journalen din lagres bare på denne telefonen, så trykk på Lag sikkerhetskopifil nå og da, lås filen med et passord og oppbevar den et trygt sted. Hvis appen slettes fra telefonen eller du får ny telefon, trykker du på Gjenopprett fra sikkerhetskopi: velg fil og velger den filen for å hente journalen din tilbake. Trinnene står i denne boksen. Det finnes også en knapp som heter Lag sikkerhetskopi i Innstillinger."
+  "Journalen din lagres bare på denne telefonen, så trykk på Lag sikkerhetskopifil nå og da, lås filen med et passord og oppbevar den et trygt sted. Hvis appen slettes fra telefonen eller du får ny telefon, trykker du på Gjenopprett fra sikkerhetskopi: velg fil og velger den filen for å hente journalen din tilbake. Trinnene står i denne boksen. Det finnes også en knapp som heter Lag sikkerhetskopi i Innstillinger.",
+  "Filnavn",
+  "Appen legger til .json på slutten av navnet.",
+  "Når du trykker på knappen, åpnes arkiveringsskjermen på iPhonen din. Velg hvor sikkerhetskopien skal ligge, for eksempel iCloud Drive eller På min iPhone, og trykk deretter på Arkiver. Du kan lage en mappe der til sikkerhetskopiene dine, for eksempel MyRDT Backups.",
+  "Sikkerhetskopien lagres i Nedlastinger-mappen på telefonen, i en mappe som heter MyRDT Backups.",
+  "Sikkerhetskopien din er lagret.",
+  "Den ligger på stedet du valgte i Filer-appen, og heter {0}.",
+  "Slik finner du den senere: åpne Filer-appen på telefonen, deretter Nedlastinger, deretter MyRDT Backups. Den heter {0}.",
+  "Sikkerhetskopien ble ikke lagret. Trykk på knappen igjen for å velge hvor den skal lagres.",
+  "Sikkerhetskopi lagret"
 ]

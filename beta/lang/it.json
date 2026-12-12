@@ -4444,5 +4444,14 @@
   "Un file di backup Le permette di recuperare una cartella se l'app viene eliminata dal telefono o se cambia telefono.",
   "Crea backup",
   "Tocchi Esporta dati per salvare un foglio di calcolo (CSV) per il Suo team di cura o un PDF dei Suoi grafici.",
-  "La Sua cartella è conservata solo su questo telefono, quindi tocchi di tanto in tanto Crea file di backup, protegga il file con una password e lo conservi in un luogo sicuro. Se l'app viene eliminata dal telefono o se cambia telefono, tocchi Ripristina da un backup: scegli file e selezioni quel file per recuperare la Sua cartella. I passaggi sono scritti in questo riquadro. C'è anche un pulsante Crea backup in Impostazioni."
+  "La Sua cartella è conservata solo su questo telefono, quindi tocchi di tanto in tanto Crea file di backup, protegga il file con una password e lo conservi in un luogo sicuro. Se l'app viene eliminata dal telefono o se cambia telefono, tocchi Ripristina da un backup: scegli file e selezioni quel file per recuperare la Sua cartella. I passaggi sono scritti in questo riquadro. C'è anche un pulsante Crea backup in Impostazioni.",
+  "Nome del file",
+  "L'app aggiunge .json alla fine del nome.",
+  "Quando tocca il pulsante, si apre la schermata di salvataggio del Suo iPhone. Scelga dove conservare il backup, per esempio iCloud Drive o Su iPhone, poi tocchi Salva. Lì può creare una cartella per i Suoi backup, per esempio MyRDT Backups.",
+  "Il backup viene salvato nella cartella Download del telefono, in una cartella chiamata MyRDT Backups.",
+  "Il Suo backup è stato salvato.",
+  "Si trova nel posto che ha scelto nell'app File e si chiama {0}.",
+  "Per ritrovarlo in seguito: apra l'app File del telefono, poi Download, poi MyRDT Backups. Si chiama {0}.",
+  "Il backup non è stato salvato. Tocchi di nuovo il pulsante per scegliere dove salvarlo.",
+  "Backup salvato"
 ]

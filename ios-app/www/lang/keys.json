@@ -4444,5 +4444,14 @@
   "A backup file lets you bring a record back if the app is deleted from your phone or you get a new phone.",
   "Create backup",
   "Tap Export data to save a spreadsheet (CSV) for your care team, or a PDF of your charts.",
-  "Your record is kept only on this phone, so tap Create backup file now and then, lock the file with a password and keep it somewhere safe. If the app is deleted from your phone or you get a new phone, tap Restore from backup: Choose file and pick that file to bring your record back. The steps are written in this box. There is also a Create backup button in Settings."
+  "Your record is kept only on this phone, so tap Create backup file now and then, lock the file with a password and keep it somewhere safe. If the app is deleted from your phone or you get a new phone, tap Restore from backup: Choose file and pick that file to bring your record back. The steps are written in this box. There is also a Create backup button in Settings.",
+  "File name",
+  "The app adds .json to the end of the name.",
+  "When you tap the button, your iPhone's save screen opens. Choose where to keep the backup, such as iCloud Drive or On My iPhone, then tap Save. You can make a folder there for your backups, for example MyRDT Backups.",
+  "The backup is saved in your phone's Downloads folder, in a folder called MyRDT Backups.",
+  "Your backup is saved.",
+  "It is in the place you chose in the Files app, and is called {0}.",
+  "To find it later: open your phone's Files app, then Downloads, then MyRDT Backups. It is called {0}.",
+  "The backup was not saved. Tap the button again to choose where to save it.",
+  "Backup saved"
 ]

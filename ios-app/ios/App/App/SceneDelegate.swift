@@ -892,15 +892,86 @@ public class NudgePlugin: CAPPlugin, CAPBridgedPlugin {
 // (UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace in Info.plist). Then it opens right away in Apple's
 // preview, which has a Share button for sending, printing or saving it somewhere else. Nothing leaves the phone
 // unless the patient shares it.
+//
+// A backup file is saved another way (saveAs): it has to still be there after the app is deleted, and the app's own
+// Documents folder is deleted with the app. So the iPhone's own "save to Files" screen opens with the file ready
+// under its name, and the patient chooses where it goes (iCloud Drive, On My iPhone, a folder of their own).
 @objc(FileExportPlugin)
-public class FileExportPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSource {
+public class FileExportPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSource, UIDocumentPickerDelegate {
     public let identifier = "FileExportPlugin"
     public let jsName = "FileExport"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveAs", returnType: CAPPluginReturnPromise),
     ]
     private var previewURL: URL?
+    private var saveAsCall: CAPPluginCall?
+    private var saveAsFolder: URL?
+
+    // Where a backup waits, for the few moments the save screen is open. Emptied when the app starts and after each save.
+    private func waitingRoom() -> URL {
+        return FileManager.default.temporaryDirectory.appendingPathComponent("backup-to-save", isDirectory: true)
+    }
+
+    override public func load() {
+        try? FileManager.default.removeItem(at: waitingRoom())
+    }
+
+    // { name, text } -> opens the iPhone's "save to Files" screen for a file with that name and that text in it.
+    // Resolves { saved: true, name } once the patient has saved it; rejects with "cancelled" if they close the screen.
+    @objc func saveAs(_ call: CAPPluginCall) {
+        guard let name = safeName(call.getString("name")),
+              let text = call.getString("text"), let bytes = text.data(using: .utf8) else {
+            call.reject("Bad file", "failed"); return
+        }
+        // A folder of its own for each file, so the file keeps exactly the name it was given.
+        let folder = waitingRoom().appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let url = folder.appendingPathComponent(name)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try bytes.write(to: url, options: [.atomic])
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            call.reject("The file couldn't be saved", "failed"); return
+        }
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else {
+                try? FileManager.default.removeItem(at: folder)
+                call.reject("The file couldn't be saved", "failed"); return
+            }
+            // Only one save screen at a time: an earlier one that never answered counts as closed.
+            self.finishSaveAs(savedAs: nil)
+            self.saveAsCall = call
+            self.saveAsFolder = folder
+            // asCopy: the chosen place gets a copy, and the waiting file is removed by the app afterwards.
+            let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+            picker.delegate = self
+            picker.shouldShowFileExtensions = true
+            var top: UIViewController = vc
+            while let shown = top.presentedViewController { top = shown }
+            top.present(picker, animated: true)
+        }
+    }
+
+    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        finishSaveAs(savedAs: urls.first?.lastPathComponent ?? "")
+    }
+
+    public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        finishSaveAs(savedAs: nil)
+    }
+
+    // Answers the page and removes the waiting file (a little later, so the copy to the chosen place is surely done).
+    private func finishSaveAs(savedAs: String?) {
+        if let folder = saveAsFolder {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { try? FileManager.default.removeItem(at: folder) }
+        }
+        saveAsFolder = nil
+        guard let call = saveAsCall else { return }
+        saveAsCall = nil
+        if let name = savedAs { call.resolve(["saved": true, "name": name]) } else { call.reject("Cancelled", "cancelled") }
+    }
 
     private func documents() -> URL {
         return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

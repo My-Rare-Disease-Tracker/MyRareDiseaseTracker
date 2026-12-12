@@ -4444,5 +4444,14 @@
   "Um arquivo de backup permite recuperar um registro se o app for apagado do celular ou se você trocar de celular.",
   "Criar backup",
   "Toque em Exportar dados para salvar uma planilha (CSV) para a sua equipe de saúde ou um PDF dos seus gráficos.",
-  "O seu registro fica apenas neste celular, então toque em Criar arquivo de backup de vez em quando, proteja o arquivo com uma senha e guarde-o em um lugar seguro. Se o app for apagado do celular ou se você trocar de celular, toque em Restaurar a partir de um backup: escolher arquivo e selecione esse arquivo para recuperar o seu registro. Os passos estão escritos nesta caixa. Também há um botão Criar backup em Configurações."
+  "O seu registro fica apenas neste celular, então toque em Criar arquivo de backup de vez em quando, proteja o arquivo com uma senha e guarde-o em um lugar seguro. Se o app for apagado do celular ou se você trocar de celular, toque em Restaurar a partir de um backup: escolher arquivo e selecione esse arquivo para recuperar o seu registro. Os passos estão escritos nesta caixa. Também há um botão Criar backup em Configurações.",
+  "Nome do arquivo",
+  "O app acrescenta .json ao final do nome.",
+  "Ao tocar no botão, a tela de salvar do seu iPhone se abre. Escolha onde guardar o backup, por exemplo iCloud Drive ou No Meu iPhone, e toque em Salvar. Você pode criar ali uma pasta para os seus backups, por exemplo MyRDT Backups.",
+  "O backup é salvo na pasta Downloads do celular, em uma pasta chamada MyRDT Backups.",
+  "O seu backup foi salvo.",
+  "Ele está no local que você escolheu no app Arquivos e se chama {0}.",
+  "Para encontrá-lo depois: abra o app Arquivos do celular, depois Downloads e depois MyRDT Backups. Ele se chama {0}.",
+  "O backup não foi salvo. Toque no botão de novo para escolher onde salvá-lo.",
+  "Backup salvo"
 ]

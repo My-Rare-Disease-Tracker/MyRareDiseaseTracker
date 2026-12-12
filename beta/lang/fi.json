@@ -4444,5 +4444,14 @@
   "Varmuuskopiotiedoston avulla voit palauttaa tiedot, jos appi poistetaan puhelimestasi tai hankit uuden puhelimen.",
   "Luo varmuuskopio",
   "Napauta Vie tiedot tallentaaksesi taulukon (CSV) hoitotiimillesi tai PDF:n kaavioistasi.",
-  "Tietosi säilytetään vain tässä puhelimessa, joten napauta Luo varmuuskopiotiedosto silloin tällöin, lukitse tiedosto salasanalla ja säilytä se turvallisessa paikassa. Jos appi poistetaan puhelimestasi tai hankit uuden puhelimen, napauta Palauta varmuuskopiosta: valitse tiedosto ja valitse kyseinen tiedosto palauttaaksesi tietosi. Vaiheet on kirjoitettu tähän ruutuun. Asetuksissa on myös Luo varmuuskopio -painike."
+  "Tietosi säilytetään vain tässä puhelimessa, joten napauta Luo varmuuskopiotiedosto silloin tällöin, lukitse tiedosto salasanalla ja säilytä se turvallisessa paikassa. Jos appi poistetaan puhelimestasi tai hankit uuden puhelimen, napauta Palauta varmuuskopiosta: valitse tiedosto ja valitse kyseinen tiedosto palauttaaksesi tietosi. Vaiheet on kirjoitettu tähän ruutuun. Asetuksissa on myös Luo varmuuskopio -painike.",
+  "Tiedoston nimi",
+  "Appi lisää nimen loppuun .json.",
+  "Kun napautat painiketta, iPhonesi tallennusnäkymä avautuu. Valitse, missä varmuuskopio säilytetään, esimerkiksi iCloud Drive tai Omassa iPhonessa, ja napauta sitten Tallenna. Voit luoda sinne kansion varmuuskopioillesi, esimerkiksi MyRDT Backups.",
+  "Varmuuskopio tallennetaan puhelimesi Lataukset-kansioon, kansioon nimeltä MyRDT Backups.",
+  "Varmuuskopiosi on tallennettu.",
+  "Se on Tiedostot-apissa valitsemassasi paikassa, ja sen nimi on {0}.",
+  "Löydät sen myöhemmin näin: avaa puhelimesi Tiedostot-sovellus, sitten Lataukset ja sitten MyRDT Backups. Sen nimi on {0}.",
+  "Varmuuskopiota ei tallennettu. Napauta painiketta uudelleen ja valitse tallennuspaikka.",
+  "Varmuuskopio tallennettu"
 ]

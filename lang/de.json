@@ -4444,5 +4444,14 @@
   "Mit einer Sicherungsdatei können Sie eine Akte zurückholen, wenn die App von Ihrem Telefon gelöscht wird oder Sie ein neues Telefon bekommen.",
   "Sicherung erstellen",
   "Tippen Sie auf „Daten exportieren“, um eine Tabelle (CSV) für Ihr Behandlungsteam oder ein PDF Ihrer Diagramme zu speichern.",
-  "Ihre Akte wird nur auf diesem Telefon gespeichert. Tippen Sie deshalb ab und zu auf „Sicherungsdatei erstellen“, schützen Sie die Datei mit einem Passwort und bewahren Sie sie an einem sicheren Ort auf. Wenn die App von Ihrem Telefon gelöscht wird oder Sie ein neues Telefon bekommen, tippen Sie auf „Aus Sicherung wiederherstellen: Datei auswählen“ und wählen Sie diese Datei aus, um Ihre Akte zurückzuholen. Die Schritte stehen in diesem Feld. In den Einstellungen gibt es außerdem die Taste „Sicherung erstellen“."
+  "Ihre Akte wird nur auf diesem Telefon gespeichert. Tippen Sie deshalb ab und zu auf „Sicherungsdatei erstellen“, schützen Sie die Datei mit einem Passwort und bewahren Sie sie an einem sicheren Ort auf. Wenn die App von Ihrem Telefon gelöscht wird oder Sie ein neues Telefon bekommen, tippen Sie auf „Aus Sicherung wiederherstellen: Datei auswählen“ und wählen Sie diese Datei aus, um Ihre Akte zurückzuholen. Die Schritte stehen in diesem Feld. In den Einstellungen gibt es außerdem die Taste „Sicherung erstellen“.",
+  "Dateiname",
+  "Die App hängt .json an das Ende des Namens an.",
+  "Wenn Sie auf die Taste tippen, öffnet sich der Sichern-Bildschirm Ihres iPhones. Wählen Sie, wo die Sicherung aufbewahrt werden soll, zum Beispiel iCloud Drive oder „Auf meinem iPhone“, und tippen Sie dann auf „Sichern“. Dort können Sie einen Ordner für Ihre Sicherungen anlegen, zum Beispiel MyRDT Backups.",
+  "Die Sicherung wird im Ordner „Downloads“ Ihres Telefons gespeichert, in einem Ordner namens MyRDT Backups.",
+  "Ihre Sicherung ist gespeichert.",
+  "Sie liegt an dem Ort, den Sie in der App Dateien gewählt haben, und heißt {0}.",
+  "So finden Sie sie später: Öffnen Sie die Dateien-App Ihres Telefons, dann „Downloads“, dann MyRDT Backups. Sie heißt {0}.",
+  "Die Sicherung wurde nicht gespeichert. Tippen Sie erneut auf die Taste, um den Speicherort zu wählen.",
+  "Sicherung gespeichert"
 ]

@@ -4444,5 +4444,14 @@
   "Un fichier de sauvegarde vous permet de récupérer un dossier si l’app est supprimée de votre téléphone ou si vous changez de téléphone.",
   "Créer une sauvegarde",
   "Touchez Exporter des données pour enregistrer un tableur (CSV) pour votre équipe soignante ou un PDF de vos graphiques.",
-  "Votre dossier est conservé uniquement sur ce téléphone : touchez donc Créer un fichier de sauvegarde de temps en temps, verrouillez le fichier avec un mot de passe et conservez-le en lieu sûr. Si l’app est supprimée de votre téléphone ou si vous changez de téléphone, touchez Restaurer à partir d’une sauvegarde : choisir un fichier et sélectionnez ce fichier pour récupérer votre dossier. Les étapes sont indiquées dans cet encadré. Il y a aussi un bouton Créer une sauvegarde dans Réglages."
+  "Votre dossier est conservé uniquement sur ce téléphone : touchez donc Créer un fichier de sauvegarde de temps en temps, verrouillez le fichier avec un mot de passe et conservez-le en lieu sûr. Si l’app est supprimée de votre téléphone ou si vous changez de téléphone, touchez Restaurer à partir d’une sauvegarde : choisir un fichier et sélectionnez ce fichier pour récupérer votre dossier. Les étapes sont indiquées dans cet encadré. Il y a aussi un bouton Créer une sauvegarde dans Réglages.",
+  "Nom du fichier",
+  "L’app ajoute .json à la fin du nom.",
+  "Lorsque vous touchez le bouton, l’écran d’enregistrement de votre iPhone s’ouvre. Choisissez où conserver la sauvegarde, par exemple iCloud Drive ou Sur mon iPhone, puis touchez Enregistrer. Vous pouvez y créer un dossier pour vos sauvegardes, par exemple MyRDT Backups.",
+  "La sauvegarde est enregistrée dans le dossier Téléchargements de votre téléphone, dans un dossier appelé MyRDT Backups.",
+  "Votre sauvegarde est enregistrée.",
+  "Elle se trouve à l’emplacement que vous avez choisi dans l'app Fichiers et s’appelle {0}.",
+  "Pour la retrouver plus tard : ouvrez l'app Fichiers de votre téléphone, puis Téléchargements, puis MyRDT Backups. Elle s’appelle {0}.",
+  "La sauvegarde n’a pas été enregistrée. Touchez de nouveau le bouton pour choisir où l’enregistrer.",
+  "Sauvegarde enregistrée"
 ]

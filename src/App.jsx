@@ -8,7 +8,7 @@ import {
   createAccount, logIn, logOut, changePassword, resetPassword, replaceRecoveryCode, eraseEverything, bioAvailable, bioEnabled, enableBio, disableBio, bioLogIn, bioKind, readAccount, isProtectedKey, cryptoAvailable, currentUser,
 } from "./vault.js";
 import { checkPassword } from "./passwords.js";
-import { NATIVE_APP, IOS_APP, healthMedsAvailable, healthMedsConnect, healthMedsRead, textReaderAvailable, readTextInImage, saveFileInApp, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, portalKeyRemoveAll, wipePermanentCopy, storeReviewRequest, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
+import { NATIVE_APP, IOS_APP, healthMedsAvailable, healthMedsConnect, healthMedsRead, textReaderAvailable, readTextInImage, saveFileInApp, saveBackupFile, healthAvailable, healthConnect, healthRead, healthRecordsAvailable, healthRecordsConnect, healthRecordsRead, watchStatus, watchSetup, watchPending, watchClear, nativeBioReason, nativeBioDevice, PORTAL_REDIRECT, nativePortalSignIn, nativeHttp, saveBinaryInApp, savePdfAndOpen, openSavedPdf, ANDROID_APP, portalKeyPublic, portalKeySign, portalKeyRemove, portalKeyRemoveAll, wipePermanentCopy, storeReviewRequest, NUDGE_NATIVE, nudgeStatus, nudgeRequest, nudgeSchedule } from "./native.js";
 import { makeTrendsPdf } from "./trendsPdf.js";
 import { mapVitals } from "./recordImport.js";
 import { FREQS as DOSE_FREQS, freqById, cleanFreq, dayDose } from "./dose.js";
@@ -8050,6 +8050,16 @@ function recordFile(data, person, { shared = false } = {}) {
 }
 const fileSlug = (name) => (name || "").normalize("NFKD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
 const AI_FILE_NAME = "rare-disease-tracker-for-ai.csv";
+// A backup's file name. The person can change it before saving (Eric, Dec 12, 2026); the name is only for finding
+// the file again, the app knows a backup by what is inside it.
+const backupBaseName = (person) => ["MyRDT-backup", fileSlug(person && person.name), today()].filter(Boolean).join("-");
+// What the person typed, made safe for a phone: no folder marks or characters phones refuse, never empty, not too
+// long, and always ending in .json.
+function backupFileName(typed, fallback) {
+  const base = String(typed || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/(\s*\.json)+$/i, "").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 80).trim();
+  return `${base || fallback}.json`;
+}
 const recordFileName = (person, kind) => ["fabry-record", fileSlug(person && person.name), today()].filter(Boolean).join("-") + "." + kind;
 
 // File picker that understands backups, shared copies and password-locked files.
@@ -8440,16 +8450,19 @@ function useBackupNudge(data, lastBackup) {
   return { show, later, addToHome: ios && !standalone };
 }
 
-function BackupOptions({ onExport, onCancel }) {
+// suggested: the file name offered (without .json). note: "cancelled" after the phone's save screen was closed.
+function BackupOptions({ onExport, onCancel, suggested, note }) {
   const lockable = canLock();
   const [lock, setLock] = useState(lockable);
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(suggested || "");
+  const nameId = useId();
   const pwOk = checkPassword(pw).ok && pw === confirm;
   const go = async () => {
     setBusy(true);
-    try { await onExport(lock ? pw : null); } finally { setBusy(false); }
+    try { await onExport(lock ? pw : null, backupFileName(name, suggested)); } finally { setBusy(false); }
   };
   return (
     <div className="fx-fade p-3 mb-4 rounded-md" role="group" aria-label="Backup options" style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
@@ -8482,10 +8495,30 @@ function BackupOptions({ onExport, onCancel }) {
           Anyone who gets an unlocked backup can read everything in it.
         </p>
       )}
+      <div className="mb-3" data-backup-name>
+        <label htmlFor={nameId} className="block text-sm mb-1" style={{ color: C.muted }}>File name</label>
+        <input id={nameId} type="text" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={80}
+          className={inputCls} style={inputStyle} data-no-translate value={name} aria-describedby={`${nameId}-hint`}
+          onChange={(e) => setName(e.target.value)} />
+        <p id={`${nameId}-hint`} className="text-sm mt-1" style={{ color: C.muted }}>The app adds .json to the end of the name.</p>
+      </div>
+      {IOS_APP && (
+        <p className="text-sm mb-3" data-backup-where style={{ color: C.muted }}>
+          When you tap the button, your iPhone's save screen opens. Choose where to keep the backup, such as iCloud Drive or On My iPhone, then tap Save. You can make a folder there for your backups, for example MyRDT Backups.
+        </p>
+      )}
+      {ANDROID_APP && (
+        <p className="text-sm mb-3" data-backup-where style={{ color: C.muted }}>
+          The backup is saved in your phone's Downloads folder, in a folder called MyRDT Backups.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={go} disabled={busy || (lock && !pwOk)}>{busy ? "Locking…" : lock ? "Download locked backup" : "Download unlocked backup"}</Button>
         <Button kind="secondary" onClick={onCancel}>Cancel</Button>
       </div>
+      {note === "cancelled" && !busy && (
+        <p className="text-sm font-bold mt-3" role="status" data-backup-not-saved>The backup was not saved. Tap the button again to choose where to save it.</p>
+      )}
     </div>
   );
 }
@@ -11295,7 +11328,10 @@ function FabryTracker() {
 
   const [exportAsk, setExportAsk] = useState(""); // "backup" or "csv" while the export options are open
   const [backupDates, setBackupDates] = useState(readBackupDates);
-  const exportData = async (kind, password) => {
+  const [backupSaved, setBackupSaved] = useState(null); // { filename, where: "ios" | "android" } after a backup was saved in a phone app
+  const [backupNote, setBackupNote] = useState(""); // "cancelled" when the phone's save screen was closed without saving
+  useEffect(() => { if (exportAsk !== "backup") setBackupNote(""); }, [exportAsk]);
+  const exportData = async (kind, password, name) => {
     let text;
     const period = kind === "csv" || kind === "csvai" ? exportPeriod(exportSel, (exportTimes[activeId] || {})[kind]) : null;
     if (period === false) return;
@@ -11309,7 +11345,23 @@ function FabryTracker() {
       else text = JSON.stringify(recordFile(full, activePerson), null, 2);
     }
     // The AI copy's file name has no person's name and no date in it.
-    const filename = kind === "csvai" ? AI_FILE_NAME : recordFileName(people.list.length > 1 ? activePerson : null, kind);
+    const filename = kind === "csvai" ? AI_FILE_NAME : kind === "json" && name ? name : recordFileName(people.list.length > 1 ? activePerson : null, kind);
+    // In the phone apps a backup goes straight to a place for files, under the name the person gave it: the iPhone's
+    // own save screen, or Downloads > MyRDT Backups on Android (see saveBackupFile). If that can't be done, it is
+    // saved the older way below (the list of apps on iPhone, Downloads on Android).
+    if (kind === "json" && NATIVE_APP) {
+      setBackupNote("");
+      const r = await saveBackupFile(text, filename);
+      if (r === "cancelled") { setBackupNote("cancelled"); return; }
+      if (r === "saved") {
+        setBackupSaved({ filename, where: IOS_APP ? "ios" : "android" });
+        setToast({ text: "Backup saved" });
+        setExported(null);
+        setExportAsk("");
+        setBackupDates(saveBackupDate(activeId));
+        return;
+      }
+    }
     // In the phone apps the spreadsheet is saved (iPhone: Files, On My iPhone > My RDT; Android: Downloads) and opened
     // right away, like the charts PDF. If this app version can't, the older way (share sheet or Downloads) is used.
     if (kind === "csv" && NATIVE_APP) {
@@ -11972,11 +12024,11 @@ function FabryTracker() {
   useEffect(() => { if (exportShowing) setLearnOpen((x) => (x.export ? x : { ...x, export: true })); }, [exportShowing]);
   // "Back up / Restore from backup" on the Data tab (Eric, Dec 12, 2026) starts open and can be folded (learnOpen.backup
   // === false). It opens again by itself whenever one of its own boxes has something to show.
-  const backupShowing = exportAsk === "backup" || Boolean(pendingImport) || Boolean(exported && exported.kind === "json");
+  const backupShowing = exportAsk === "backup" || Boolean(pendingImport) || Boolean(backupSaved) || Boolean(exported && exported.kind === "json");
   useEffect(() => { if (backupShowing) setLearnOpen((x) => (x.backup === false ? { ...x, backup: true } : x)); }, [backupShowing]);
   // "Back up now" on Trends and "Create backup" in Settings: the Data tab, with the backup box open at its password choices.
   const goBackup = () => {
-    setTab("data"); setExported(null); setLearnOpen((x) => ({ ...x, backup: true })); setExportAsk("backup");
+    setTab("data"); setExported(null); setBackupSaved(null); setLearnOpen((x) => ({ ...x, backup: true })); setExportAsk("backup");
     setTimeout(() => { const el = document.getElementById("backup-create"); if (el) el.scrollIntoView({ block: "start" }); }, 80);
   };
   // What was just exported, with its text to copy if nothing downloaded: a spreadsheet's box shows under Export data,
@@ -14865,13 +14917,25 @@ function FabryTracker() {
                 </p>
               )}
               <div className="flex flex-wrap gap-2 mt-3 mb-2" data-backup-create>
-                <Button onClick={() => { setExported(null); setExportAsk("backup"); }}>Create backup file</Button>
+                <Button onClick={() => { setExported(null); setBackupSaved(null); setExportAsk("backup"); }}>Create backup file</Button>
               </div>
               <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
                 {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
               </p>
               {exportAsk === "backup" && (
-                <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
+                <BackupOptions key={activeId} suggested={backupBaseName(people.list.length > 1 ? activePerson : null)} note={backupNote}
+                  onExport={(pw, name) => exportData("json", pw, name)} onCancel={() => setExportAsk("")} />
+              )}
+              {backupSaved && exportAsk !== "backup" && (
+                <div className="fx-fade p-3 mb-4 rounded-md" role="status" data-backup-saved={backupSaved.where} style={{ background: C.subtle, border: `1px solid ${C.line}` }}>
+                  <p className="text-sm font-bold mb-1">Your backup is saved.</p>
+                  <p className="text-sm mb-2">
+                    {backupSaved.where === "ios"
+                      ? `It is in the place you chose in the Files app, and is called ${dyn(backupSaved.filename)}.`
+                      : `To find it later: open your phone's Files app, then Downloads, then MyRDT Backups. It is called ${dyn(backupSaved.filename)}.`}
+                  </p>
+                  <Button kind="secondary" onClick={() => setBackupSaved(null)}>Close</Button>
+                </div>
               )}
               {exported && exported.kind === "json" && exportedBox()}
             </div>
