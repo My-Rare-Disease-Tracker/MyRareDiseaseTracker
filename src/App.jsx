@@ -5200,7 +5200,7 @@ function FoundPopup({ lines, onReview, onMore }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <button ref={goRef} onClick={onReview} data-found-review className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-            style={{ background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }}>Review now</button>
+            style={FILLED}>Review now</button>
           <button onClick={onMore} data-found-more className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
             style={FILLED}>Import more first</button>
         </div>
@@ -5229,7 +5229,7 @@ function MedsNextPopup({ results, meds, onGo }) {
           <li className="font-bold">{`Medicines found: ${meds}`}</li>
         </ul>
         <button ref={goRef} onClick={onGo} data-meds-next-go className="fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2"
-          style={{ background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }}>Continue to medications</button>
+          style={FILLED}>Continue to medications</button>
       </div>
     </div>
   );
@@ -7599,9 +7599,6 @@ function Field({ label, children, info }) {
   );
 }
 
-// kind "go": turns green with a soft halo as soon as it can be pressed (and the usual faded look until then). The
-// green is the app's own (the Green palette's): deep with white text in the light look, soft with near-black text in
-// the dark look. Both read at more than 5:1.
 // Icons for the Import data choices. They sit to the left of the words and are hidden from screen readers (the words say it all).
 const importIcon = (body) => (
   <svg aria-hidden="true" focusable="false" data-no-translate width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -7627,17 +7624,15 @@ const HealthRecordIcon = () => importIcon(<>
 </>);
 
 // Every button has the same filled look (Eric, Dec 11, 2026: all buttons like "Choose PDF files"). "secondary" is kept
-// as a name for the less important of two buttons, but it no longer looks different. "go" is the green of a form that
-// is ready to save.
+// as a name for the less important of two buttons, but it no longer looks different. "go" (a form's save button, such as
+// Add treatment) was green until Dec 12, 2026; Eric asked for it to match too. Until a form is ready it is faded and
+// switched off, so screen readers say "dimmed"; once ready it is the same filled button as every other.
 const FILLED = { background: C.accent, color: C.onAccent };
 function Button({ children, onClick, kind = "primary", disabled, icon = null }) {
-  const style = kind === "go" && !disabled
-    ? { background: C.go, color: C.onGo, boxShadow: `0 0 0 3px color-mix(in srgb, ${C.go} 30%, transparent)` }
-    : FILLED;
   return (
     <button onClick={onClick} disabled={disabled} data-ready={kind === "go" && !disabled ? "" : undefined}
-      className={`fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2 disabled:opacity-40${icon ? " inline-flex items-center gap-2 text-left" : ""}`}
-      style={style}>
+      className={`fx-press px-4 py-2 rounded-md text-base font-bold focus:outline-none focus:ring-2 disabled:opacity-40 disabled:cursor-not-allowed${icon ? " inline-flex items-center gap-2 text-left" : ""}`}
+      style={FILLED}>
       {icon}{icon ? <span>{children}</span> : children}
     </button>
   );
