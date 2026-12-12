@@ -4330,5 +4330,8 @@
   "Záznamy deníku: {0}. Obrázky: {1}.",
   "Obrázky, které se nepodařilo přidat do zálohy: {0}.",
   "Tato záloha obsahuje obrázky, a proto je příliš velká na zkopírování jako text. Pokud se nic nestáhlo, exportujte ji znovu.",
-  "Obnovování…"
+  "Obnovování…",
+  "Přihlašovat se pomocí {0}?",
+  "Telefon si váš obličej nebo otisk prstu ověří sám. Aplikace je nikdy nevidí ani neukládá.",
+  "Kdykoli to můžete zapnout nebo vypnout v Nastavení."
 ]

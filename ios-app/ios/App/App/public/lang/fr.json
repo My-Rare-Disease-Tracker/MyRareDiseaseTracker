@@ -4330,5 +4330,8 @@
   "Entrées du journal : {0}. Images : {1}.",
   "Images qui n’ont pas pu être ajoutées à la sauvegarde : {0}.",
   "Cette sauvegarde contient des images ; elle est donc trop volumineuse pour être copiée sous forme de texte. Si rien n’a été téléchargé, exportez-la de nouveau.",
-  "Restauration…"
+  "Restauration…",
+  "Se connecter avec {0} ?",
+  "Votre téléphone vérifie lui-même votre visage ou votre empreinte digitale. L'application ne la voit jamais et ne la conserve pas.",
+  "Vous pouvez l'activer ou le désactiver à tout moment dans Réglages."
 ]

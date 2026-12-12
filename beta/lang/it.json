@@ -4330,5 +4330,8 @@
   "Voci del diario: {0}. Immagini: {1}.",
   "Immagini che non è stato possibile aggiungere al backup: {0}.",
   "Questo backup contiene immagini, quindi è troppo grande per essere copiato come testo. Se non è stato scaricato nulla, esportalo di nuovo.",
-  "Ripristino in corso…"
+  "Ripristino in corso…",
+  "Accedere con {0}?",
+  "Il telefono controlla da solo il volto o l'impronta digitale. L'app non li vede né li conserva mai.",
+  "Puoi attivarlo o disattivarlo in qualsiasi momento in Impostazioni."
 ]

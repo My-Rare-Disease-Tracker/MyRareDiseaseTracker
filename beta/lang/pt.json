@@ -4330,5 +4330,8 @@
   "Registros do diário: {0}. Imagens: {1}.",
   "Imagens que não puderam ser adicionadas ao backup: {0}.",
   "Este backup contém imagens, por isso é grande demais para ser copiado como texto. Se nada foi baixado, exporte-o novamente.",
-  "Restaurando…"
+  "Restaurando…",
+  "Entrar com {0}?",
+  "Seu celular verifica seu rosto ou sua impressão digital sozinho. O app nunca os vê nem os guarda.",
+  "Você pode ativar ou desativar a qualquer momento em Ajustes."
 ]

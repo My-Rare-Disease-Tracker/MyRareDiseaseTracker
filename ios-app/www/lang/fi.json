@@ -4330,5 +4330,8 @@
   "Päiväkirjamerkintöjä: {0}. Kuvia: {1}.",
   "Kuvia, joita ei voitu lisätä varmuuskopioon: {0}.",
   "Tässä varmuuskopiossa on kuvia, joten se on liian suuri kopioitavaksi tekstinä. Jos mitään ei latautunut, vie se uudelleen.",
-  "Palautetaan…"
+  "Palautetaan…",
+  "Kirjaudutaanko käyttäen: {0}?",
+  "Puhelimesi tarkistaa kasvosi tai sormenjälkesi itse. Sovellus ei koskaan näe eikä tallenna niitä.",
+  "Voit ottaa sen käyttöön tai poistaa sen käytöstä milloin tahansa Asetuksissa."
 ]
