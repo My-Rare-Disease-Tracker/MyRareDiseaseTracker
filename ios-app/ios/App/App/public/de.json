@@ -4455,5 +4455,15 @@
   "Die Sicherung wurde nicht gespeichert. Tippen Sie erneut auf die Taste, um den Speicherort zu wählen.",
   "Sicherung gespeichert",
   "Ihre gesperrte Sicherung speichern",
-  "Ihre nicht gesperrte Sicherung speichern"
+  "Ihre nicht gesperrte Sicherung speichern",
+  "Mein Kontopasswort verwenden",
+  "Ihr Kontopasswort",
+  "Das ist nicht Ihr Kontopasswort. Versuchen Sie es erneut oder entfernen Sie das Häkchen oben, um ein anderes Passwort zu wählen.",
+  "Sie brauchen dieses Passwort, um die Sicherung wiederherzustellen, auch wenn Sie Ihr Kontopasswort später ändern. Wenn es vergessen wird, kann die Sicherung nicht geöffnet werden, und niemand kann sie wiederherstellen.",
+  "Sicherung wiederhergestellt",
+  "Tippen Sie auf der Einrichtungsseite auf „Aus einer Sicherung wiederherstellen“ und wählen Sie Ihre Sicherungsdatei aus.",
+  "Wenn die Sicherung gesperrt ist, geben Sie das Passwort ein, mit dem Sie sie gesperrt haben, und tippen Sie auf „Datei öffnen“. Wenn Sie sie mit Ihrem Kontopasswort gesperrt haben, ist es das Kontopasswort, das Sie am Tag der Sicherung hatten.",
+  "Wenn die App auf diesem Telefon bereits eingerichtet ist, verwenden Sie die Schaltfläche unten.",
+  "Haben Sie die App schon einmal verwendet?",
+  "Wenn Sie eine Sicherungsdatei haben, können Sie Ihre Akte jetzt zurückholen und diese Seite überspringen."
 ]

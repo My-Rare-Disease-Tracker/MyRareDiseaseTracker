@@ -4455,5 +4455,15 @@
   "The backup was not saved. Tap the button again to choose where to save it.",
   "Backup saved",
   "Save your locked backup",
-  "Save your unlocked backup"
+  "Save your unlocked backup",
+  "Use my account password",
+  "Your account password",
+  "That isn't your account password. Try again, or untick the box above to choose a different password.",
+  "You'll need this password to restore the backup, even if you change your account password later. If it's forgotten, the backup can't be opened, and no one can recover it.",
+  "Backup restored",
+  "On the setup page, tap Restore from a backup and pick your backup file.",
+  "If the backup is locked, enter the password you locked it with and tap Open file. If you locked it with your account password, that is the account password you had on the day you made the backup.",
+  "If the app is already set up on this phone, use the button below.",
+  "Used the app before?",
+  "If you have a backup file, you can bring your record back now and skip this page."
 ]

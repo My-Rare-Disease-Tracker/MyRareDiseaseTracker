@@ -4455,5 +4455,15 @@
   "Varmuuskopiota ei tallennettu. Napauta painiketta uudelleen ja valitse tallennuspaikka.",
   "Varmuuskopio tallennettu",
   "Tallenna lukittu varmuuskopiosi",
-  "Tallenna lukitsematon varmuuskopiosi"
+  "Tallenna lukitsematon varmuuskopiosi",
+  "Käytä tilini salasanaa",
+  "Tilisi salasana",
+  "Tämä ei ole tilisi salasana. Yritä uudelleen tai poista valinta yllä olevasta ruudusta, jos haluat valita toisen salasanan.",
+  "Tarvitset tätä salasanaa varmuuskopion palauttamiseen, vaikka vaihtaisit tilisi salasanan myöhemmin. Jos se unohtuu, varmuuskopiota ei voi avata, eikä kukaan voi palauttaa sitä.",
+  "Varmuuskopio palautettu",
+  "Napauta määrityssivulla Palauta varmuuskopiosta ja valitse varmuuskopiotiedostosi.",
+  "Jos varmuuskopio on lukittu, syötä salasana, jolla lukitsit sen, ja napauta Avaa tiedosto. Jos lukitsit sen tilisi salasanalla, se on salasana, joka tililläsi oli varmuuskopion tekopäivänä.",
+  "Jos appi on jo otettu käyttöön tässä puhelimessa, käytä alla olevaa painiketta.",
+  "Oletko käyttänyt appia aiemmin?",
+  "Jos sinulla on varmuuskopiotiedosto, voit palauttaa tietosi nyt ja ohittaa tämän sivun."
 ]

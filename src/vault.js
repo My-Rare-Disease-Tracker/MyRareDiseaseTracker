@@ -160,6 +160,19 @@ export async function logIn(username, password) {
   return { recoveryCode: await setUpKeys(a.username, password, a.created || new Date().toISOString(), oldKey) };
 }
 
+// True when this is the account's password. Lets a backup be locked with it after typing it once: a slip of the
+// finger is caught here, so it doesn't have to be typed twice.
+export async function isAccountPassword(password) {
+  const a = readAccount();
+  if (!a || !a.wrapPw || !password) return false;
+  try {
+    await unwrap({ ...a.wrapPw, iterations: a.iterations }, password);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function changePassword(oldPassword, newPassword) {
   const a = readAccount();
   const raw = await unwrap({ ...a.wrapPw, iterations: a.iterations }, oldPassword);

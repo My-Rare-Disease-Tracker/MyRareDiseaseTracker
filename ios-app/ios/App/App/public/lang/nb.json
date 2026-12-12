@@ -4455,5 +4455,15 @@
   "Sikkerhetskopien ble ikke lagret. Trykk på knappen igjen for å velge hvor den skal lagres.",
   "Sikkerhetskopi lagret",
   "Lagre den låste sikkerhetskopien din",
-  "Lagre den ulåste sikkerhetskopien din"
+  "Lagre den ulåste sikkerhetskopien din",
+  "Bruk passordet til kontoen min",
+  "Passordet til kontoen din",
+  "Det er ikke passordet til kontoen din. Prøv igjen, eller fjern haken i boksen over for å velge et annet passord.",
+  "Du trenger dette passordet for å gjenopprette sikkerhetskopien, også hvis du senere endrer passordet til kontoen din. Hvis det glemmes, kan sikkerhetskopien ikke åpnes, og ingen kan gjenopprette den.",
+  "Sikkerhetskopien er gjenopprettet",
+  "På oppsettsiden trykker du på Gjenopprett fra en sikkerhetskopi og velger sikkerhetskopifilen din.",
+  "Hvis sikkerhetskopien er låst, skriver du inn passordet du låste den med, og trykker på Åpne fil. Hvis du låste den med passordet til kontoen din, er det passordet kontoen hadde den dagen du laget sikkerhetskopien.",
+  "Hvis appen allerede er satt opp på denne telefonen, bruker du knappen nedenfor.",
+  "Har du brukt appen før?",
+  "Hvis du har en sikkerhetskopifil, kan du hente journalen din tilbake nå og hoppe over denne siden."
 ]

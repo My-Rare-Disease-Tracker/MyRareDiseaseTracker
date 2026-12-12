@@ -4455,5 +4455,15 @@
   "La sauvegarde n’a pas été enregistrée. Touchez de nouveau le bouton pour choisir où l’enregistrer.",
   "Sauvegarde enregistrée",
   "Enregistrer votre sauvegarde verrouillée",
-  "Enregistrer votre sauvegarde non verrouillée"
+  "Enregistrer votre sauvegarde non verrouillée",
+  "Utiliser le mot de passe de mon compte",
+  "Le mot de passe de votre compte",
+  "Ce n’est pas le mot de passe de votre compte. Réessayez, ou décochez la case ci-dessus pour choisir un autre mot de passe.",
+  "Vous aurez besoin de ce mot de passe pour restaurer la sauvegarde, même si vous changez plus tard le mot de passe de votre compte. S’il est oublié, la sauvegarde ne pourra pas être ouverte, et personne ne pourra la récupérer.",
+  "Sauvegarde restaurée",
+  "Sur la page de configuration, touchez Restaurer à partir d’une sauvegarde et choisissez votre fichier de sauvegarde.",
+  "Si la sauvegarde est verrouillée, saisissez le mot de passe avec lequel vous l’avez verrouillée et touchez Ouvrir le fichier. Si vous l’avez verrouillée avec le mot de passe de votre compte, il s’agit du mot de passe que votre compte avait le jour où vous avez créé la sauvegarde.",
+  "Si l’app est déjà configurée sur ce téléphone, utilisez le bouton ci-dessous.",
+  "Vous avez déjà utilisé l’app ?",
+  "Si vous avez un fichier de sauvegarde, vous pouvez récupérer votre dossier maintenant et passer cette page."
 ]

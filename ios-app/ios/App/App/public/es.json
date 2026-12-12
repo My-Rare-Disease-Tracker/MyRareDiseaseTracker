@@ -4455,5 +4455,15 @@
   "La copia de seguridad no se guardó. Toque el botón otra vez para elegir dónde guardarla.",
   "Copia de seguridad guardada",
   "Guardar su copia de seguridad protegida",
-  "Guardar su copia de seguridad sin proteger"
+  "Guardar su copia de seguridad sin proteger",
+  "Usar la contraseña de mi cuenta",
+  "La contraseña de su cuenta",
+  "Esa no es la contraseña de su cuenta. Inténtelo de nuevo, o desmarque la casilla de arriba para elegir otra contraseña.",
+  "Necesitará esta contraseña para restaurar la copia de seguridad, aunque más adelante cambie la contraseña de su cuenta. Si se olvida, la copia de seguridad no se puede abrir y nadie puede recuperarla.",
+  "Copia de seguridad restaurada",
+  "En la página de configuración inicial, toque Restaurar desde una copia de seguridad y elija su archivo de copia de seguridad.",
+  "Si la copia de seguridad está protegida, ingrese la contraseña con la que la protegió y toque Abrir archivo. Si la protegió con la contraseña de su cuenta, es la contraseña que tenía su cuenta el día en que hizo la copia de seguridad.",
+  "Si la app ya está configurada en este teléfono, use el botón de abajo.",
+  "¿Ya usó la app antes?",
+  "Si tiene un archivo de copia de seguridad, puede recuperar su registro ahora y omitir esta página."
 ]

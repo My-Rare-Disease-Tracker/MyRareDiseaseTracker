@@ -4455,5 +4455,15 @@
   "Záloha nebyla uložena. Klepněte na tlačítko znovu a vyberte, kam ji uložit.",
   "Záloha uložena",
   "Uložit vaši zamčenou zálohu",
-  "Uložit vaši nezamčenou zálohu"
+  "Uložit vaši nezamčenou zálohu",
+  "Použít heslo k mému účtu",
+  "Heslo k vašemu účtu",
+  "To není heslo k vašemu účtu. Zkuste to znovu, nebo zrušte zaškrtnutí políčka výše a zvolte si jiné heslo.",
+  "Toto heslo budete potřebovat k obnovení zálohy, i když si heslo k účtu později změníte. Pokud se zapomene, zálohu nepůjde otevřít a nikdo ji nebude moci obnovit.",
+  "Záloha obnovena",
+  "Na stránce nastavení záznamu klepněte na Obnovit ze zálohy a vyberte svůj soubor zálohy.",
+  "Pokud je záloha zamčená, zadejte heslo, kterým jste ji zamkli, a klepněte na Otevřít soubor. Pokud jste ji zamkli heslem k účtu, je to heslo, které měl váš účet v den, kdy jste zálohu vytvořili.",
+  "Pokud je aplikace v tomto telefonu už nastavená, použijte tlačítko níže.",
+  "Používali jste aplikaci už dříve?",
+  "Pokud máte soubor zálohy, můžete svůj záznam vrátit zpět hned a tuto stránku přeskočit."
 ]

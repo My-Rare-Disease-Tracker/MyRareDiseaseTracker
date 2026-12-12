@@ -4455,5 +4455,15 @@
   "O backup não foi salvo. Toque no botão de novo para escolher onde salvá-lo.",
   "Backup salvo",
   "Salvar o seu backup com senha",
-  "Salvar o seu backup sem senha"
+  "Salvar o seu backup sem senha",
+  "Usar a senha da minha conta",
+  "A senha da sua conta",
+  "Essa não é a senha da sua conta. Tente de novo ou desmarque a caixa acima para escolher outra senha.",
+  "Você vai precisar desta senha para restaurar o backup, mesmo que mude a senha da sua conta depois. Se ela for esquecida, o backup não pode ser aberto, e ninguém pode recuperá-lo.",
+  "Backup restaurado",
+  "Na página de configuração, toque em Restaurar a partir de um backup e escolha o seu arquivo de backup.",
+  "Se o backup estiver protegido, digite a senha usada para protegê-lo e toque em Abrir arquivo. Se ele foi protegido com a senha da sua conta, é a senha que a conta tinha no dia em que o backup foi feito.",
+  "Se o app já estiver configurado neste telefone, use o botão abaixo.",
+  "Já usou o app antes?",
+  "Se você tem um arquivo de backup, pode recuperar o seu registro agora e pular esta página."
 ]
