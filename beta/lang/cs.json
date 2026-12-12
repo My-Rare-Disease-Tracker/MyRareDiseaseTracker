@@ -4416,5 +4416,7 @@
   "Importovat data z PDF",
   "Po každé návštěvě klepněte dole na obrazovce na Výsledky a zadejte své výsledky. Vyplňte jen to, co máte. Nebo klepněte nahoře na stránce Výsledky na Importovat data a načtěte je ze své zdravotní dokumentace, ze šablony CSV nebo z PDF.",
   "Klepnutím na Importovat data načtete laboratorní výsledky, vitální funkce a léky ze své zdravotní dokumentace, z tabulkové šablony aplikace (CSV) nebo ze souborů PDF. Před uložením vše zkontrolujete a léky, které už máte v seznamu, se nikdy nezmění. Stejné tlačítko je nahoře v částech Výsledky a Léčba.",
-  "O autorech: {0} a {1}"
+  "O autorech: {0} a {1}",
+  "Každé datum, ke kterému jste uložili výsledky, od nejnovějšího. Zde můžete datum smazat.",
+  "Plné svislé čáry označují zahájení léčby, jemné tečkované čáry změny dávky a přerušované čáry ukončení léčby. U osob mladších 18 let se čáry normálního rozmezí nezobrazují. Své výsledky proberte se svým ošetřujícím týmem."
 ]

@@ -1522,6 +1522,10 @@ function Tip({ x, width, children }) {
 // "About this result" info button and bubble, on every lab, scan and score in Trends and Add. The condition is set
 // while the app renders, so a condition can give a test its own wording (see labInfo.js).
 let INFO_COND = "";
+// True while the record that's open belongs to someone under 18 (by the birth date in the profile). The lines that
+// mark a normal range or a commonly used threshold are for adults, so charts leave them out, and so do the words
+// that describe them (chart summaries, the i bubbles, the note under Trends). No birth date: the lines stay.
+let NO_REF_LINES = false;
 function InfoButton({ open, onClick }) {
   return (
     <button type="button" onClick={onClick} aria-expanded={open} aria-label="More information" data-info-btn data-tour="info"
@@ -1563,7 +1567,7 @@ function InfoBubble({ info, onClose }) {
 // Returns [button, bubble]: put the button next to the name and the bubble under it.
 function useInfo(id) {
   const [open, setOpen] = useState(false);
-  const info = id ? labInfo(id, INFO_COND) : null;
+  const info = id ? labInfo(id, INFO_COND, NO_REF_LINES) : null;
   if (!info) return [null, null];
   return [<InfoButton open={open} onClick={() => setOpen((o) => !o)} />, open ? <InfoBubble info={info} onClose={() => setOpen(false)} /> : null];
 }
@@ -1702,7 +1706,7 @@ function TimeChart({ height: ownHeight = 200, domain, series: allSeries, yDomain
   const series = allSeries.map((s) => ({ ...s, points: s.points.filter((p) => p.t >= domain[0] && p.t <= domain[1]) }));
   const noneShown = !series.some((s) => s.points.some((p) => isFinite(p.v))) && allSeries.some((s) => s.points.some((p) => isFinite(p.v)));
   // One reference line or several (like the top and bottom of a normal range).
-  const refs = (Array.isArray(refY) ? refY : refY ? [refY] : []).filter((r) => r && isFinite(r.value));
+  const refs = NO_REF_LINES ? [] : (Array.isArray(refY) ? refY : refY ? [refY] : []).filter((r) => r && isFinite(r.value));
   const big = useContext(ChartBig);
   const [wrapRef, width] = useWidth();
   const [hoverT, setHoverT] = useState(null);
@@ -10955,6 +10959,7 @@ function FabryTracker() {
   const data = records[activeId] || EMPTY;
   const cond = condOf(data);
   INFO_COND = cond.id;
+  NO_REF_LINES = isUnder(data.profile.birthDate, 18);
   // The boxes on the Add tab for one chart group: its tests, plus pain and fatigue where the group charts them.
   const chartName = (k) => (eventGroup(cond, k) ? eventGroup(cond, k).chartTitle : chartLabel(k));
   const addFields = (c) => c.charts.flatMap((k) => (k === "symptoms" ? ["pain", "fatigue"] : k === "eyeVisits" ? ["eyeVisit", "eyeNotes"] : k === "stoneProcs" ? ["stoneProc", "stoneSide", "stoneNotes"] : k === "vaccines" ? (askLiveVaccine ? ["vaccine", "vaccineLive", "vaccineNotes"] : ["vaccine", "vaccineNotes"]) : k === "creatinine" && c.charts.includes("egfr") ? [] : k === "egfr" || k === "events" || k === "infRxn" ? [] : [k]))
@@ -13709,11 +13714,19 @@ function FabryTracker() {
               ), afterFound && c.id === ot.after ? otSection : null].filter(Boolean);
             }), !afterFound ? otSection : null].filter(Boolean);
             })()}
-            <p className="text-xs mt-2" style={{ color: C.muted }}>
-              Solid vertical lines mark when a treatment started, fine dotted lines mark dose changes, and dashed
-              lines mark when a treatment stopped. Dashed horizontal lines mark commonly used thresholds. Review
-              your results with your care team.
-            </p>
+            {NO_REF_LINES ? (
+              <p className="text-xs mt-2" data-no-ref-lines style={{ color: C.muted }}>
+                Solid vertical lines mark when a treatment started, fine dotted lines mark dose changes, and dashed
+                lines mark when a treatment stopped. Normal range lines are not shown for people under 18. Review
+                your results with your care team.
+              </p>
+            ) : (
+              <p className="text-xs mt-2" style={{ color: C.muted }}>
+                Solid vertical lines mark when a treatment started, fine dotted lines mark dose changes, and dashed
+                lines mark when a treatment stopped. Dashed horizontal lines mark commonly used thresholds. Review
+                your results with your care team.
+              </p>
+            )}
             <p className="text-xs mt-2" data-day-total-note style={{ color: C.muted }}>{DAY_TOTAL_NOTE}</p>
           </div>
         )}
@@ -13828,8 +13841,9 @@ function FabryTracker() {
             </div>
 
             {sortedEntries.length > 0 && (
-              <div>
-                <h2 className="text-base font-bold mb-2">Past results</h2>
+              <LearnFold id="past" accent title="Past results" blurb="Each date you saved results for, newest first. You can delete a date here."
+                open={!openEmpty.pastFolded}
+                onToggle={() => setOpenEmpty((x) => { const n = { ...x }; if (n.pastFolded) delete n.pastFolded; else n.pastFolded = true; return n; })}>
                 {sortedEntries.map((e) => (
                   <div key={e.id} className="flex justify-between items-start py-3" style={{ borderTop: `1px solid ${C.line}` }}>
                     <div>
@@ -13846,7 +13860,7 @@ function FabryTracker() {
                     </button>
                   </div>
                 ))}
-              </div>
+              </LearnFold>
             )}
           </div>
         )}

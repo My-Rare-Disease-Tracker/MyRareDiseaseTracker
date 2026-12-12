@@ -4416,5 +4416,7 @@
   "Import data from PDF",
   "After each visit, tap Results at the bottom of the screen and type in your results. Fill in only what you have. Or tap Import data at the top of Results to bring them in from your health record, a CSV template or a PDF.",
   "Tap Import data to bring in lab results, vital signs and medicines from your health record, the app's spreadsheet template (CSV) or PDF files. You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments.",
-  "About {0} and {1}"
+  "About {0} and {1}",
+  "Each date you saved results for, newest first. You can delete a date here.",
+  "Solid vertical lines mark when a treatment started, fine dotted lines mark dose changes, and dashed lines mark when a treatment stopped. Normal range lines are not shown for people under 18. Review your results with your care team."
 ]

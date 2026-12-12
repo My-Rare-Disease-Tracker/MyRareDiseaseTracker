@@ -4416,5 +4416,7 @@
   "Importar dados de PDF",
   "Depois de cada consulta, toque em Resultados, na parte de baixo da tela, e digite os seus resultados. Preencha só o que você tiver. Ou toque em Importar dados, no topo de Resultados, para trazê-los do seu prontuário, de um modelo CSV ou de um PDF.",
   "Toque em Importar dados para trazer resultados de exames, sinais vitais e medicamentos do seu prontuário, do modelo de planilha do aplicativo (CSV) ou de arquivos PDF. Você confere tudo antes de salvar, e os medicamentos que já estão na sua lista nunca são alterados. O mesmo botão fica no topo de Resultados e Tratamentos.",
-  "Sobre {0} e {1}"
+  "Sobre {0} e {1}",
+  "Cada data em que você salvou resultados, da mais recente para a mais antiga. Aqui você pode excluir uma data.",
+  "Linhas verticais contínuas marcam quando um tratamento começou, linhas pontilhadas finas marcam mudanças de dose e linhas tracejadas marcam quando um tratamento foi interrompido. As linhas da faixa normal não são mostradas para pessoas com menos de 18 anos. Revise os seus resultados com a sua equipe de saúde."
 ]
