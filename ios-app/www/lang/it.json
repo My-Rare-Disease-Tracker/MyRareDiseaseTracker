@@ -4453,5 +4453,7 @@
   "Si trova nel posto che ha scelto nell'app File e si chiama {0}.",
   "Per ritrovarlo in seguito: apra l'app File del telefono, poi Download, poi MyRDT Backups. Si chiama {0}.",
   "Il backup non è stato salvato. Tocchi di nuovo il pulsante per scegliere dove salvarlo.",
-  "Backup salvato"
+  "Backup salvato",
+  "Salva il Suo backup protetto",
+  "Salva il Suo backup non protetto"
 ]

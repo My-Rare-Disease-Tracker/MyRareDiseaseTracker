@@ -4453,5 +4453,7 @@
   "Se on Tiedostot-apissa valitsemassasi paikassa, ja sen nimi on {0}.",
   "Löydät sen myöhemmin näin: avaa puhelimesi Tiedostot-sovellus, sitten Lataukset ja sitten MyRDT Backups. Sen nimi on {0}.",
   "Varmuuskopiota ei tallennettu. Napauta painiketta uudelleen ja valitse tallennuspaikka.",
-  "Varmuuskopio tallennettu"
+  "Varmuuskopio tallennettu",
+  "Tallenna lukittu varmuuskopiosi",
+  "Tallenna lukitsematon varmuuskopiosi"
 ]

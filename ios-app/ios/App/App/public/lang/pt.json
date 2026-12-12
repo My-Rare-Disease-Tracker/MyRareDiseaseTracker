@@ -4453,5 +4453,7 @@
   "Ele está no local que você escolheu no app Arquivos e se chama {0}.",
   "Para encontrá-lo depois: abra o app Arquivos do celular, depois Downloads e depois MyRDT Backups. Ele se chama {0}.",
   "O backup não foi salvo. Toque no botão de novo para escolher onde salvá-lo.",
-  "Backup salvo"
+  "Backup salvo",
+  "Salvar o seu backup com senha",
+  "Salvar o seu backup sem senha"
 ]

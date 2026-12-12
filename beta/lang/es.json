@@ -4453,5 +4453,7 @@
   "Está en el lugar que eligió en la app Archivos y se llama {0}.",
   "Para encontrarla más tarde: abra la app Archivos de su teléfono, luego Descargas y luego MyRDT Backups. Se llama {0}.",
   "La copia de seguridad no se guardó. Toque el botón otra vez para elegir dónde guardarla.",
-  "Copia de seguridad guardada"
+  "Copia de seguridad guardada",
+  "Guardar su copia de seguridad protegida",
+  "Guardar su copia de seguridad sin proteger"
 ]

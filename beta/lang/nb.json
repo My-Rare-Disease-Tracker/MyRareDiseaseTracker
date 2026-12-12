@@ -4453,5 +4453,7 @@
   "Den ligger på stedet du valgte i Filer-appen, og heter {0}.",
   "Slik finner du den senere: åpne Filer-appen på telefonen, deretter Nedlastinger, deretter MyRDT Backups. Den heter {0}.",
   "Sikkerhetskopien ble ikke lagret. Trykk på knappen igjen for å velge hvor den skal lagres.",
-  "Sikkerhetskopi lagret"
+  "Sikkerhetskopi lagret",
+  "Lagre den låste sikkerhetskopien din",
+  "Lagre den ulåste sikkerhetskopien din"
 ]

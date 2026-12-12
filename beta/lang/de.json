@@ -4453,5 +4453,7 @@
   "Sie liegt an dem Ort, den Sie in der App Dateien gewählt haben, und heißt {0}.",
   "So finden Sie sie später: Öffnen Sie die Dateien-App Ihres Telefons, dann „Downloads“, dann MyRDT Backups. Sie heißt {0}.",
   "Die Sicherung wurde nicht gespeichert. Tippen Sie erneut auf die Taste, um den Speicherort zu wählen.",
-  "Sicherung gespeichert"
+  "Sicherung gespeichert",
+  "Ihre gesperrte Sicherung speichern",
+  "Ihre nicht gesperrte Sicherung speichern"
 ]

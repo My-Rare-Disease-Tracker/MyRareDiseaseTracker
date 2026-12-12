@@ -4453,5 +4453,7 @@
   "Je na místě, které jste vybrali v aplikaci Soubory, a jmenuje se {0}.",
   "Později ji najdete takto: otevřete v telefonu aplikaci Soubory, pak Stažené soubory a pak MyRDT Backups. Jmenuje se {0}.",
   "Záloha nebyla uložena. Klepněte na tlačítko znovu a vyberte, kam ji uložit.",
-  "Záloha uložena"
+  "Záloha uložena",
+  "Uložit vaši zamčenou zálohu",
+  "Uložit vaši nezamčenou zálohu"
 ]

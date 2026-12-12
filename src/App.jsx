@@ -8513,7 +8513,7 @@ function BackupOptions({ onExport, onCancel, suggested, note }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={go} disabled={busy || (lock && !pwOk)}>{busy ? "Locking…" : lock ? "Download locked backup" : "Download unlocked backup"}</Button>
+        <Button onClick={go} disabled={busy || (lock && !pwOk)}>{busy ? "Locking…" : lock ? "Save your locked backup" : "Save your unlocked backup"}</Button>
         <Button kind="secondary" onClick={onCancel}>Cancel</Button>
       </div>
       {note === "cancelled" && !busy && (

@@ -4453,5 +4453,7 @@
   "Elle se trouve à l’emplacement que vous avez choisi dans l'app Fichiers et s’appelle {0}.",
   "Pour la retrouver plus tard : ouvrez l'app Fichiers de votre téléphone, puis Téléchargements, puis MyRDT Backups. Elle s’appelle {0}.",
   "La sauvegarde n’a pas été enregistrée. Touchez de nouveau le bouton pour choisir où l’enregistrer.",
-  "Sauvegarde enregistrée"
+  "Sauvegarde enregistrée",
+  "Enregistrer votre sauvegarde verrouillée",
+  "Enregistrer votre sauvegarde non verrouillée"
 ]

@@ -4453,5 +4453,7 @@
   "It is in the place you chose in the Files app, and is called {0}.",
   "To find it later: open your phone's Files app, then Downloads, then MyRDT Backups. It is called {0}.",
   "The backup was not saved. Tap the button again to choose where to save it.",
-  "Backup saved"
+  "Backup saved",
+  "Save your locked backup",
+  "Save your unlocked backup"
 ]
