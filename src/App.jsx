@@ -102,6 +102,13 @@ const REDUCED = typeof window !== "undefined" && window.matchMedia
 const APP_CSS = `@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap');
 [dir="rtl"] svg, [dir="rtl"] input[type="number"], [dir="rtl"] input[type="date"], [dir="rtl"] [data-recovery-code] { direction: ltr; }
 [dir="rtl"] .text-left { text-align: right; }
+/* iPhone only: a full-width date box is drawn by iOS at its own width and runs past the edge of its card. Drawn as a
+   plain box it follows the same width as the other boxes. The date inside keeps a full line of height (so an empty
+   box isn't shorter) and starts at the same side as the text in the other boxes. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"].w-full { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; min-width: 0; max-width: 100%; }
+  input[type="date"].w-full::-webkit-date-and-time-value { text-align: start; min-height: 1.5em; }
+}
 [dir="rtl"] [data-flip-rtl] { transform: scaleX(-1); }
 [dir="rtl"] .text-right { text-align: left; }
 @keyframes fxFadeUp {
