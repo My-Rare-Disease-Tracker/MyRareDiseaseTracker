@@ -6475,6 +6475,7 @@ const ALL_TOUR_STEPS = [
     tab: "data",
     target: "profile-export",
     fallback: "profile-backup",
+    fold: "export",
     top: true,
     title: "Export your results",
     body: "Tap Export charts (PDF) for a copy of your charts to print or bring to appointments. It is saved on this phone (in the Files app on iPhone, in Downloads on Android) and opens right away, so you can share it. Tap Export spreadsheet (CSV) for a file of all your results, which is easiest to share with your care team. Neither file can be locked, so only send them to people you trust.",
@@ -6534,7 +6535,7 @@ function TourMedChart() {
   );
 }
 
-function Tour({ onClose, onSample, hasEntries, onTab, quickLog = true, epic = true }) {
+function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, epic = true }) {
   // Conditions without a quick log (like Alport syndrome) skip that step. The Epic step is left out where the Data tab
   // doesn't offer Epic (European units), and the Apple Health steps everywhere but the iPhone app.
   const TOUR_STEPS = ALL_TOUR_STEPS.filter((st) => (quickLog || st.target !== "quicklog")
@@ -6565,6 +6566,8 @@ function Tour({ onClose, onSample, hasEntries, onTab, quickLog = true, epic = tr
     let started = 0;
     // Steps on another page open it first, then highlight once it has drawn.
     if (step.tab) onTab(step.tab);
+    // A step about something inside a folded section opens that section first.
+    if (step.fold && onFold) onFold(step.fold);
     const measure = () => {
       setVw(window.innerWidth);
       setVh(window.innerHeight);
@@ -11536,6 +11539,10 @@ function FabryTracker() {
   const trendsRef = useRef(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfSaved, setPdfSaved] = useState(null); // { filename, where: "ios" | "android" | "share", opened } after a save in the app
+  // The Data tab's "Export data" section is folded. It opens by itself when one of its boxes or notes has something to
+  // show (for example after "Back up now" on the Trends page), so nothing is ever hidden behind the fold.
+  const exportShowing = exportAsk === "backup" || exportAsk === "csv" || exportAsk === "pdf" || Boolean(pdfSaved) || Boolean(exported && exported.kind !== "csvai");
+  useEffect(() => { if (exportShowing) setLearnOpen((x) => (x.export ? x : { ...x, export: true })); }, [exportShowing]);
   const saveTrendsPdf = async () => {
     if (pdfBusy) return;
     setPdfBusy(true);
@@ -14031,7 +14038,9 @@ function FabryTracker() {
             </LearnFold>
             </div>
 
-            <h2 className="text-lg font-bold mb-2 mt-8">About the developers</h2>
+            <div className="mt-8">
+            <LearnFold id="developers" title="About the developers" open={learnOpen.developers} onToggle={() => toggleLearn("developers")}
+              blurb="Who made this app.">
             {APP_INFO.developers.map((dev) => (
               <section key={dev.name} className="p-4 mb-3 rounded-lg"
                 style={{ background: C.surface, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.accent}` }}>
@@ -14048,6 +14057,8 @@ function FabryTracker() {
                 <p className="text-base" style={{ color: C.ink }}>{dev.bio}</p>
               </section>
             ))}
+            </LearnFold>
+            </div>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               {APP_INFO.name} helps you keep track of your health. It does not give medical advice and is not a
               substitute for care from your medical team.{" "}
@@ -14189,8 +14200,9 @@ function FabryTracker() {
               </button>
             </section>
 
-            <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h3 id="ai-export" className="text-base font-bold mb-1">Using artificial intelligence (AI) with your results</h3>
+            {/* Use AI, Export data: folded like the Learn tab sections, with one line on what's inside (Eric, Dec 12, 2026). */}
+            <LearnFold id="ai" tour="profile-ai" title="Using artificial intelligence (AI) with your results" open={learnOpen.ai} onToggle={() => toggleLearn("ai")}
+              blurb="Copy your results into an AI tool of your choice and ask it questions.">
               <p className="text-sm mb-2">
                 Artificial intelligence (AI) doesn't replace your doctor. If you'd like, you can export a spreadsheet made for
                 AI (CSV), then copy and paste it into the AI assistant of your choice and ask it questions, such as:
@@ -14269,10 +14281,12 @@ function FabryTracker() {
                   )}
                 </div>
               )}
-            </section>
+            </LearnFold>
 
-            <div data-tour="profile-backup">
-            <h2 id="export" className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h2>
+            <div id="export" style={{ scrollMarginTop: 72 }}>
+            <LearnFold id="export" tour="profile-backup" title="Export data" open={learnOpen.export} onToggle={() => toggleLearn("export")}
+              blurb="Save a backup, a spreadsheet (CSV) or a PDF of the charts.">
+            <h3 className="text-base font-bold mb-2">{`Export ${whoseRecord(activePerson)} record`}</h3>
             <p className="text-sm mb-3" style={{ color: C.muted }}>
               A backup file can be restored into this app later, on this phone or a new one. Lock it with a password. A
               spreadsheet file is easiest to share with your care team.
@@ -14288,7 +14302,6 @@ function FabryTracker() {
             <p className="text-sm mb-3" data-last-backup style={{ color: C.muted }}>
               {backupDates[activeId] ? `Last backup: ${fmtDate(toT(backupDates[activeId]))}.` : "No backup yet."}
             </p>
-            </div>
             {exportAsk === "backup" && (
               <BackupOptions onExport={(pw) => exportData("json", pw)} onCancel={() => setExportAsk("")} />
             )}
@@ -14381,6 +14394,8 @@ function FabryTracker() {
                 </div>
               </div>
             )}
+            </LearnFold>
+            </div>
 
             <div data-tour="profile-restore">
               <h2 className="text-base font-bold mb-2 mt-5">Restore from a backup</h2>
@@ -14528,6 +14543,7 @@ function FabryTracker() {
         onClose={() => setShowPeople(false)} />}
       {tourOn && <Tour onClose={() => { endTour(); setTab("trends"); }} onSample={loadSample} hasEntries={data.entries.length > 0}
         onTab={(t) => setTab((cur) => (cur === t ? cur : t))}
+        onFold={(id) => setLearnOpen((x) => (x[id] ? x : { ...x, [id]: true }))}
         quickLog={hasQuickLog(cond)} epic={region !== "eu"} />}
       {IOS_APP && watchVoice.length > 0 && !watchLater && (
         <WatchReviewDialog key={watchVoice.map((v) => v.id).join("|")} items={watchVoice} records={records} people={people.list}
