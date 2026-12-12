@@ -130,6 +130,27 @@ export async function saveFileInApp(text, filename, mime) {
   return false;
 }
 
+// Saves a backup file from inside a phone app, somewhere it is still there after the app is deleted (Eric, Dec 12, 2026:
+// no list of apps to choose from, straight to a place for files, with a name the person can set).
+// - iPhone: FileExportPlugin.saveAs (SceneDelegate.swift) opens the iPhone's own "save to Files" screen with the file
+//   ready under its name. The person chooses the place (iCloud Drive, On My iPhone, a folder of their own) and taps
+//   Save. The app can't make a folder outside its own storage, and its own storage is deleted with the app.
+// - Android: Exporter.saveBackup (MainActivity) writes it to Downloads > MyRDT Backups, making the folder if needed.
+// Returns "saved", "cancelled" (the person closed the save screen), or "" when it couldn't be done this way (the
+// caller then saves the older way).
+export const BACKUP_FOLDER = "MyRDT Backups";
+export async function saveBackupFile(text, filename) {
+  if (ANDROID_APP) {
+    if (!(window.AndroidExport && typeof window.AndroidExport.saveBackup === "function")) return "";
+    try { return window.AndroidExport.saveBackup(text, filename, BACKUP_FOLDER) === "saved" ? "saved" : ""; } catch (e) { return ""; }
+  }
+  if (IOS_APP) {
+    try { await prefsLike("FileExport", "saveAs", { name: filename, text }); return "saved"; }
+    catch (e) { return e && e.message === "cancelled" ? "cancelled" : ""; }
+  }
+  return "";
+}
+
 // ---------- Face ID / fingerprint inside the phone apps ----------
 // Inside the apps the page can't use passkeys, so the phone's own secure storage is used instead:
 // - iPhone: the Keychain, with an item that only opens after Face ID or Touch ID (BiometricVault, in SceneDelegate.swift).
