@@ -64,8 +64,8 @@ assert.equal(pick(report, "ldl")[0].value, 132);
 assert.equal(pick(report, "vitD").length, 1, "25-hydroxy only");
 assert.equal(pick(report, "vitD")[0].value, 24.5);
 assert.equal(pick(report, "lysoGb3")[0].value, 5.9796, "ng/mL is converted to nmol/L");
-// A result below the lab's limit ("<6") is offered as the limit, marked "below" so the patient decides.
-assert.deepEqual(pick(report, "troponin").map((x) => [x.value, x.limit, x.flags.includes("below")]), [[6, "<6 ng/L", true]]);
+// A result below the lab's limit ("<6") was too low to measure: it counts as 0, marked "below", with what was printed kept.
+assert.deepEqual(pick(report, "troponin").map((x) => [x.value, x.limit, x.flags.includes("below")]), [[0, "<6 ng/L", true]]);
 assert.equal(pick(report, "tsh")[0].value, 2.31);
 assert.equal(pick(report, "plt")[0].value, 245);
 assert.equal(pick(report, "alp")[0].value, 71);

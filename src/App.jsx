@@ -1397,16 +1397,18 @@ const tidy = (v) => Number(Number(v).toPrecision(12));
 // Evenly spaced, round-number ticks that cover min..max.
 function niceTicks(min, max, count = 5) {
   if (!isFinite(min) || !isFinite(max)) return { lo: 0, hi: 1, ticks: [0, 1] };
+  // Results that are never below zero get a scale that never goes below zero (one result of 0 used to be drawn from -1 to 1).
+  const fromZero = min >= 0;
   if (min === max) {
     const pad = Math.abs(min) * 0.1 || 1;
-    min -= pad;
+    min = fromZero ? Math.max(0, min - pad) : min - pad;
     max += pad;
   }
   const raw = (max - min) / Math.max(1, count - 1);
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const n = raw / mag;
   const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
-  const lo = tidy(Math.floor(min / step) * step);
+  const lo = fromZero ? Math.max(0, tidy(Math.floor(min / step) * step)) : tidy(Math.floor(min / step) * step);
   const hi = tidy(Math.ceil(max / step) * step);
   const ticks = [];
   for (let i = 0; lo + i * step <= hi + step / 2 && i < 50; i++) ticks.push(tidy(lo + i * step));
@@ -4980,7 +4982,8 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
     const out = {};
     all.forEach((c) => {
       const others = [...valuesOf(record.entries, c.metric), ...all.filter((x) => x !== c && x.metric === c.metric)];
-      out[c.key] = rangeChecks(c.metric, c.value, c.date, others, record.profile);
+      // A result the report prints as "<0.30" is saved as 0 on purpose: it is explained in its own sentence, not as a mistake.
+      out[c.key] = (c.flags || []).includes("below") ? [] : rangeChecks(c.metric, c.value, c.date, others, record.profile);
     });
     return out;
   }, [plan, record.entries, record.profile]);
@@ -4992,8 +4995,9 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
   const flagged = plan.add.filter((c) => flagsOf(c).length);
   const plain = plan.add.filter((c) => !flagsOf(c).length);
   // Left out to begin with: numbers that look unusual or implausible. Everything else starts ticked.
-  // A result printed as "<0.30" or ">150" is not a measured number, so it starts unticked too: the patient decides.
-  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || f === "below" || f === "above" || typeof f === "object")).map((c) => c.key)));
+  // A result printed as ">150" is not a measured number, so it starts unticked too: the patient decides. One printed
+  // as "<0.30" (too low to measure) is added as 0 and starts ticked, with a sentence that says so (the owner's rule).
+  const [off, setOff] = useState(() => new Set(plan.add.filter((c) => flagsOf(c).some((f) => f === "unusual" || f === "above" || typeof f === "object")).map((c) => c.key)));
   const [choice, setChoice] = useState({}); // for a probable match: "new", "mine" or "both"
   const [open, setOpen] = useState("");
   const pick = (p) => choice[p.cand.key] || (p.cand.from === "pdf" || p.cand.from === "csv" || p.cand.from === "photo" ? "mine" : "new");
