@@ -4415,5 +4415,6 @@
   "Add data from a PDF",
   "Import data from PDF",
   "After each visit, tap Results at the bottom of the screen and type in your results. Fill in only what you have. Or tap Import data at the top of Results to bring them in from your health record, a CSV template or a PDF.",
-  "Tap Import data to bring in lab results, vital signs and medicines from your health record, the app's spreadsheet template (CSV) or PDF files. You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments."
+  "Tap Import data to bring in lab results, vital signs and medicines from your health record, the app's spreadsheet template (CSV) or PDF files. You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments.",
+  "About {0} and {1}"
 ]

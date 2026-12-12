@@ -4415,5 +4415,6 @@
   "Ajoutez des données depuis un PDF",
   "Importer des données depuis un PDF",
   "Après chaque consultation, touchez Résultats en bas de l’écran et saisissez vos résultats. Remplissez seulement ce que vous avez. Ou touchez Importer des données en haut de Résultats pour les importer depuis votre dossier médical, un modèle CSV ou un PDF.",
-  "Touchez Importer des données pour importer des résultats d’analyses, des signes vitaux et des médicaments depuis votre dossier médical, le modèle de tableur de l’application (CSV) ou des fichiers PDF. Vous vérifiez tout avant l’enregistrement, et les médicaments déjà dans votre liste ne sont jamais modifiés. Le même bouton se trouve en haut de Résultats et de Traitements."
+  "Touchez Importer des données pour importer des résultats d’analyses, des signes vitaux et des médicaments depuis votre dossier médical, le modèle de tableur de l’application (CSV) ou des fichiers PDF. Vous vérifiez tout avant l’enregistrement, et les médicaments déjà dans votre liste ne sont jamais modifiés. Le même bouton se trouve en haut de Résultats et de Traitements.",
+  "À propos de {0} et {1}"
 ]

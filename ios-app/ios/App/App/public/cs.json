@@ -4415,5 +4415,6 @@
   "Přidejte data z PDF",
   "Importovat data z PDF",
   "Po každé návštěvě klepněte dole na obrazovce na Výsledky a zadejte své výsledky. Vyplňte jen to, co máte. Nebo klepněte nahoře na stránce Výsledky na Importovat data a načtěte je ze své zdravotní dokumentace, ze šablony CSV nebo z PDF.",
-  "Klepnutím na Importovat data načtete laboratorní výsledky, vitální funkce a léky ze své zdravotní dokumentace, z tabulkové šablony aplikace (CSV) nebo ze souborů PDF. Před uložením vše zkontrolujete a léky, které už máte v seznamu, se nikdy nezmění. Stejné tlačítko je nahoře v částech Výsledky a Léčba."
+  "Klepnutím na Importovat data načtete laboratorní výsledky, vitální funkce a léky ze své zdravotní dokumentace, z tabulkové šablony aplikace (CSV) nebo ze souborů PDF. Před uložením vše zkontrolujete a léky, které už máte v seznamu, se nikdy nezmění. Stejné tlačítko je nahoře v částech Výsledky a Léčba.",
+  "O autorech: {0} a {1}"
 ]
