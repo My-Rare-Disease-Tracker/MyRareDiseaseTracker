@@ -6478,17 +6478,20 @@ const ALL_TOUR_STEPS = [
     ],
     body: "Here's a short tour of how to track your health, learn about your condition, and set up your profile and family. You can skip it now and replay it anytime from Settings.",
   },
+  // The steps follow the tabs at the bottom of the screen, left to right: Trends, Results, Treatments, Learn, Data, You.
+  // A step about something inside a folded section carries `fold` (the section's id) so the tour opens it.
   {
     tab: "trends",
     target: "quicklog",
     title: "Log how you feel",
-    body: "Tap a number to record today's pain or fatigue, from 1 to 10. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo right away, or fix it later with \"View table and add/edit results\" under its graph. Touch the heading to fold the quick log away.",
+    body: "Tap a number to record today's pain or fatigue. Some conditions also have one-tap buttons for things like a stomach episode, a kidney stone or a fall. Tapped the wrong one? Tap Undo right away, or fix it later with \"View table and add/edit results\" under its graph. The quick log starts open: tap Collapse to fold it away, and Open to bring it back.",
   },
   {
     tab: "trends",
     target: "charts",
+    top: true,
     title: "See your results over time",
-    body: "Your results are grouped by body system, starting with your vitals and then the tests specific to your condition. Tap a heading to open or close it. Tap any point on a chart to see the exact value and the medicines you were taking that day.",
+    body: "Your results are grouped by body system, starting with your vitals and then the tests specific to your condition. Tap a heading to open or close it. Tap any point on a chart to see the exact value and the medicines you were taking that day. Under each graph, View table lists every result and lets you add one, and Graph options chooses the dates and treatments shown.",
   },
   {
     tab: "trends",
@@ -6508,7 +6511,7 @@ const ALL_TOUR_STEPS = [
   {
     target: "tab-add",
     title: "Add your lab results",
-    body: "After each visit, enter your results here. Fill in only what you have.",
+    body: "After each visit, tap Results at the bottom of the screen and type in your results. Fill in only what you have. Or tap Import data at the top of Results to bring them in from a PDF, a photo or your health record.",
   },
   {
     tab: "add",
@@ -6520,13 +6523,20 @@ const ALL_TOUR_STEPS = [
   {
     target: "tab-meds",
     title: "Keep your medicines up to date",
-    body: "Add each medicine with its starting dose. Type a name like atorvastatin or dapagliflozin and the app puts it in the right group. Whenever a dose changes, enter the new dose for that medicine right away, so your charts show exactly what you were taking.",
+    body: "On Treatments, add each medicine with its starting dose and, if you like, how often you take it. Type a name like atorvastatin or dapagliflozin and the app puts it in the right group. Whenever a dose changes, enter the new dose for that medicine right away, so your charts show exactly what you were taking. Import data at the top of Treatments brings in your medicine list too.",
   },
   {
     tab: "news",
     target: "learn-about",
     title: "The Learn page",
-    body: "Tap Learn at the bottom of the screen anytime. It starts with a plain-language overview of your condition, to help you talk with your care team.",
+    body: "Tap Learn at the bottom of the screen anytime. Each section starts folded, with one line on what's inside: tap a heading to open it. The first is a plain-language overview of your condition, to help you talk with your care team.",
+  },
+  {
+    tab: "news",
+    target: "learn-inheritance",
+    only: "genetic",
+    title: "How your condition is inherited",
+    body: "See how your condition is passed down in families, and what that means for your relatives.",
   },
   {
     tab: "news",
@@ -6538,49 +6548,25 @@ const ALL_TOUR_STEPS = [
     tab: "news",
     target: "learn-trials",
     title: "Clinical trials",
-    body: "See studies for your condition from ClinicalTrials.gov. Filter to ones that are recruiting, or search by drug, sponsor or city, and ask your care team if one might fit.",
+    body: "See studies for your condition from ClinicalTrials.gov. Filter to ones that are recruiting, or search by drug, sponsor or city, and ask your care team if one might fit. Add your country and city here to hear when a new trial starts enrolling near you.",
   },
   {
     tab: "news",
     target: "learn-research",
-    title: "The newest research",
+    title: "Recent research",
     body: "See the latest published articles about your condition, from PubMed. Choose a topic, like treatments, to narrow the list. Only the topic is searched; your health information stays on this phone.",
-  },
-  {
-    tab: "profile",
-    target: "you-journal",
-    title: "Reflections and Expressions",
-    body: "On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. You can also open it from the Reflections and Expressions button on your Trends page. You are more than your disease.",
-  },
-  {
-    tab: "profile",
-    target: "profile-details",
-    title: "Your profile",
-    body: "Tap You at the bottom of the screen to update your name, birth date, gene variant, or the condition this record tracks.",
-  },
-  {
-    tab: "profile",
-    target: "profile-family",
-    title: "Add a family member",
-    body: "Keep a separate record for a child, partner or other relative on this phone, each with their own condition, charts and treatments. Once you add someone, tap the name at the top of the screen to switch between records.",
-  },
-  {
-    tab: "profile",
-    target: "profile-share",
-    title: "Share a copy with family",
-    body: "Send a password-locked copy of a record to someone you trust, so they can see it in the app on their own phone.",
   },
   {
     tab: "data",
     target: "data-import",
     title: "Import your data",
-    body: "Tap Import data to bring in your lab results and medicines from PDF files, a photo or your health record. You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments.",
+    body: "Tap Import data to bring in lab results, vital signs and medicines from PDF files, a photo, your health record or the app's spreadsheet template (CSV). You check everything before it is saved, and medicines already in your list are never changed. The same button is at the top of Results and Treatments.",
   },
   {
     tab: "data",
     target: "profile-backup",
-    title: "Back up and export",
-    body: "Your record is kept only on this phone, so save a locked backup now and then. You can also export a spreadsheet for your care team.",
+    title: "Export data",
+    body: "Your record is kept only on this phone, so save a locked backup now and then. Tap Export data to save a backup, a spreadsheet (CSV) for your care team, or a PDF of your charts.",
   },
   {
     tab: "data",
@@ -6604,12 +6590,43 @@ const ALL_TOUR_STEPS = [
     target: "profile-restore",
     fallback: "profile-backup",
     title: "Restore from a backup",
-    body: "Got a new phone, or need to start over? Tap the button here and pick a backup file you saved. You'll need the password you locked it with. Restoring replaces what's on this phone with the backup.",
+    body: "Got a new phone, or need to start over? Tap Choose a backup file and pick a backup you saved. You'll need the password you locked it with. Restoring replaces what's on this phone with the backup.",
+  },
+  {
+    tab: "profile",
+    target: "you-journal",
+    title: "Reflections and Expressions",
+    body: `On the You tab, open the journal to write how you're feeling, save pictures of your artwork, or write poems and song lyrics. Each entry is dated and timed, and it stays on this phone. Your pictures are also kept together in the ${APP_INFO.name} Photo Album. You can open the journal from the Reflections and Expressions button on your Trends page too. You are more than your disease.`,
+  },
+  {
+    tab: "profile",
+    target: "profile-details",
+    fold: "profile",
+    title: "Your profile",
+    body: "Under Profile, update your name, birth date, gene variant, or the condition this record tracks.",
+  },
+  {
+    tab: "profile",
+    target: "profile-family",
+    title: "Add a family member",
+    body: "Tap Family to keep a separate record for a child, partner or other relative on this phone, each with their own condition, charts and treatments. Once you add someone, tap the name at the top of the screen to switch between records.",
+  },
+  {
+    tab: "profile",
+    target: "profile-share",
+    title: "Share a copy with family",
+    body: "Tap Share with a family member to send a password-locked copy of a record to someone you trust, so they can see it in the app on their own phone.",
   },
   {
     target: "settings",
     title: "Settings",
-    body: "Log out, change your password, turn on Face ID, make the text bigger or the colors stronger, switch between light and dark mode, contact us, and replay this tour.",
+    body: "Tap the gear at the top of the screen to log out, change your password, turn on Face ID or fingerprint login, choose which notifications you get, make the text bigger or the colors stronger, switch between light and dark mode, read the terms of use and privacy statement, contact us, and replay this tour.",
+  },
+  {
+    target: "settings",
+    only: "appleHealth",
+    title: "Apple Watch and automatic imports",
+    body: "On iPhone, Settings is also where you find the Apple Watch app when a watch is paired, and where you can stop automatic imports from Apple Health or Epic.",
   },
   {
     target: "settings",
@@ -6618,7 +6635,7 @@ const ALL_TOUR_STEPS = [
   },
   {
     title: "You're all set",
-    body: "Start by adding your latest lab results or logging how you feel today.",
+    body: "Start by importing your latest results with Import data, typing them in on the Results tab, or logging how you feel today.",
     last: true,
   },
 ];
@@ -6638,20 +6655,22 @@ function TourMedChart() {
         <line x1="238" y1="16" x2="238" y2="104" stroke={med} strokeWidth="2" strokeDasharray="7 5" />
         <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke={C.ink} strokeWidth="2.5" strokeLinejoin="round" />
         {pts.map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.5" fill={C.surface} stroke={C.ink} strokeWidth="2" />)}
-        <text x="78" y="120" textAnchor="middle" fontSize="11" fill={C.ink}>Started</text>
-        <text x="174" y="120" textAnchor="middle" fontSize="11" fill={C.ink}>Dose change</text>
-        <text x="238" y="120" textAnchor="end" dx="28" fontSize="11" fill={C.ink}>Stopped</text>
+        <text x="94" y="120" textAnchor="end" fontSize="11" fill={C.ink}>Started</text>
+        {/* The last two labels sit either side of the gap between their lines, so longer words in other languages don't run together. */}
+        <text x="182" y="120" textAnchor="end" fontSize="11" fill={C.ink}>Dose change</text>
+        <text x="230" y="120" textAnchor="start" fontSize="11" fill={C.ink}>Stopped</text>
       </svg>
       <figcaption className="text-xs mt-1" style={{ color: C.muted }}>Example: a test result falling after a medicine was started.</figcaption>
     </figure>
   );
 }
 
-function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, epic = true }) {
-  // Conditions without a quick log (like Alport syndrome) skip that step. The Epic step is left out where the Data tab
-  // doesn't offer Epic (European units), and the Apple Health steps everywhere but the iPhone app.
+function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, epic = true, genetic = true }) {
+  // Conditions without a quick log (like Alport syndrome) skip that step, and conditions that aren't inherited skip the
+  // inheritance step (the Learn tab has no such section for them). Epic steps are left out where Epic isn't offered
+  // (European units), and the iPhone steps (Apple Health, Apple Watch) everywhere but the iPhone app.
   const TOUR_STEPS = ALL_TOUR_STEPS.filter((st) => (quickLog || st.target !== "quicklog")
-    && (st.only !== "epic" || epic) && (st.only !== "appleHealth" || IOS_APP));
+    && (st.only !== "epic" || epic) && (st.only !== "appleHealth" || IOS_APP) && (st.only !== "genetic" || genetic));
   const [i, setI] = useState(0);
   const [rect, setRect] = useState(null);
   const [vw, setVw] = useState(() => window.innerWidth);
@@ -6660,8 +6679,18 @@ function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, e
   const cardRef = useRef(null);
   const [cardH, setCardH] = useState(240);
   const step = TOUR_STEPS[i];
+  // The card's height decides where it goes (under the highlight, above it, or at the bottom of the screen). It is read
+  // again whenever the card changes size: a translation is swapped in just after the card is drawn and is often longer
+  // than the English, and larger text makes it taller too.
   useLayoutEffect(() => {
-    if (cardRef.current) setCardH(cardRef.current.getBoundingClientRect().height);
+    const el = cardRef.current;
+    if (!el) return undefined;
+    const read = () => setCardH(el.getBoundingClientRect().height);
+    read();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [i, vw]);
 
   const findTarget = () => {
@@ -6692,7 +6721,12 @@ function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, e
         // Tall parts are lined up with the top of the screen so their start shows; short ones are centered.
         // Steps with a picture need room for a tall card, so their part goes to the top too.
         // A step can also ask for the top (step.top), so the card fits under a part in the middle of a page.
-        const tall = step.image || step.top || el.getBoundingClientRect().height > window.innerHeight * 0.45;
+        // So does a part whose card is too tall to fit above or below it once it is centered (a long step, a longer
+        // language, larger text).
+        const box = el.getBoundingClientRect();
+        const cardNow = cardRef.current ? cardRef.current.getBoundingClientRect().height : cardH;
+        const tall = step.image || step.top || box.height > window.innerHeight * 0.45
+          || cardNow > (window.innerHeight - box.height) / 2 - 30;
         if (tall) {
           const top = el.getBoundingClientRect().top + window.scrollY - 80;
           window.scrollTo({ top, behavior: REDUCED ? "auto" : "smooth" });
@@ -6732,7 +6766,7 @@ function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, e
   const spot = rect && {
     left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2,
   };
-  // The card goes below the highlight if it fits, else above, else pinned to the bottom of the screen.
+  // The card goes below the highlight if it fits, else above, else pinned to the top or bottom of the screen.
   // With nothing highlighted it is centered.
   const margin = 12;
   let cardStyle;
@@ -6744,6 +6778,9 @@ function Tour({ onClose, onSample, hasEntries, onTab, onFold, quickLog = true, e
     const spaceAbove = spot.top - margin * 2;
     if (cardH <= spaceBelow) cardStyle = { left, top: spot.top + spot.height + margin };
     else if (cardH <= spaceAbove) cardStyle = { left, top: spot.top - margin - cardH };
+    // Neither fits: the card goes to the end of the screen that is farther from the highlight, so as little of the
+    // highlighted part as possible is covered.
+    else if (spot.top + spot.height / 2 > vh / 2 && spot.height < vh * 0.45) cardStyle = { left, top: `calc(${margin}px + env(safe-area-inset-top))` };
     else cardStyle = { left, bottom: `calc(${margin}px + env(safe-area-inset-bottom))` };
   }
 
@@ -13395,7 +13432,11 @@ function FabryTracker() {
                       {c.charts.map((k, ci) => {
                         // The bottom blood pressure number is drawn on the Blood pressure graph with the top number.
                         if (k === "dbp" && c.charts.includes("sbp")) return null;
-                        const isMarker = ci === 0 && c.id === (cond.categories.find((x) => x.id !== "vitals") || {}).id;
+                        // The tour's chart: the first chart after the vitals that has an i button (most conditions: the
+                        // very first one), so the "Tap the i" step always has an i to point at.
+                        const markerCat = cond.categories.find((x) => x.id !== "vitals") || {};
+                        const markerKey = (markerCat.charts || []).find((x) => labInfo(x, cond.id)) || (markerCat.charts || [])[0];
+                        const isMarker = c.id === markerCat.id && k === markerKey;
                         // A chart with no results yet is one line until it has some, unless the person opens it.
                         // (The tour points at the first chart, so that one stays open while the tour runs.)
                         const grpK = eventGroup(cond, k);
@@ -14758,7 +14799,7 @@ function FabryTracker() {
       {tourOn && <Tour onClose={() => { endTour(); setTab("trends"); }} onSample={loadSample} hasEntries={data.entries.length > 0}
         onTab={(t) => setTab((cur) => (cur === t ? cur : t))}
         onFold={(id) => setLearnOpen((x) => (x[id] ? x : { ...x, [id]: true }))}
-        quickLog={hasQuickLog(cond)} epic={region !== "eu"} />}
+        quickLog={hasQuickLog(cond)} epic={region !== "eu"} genetic={cond.genetic !== false} />}
       {IOS_APP && watchVoice.length > 0 && !watchLater && (
         <WatchReviewDialog key={watchVoice.map((v) => v.id).join("|")} items={watchVoice} records={records} people={people.list}
           units={units} onSave={saveWatchVoice} onLater={() => setWatchLater(true)} />
