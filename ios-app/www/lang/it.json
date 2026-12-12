@@ -4310,5 +4310,12 @@
   "Intervallo di date da esportare",
   "Includi la frequenza cardiaca",
   "La frequenza cardiaca viene esclusa a meno che non selezioni questa casella. Spesso ha un risultato per ogni giorno, e ogni giorno aggiunge una colonna.",
-  "La frequenza cardiaca non è inclusa in questo file."
+  "La frequenza cardiaca non è inclusa in questo file.",
+  "Importa esami di laboratorio, parametri vitali e farmaci da un PDF, da una foto o dalla tua cartella clinica, invece di digitarli.",
+  "Dopo il collegamento, l'app cerca nuovi risultati ogni volta che la apre e Le chiede di controllarli. Per interrompere, apra Dati, scelga Importa dati e poi Interrompi importazione.",
+  "Per interrompere gli aggiornamenti automatici, apra Dati, scelga Importa dati e poi Interrompi importazione accanto a {0}. Può anche rimuovere My Rare Disease Tracker nelle impostazioni di MyChart, spesso sotto App e dispositivi collegati.",
+  "Interrompi importazione",
+  "Importazione automatica da Apple Health e Cartelle cliniche",
+  "Importazione automatica da Apple Health",
+  "Importazione automatica da Cartelle cliniche"
 ]

@@ -101,6 +101,7 @@ const REDUCED = typeof window !== "undefined" && window.matchMedia
 const APP_CSS = `@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap');
 [dir="rtl"] svg, [dir="rtl"] input[type="number"], [dir="rtl"] input[type="date"], [dir="rtl"] [data-recovery-code] { direction: ltr; }
 [dir="rtl"] .text-left { text-align: right; }
+[dir="rtl"] [data-flip-rtl] { transform: scaleX(-1); }
 [dir="rtl"] .text-right { text-align: left; }
 @keyframes fxFadeUp {
   0% { opacity: 0; transform: translateY(36px); }
@@ -3974,7 +3975,7 @@ function healthRows(raw, wanted) {
 }
 
 // Automatic updates from Apple Health (iPhone app). They turn on when the patient connects Apple Health (or Health
-// Records) and stay on until the patient chooses Stop under Data or takes the permission away in the iPhone's
+// Records) and stay on until the patient chooses Stop import (Data, Import data) or takes the permission away in the iPhone's
 // Settings. Saved in the record as `healthAuto` and `healthRecordsAuto`: { on, since, lastCheck }. Only results dated
 // on or after `since` are looked for, because everything older was already offered when the patient connected.
 // A record that added Apple Health results before this existed counts as on, from the day it last added some.
@@ -3990,32 +3991,6 @@ const healthRecordsAutoOf = (rec) => {
 // The Apple Health measurements a condition's charts use.
 const healthWanted = (cond) => new Set(["heightCm", ...cond.categories.flatMap((c) => c.charts).filter((k) => ["sbp", "dbp", "hr", "weight"].includes(k))]);
 
-// What this record updates from by itself (iPhone app): health systems and Apple Health, each with a Stop button.
-function PortalLinkList({ links, onStop, health, healthRecords, onStopHealth, onStopHealthRecords }) {
-  const list = Array.isArray(links) ? links.filter((l) => l && l.tag) : [];
-  const rows = [
-    ...list.map((l) => ({ key: l.tag, name: l.systemName, lastCheck: l.lastCheck, stop: () => onStop(l), plain: true })),
-    ...(IOS_APP && health && onStopHealth ? [{ key: "apple-health", name: "Apple Health", lastCheck: health.lastCheck, stop: onStopHealth }] : []),
-    ...(IOS_APP && healthRecords && onStopHealthRecords ? [{ key: "health-records", name: "Health Records", lastCheck: healthRecords.lastCheck, stop: onStopHealthRecords }] : []),
-  ];
-  if (!rows.length) return null;
-  return (
-    <ul className="mb-3" data-auto-updates>
-      {rows.map((l) => (
-        <li key={l.key} className="flex items-center justify-between gap-3 py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
-          <span>
-            {l.plain ? <span className="font-bold" data-no-translate>{l.name}</span> : <span className="font-bold">{l.name}</span>}
-            <span className="block" style={{ color: C.muted }}>
-              {l.lastCheck ? `Looks for new results each time you open the app. Last checked ${fmtDate(toT(l.lastCheck))}.` : "Looks for new results each time you open the app."}
-            </span>
-          </span>
-          <Button kind="secondary" onClick={l.stop}>Stop</Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // Health Records: lab results and vital signs a hospital has sent to the iPhone's Health app. Shown only where Apple
 // offers Health Records. What is found goes to the import review page, like every other source.
 function HealthRecordsCard({ onOpen }) {
@@ -4027,7 +4002,7 @@ function HealthRecordsCard({ onOpen }) {
       <p className="text-sm mb-2" style={{ color: C.muted }}>
         If your hospital or clinic is connected in the Health app on this iPhone, bring in your lab results and vital signs from there. Only if you choose to.
       </p>
-      <Button kind="secondary" onClick={onOpen}>Connect Health Records</Button>
+      <Button kind="secondary" icon={<HealthRecordIcon />} onClick={onOpen}>Connect Health Records</Button>
     </div>
   );
 }
@@ -4053,7 +4028,7 @@ async function healthRecordCandidates(cond) {
   return found.map((e) => ({ key: uid(), metric: e.metric, date: e.date, value: e.value, from: "health",
     srcName: sourceOf[String(e.fhirId).split(":")[0]] || "Apple Health", fhirId: e.fhirId, flags: [] }));
 }
-const AUTO_HEALTH_NOTE = "After you connect, the app looks for new results each time you open it and asks you to check them. To stop, open Data and choose Stop.";
+const AUTO_HEALTH_NOTE = "After you connect, the app looks for new results each time you open it and asks you to check them. To stop, open Data, choose Import data, then Stop import.";
 function HealthRecordsDialog({ cond, onAdd, onConnected, onClose }) {
   const [stage, setStage] = useState("intro");
   const [err, setErr] = useState("");
@@ -5070,7 +5045,7 @@ function ImportReview({ batch, record, units, onApply, onCancel, onBack, medsNex
 
 // Turned on once the Android app can read Health Connect; until then Android setup skips that step.
 const HEALTH_CONNECT_READY = false;
-const IMPORT_DATA_TEXT = "Bring in lab results, vital signs and medicines from a PDF, a photo or your health record instead of typing them. You check everything before it is saved.";
+const IMPORT_DATA_TEXT = "Bring in lab results, vital signs and medications from a PDF, a photo or your health record instead of typing them.";
 // The Import data button at the top of the Results and Treatments tabs (the Data tab has its own, larger card).
 function ImportDataCard({ onOpen }) {
   return (
@@ -5211,7 +5186,7 @@ const medIndexFor = (cond) => buildMedIndex(MEDS, cond.meds.filter((id) => id !=
 // Medicines are only ever ADDED: one already in the list is never changed, stopped or removed. A medicine that looks
 // like one already in the list is marked "Already in your list" and left unticked. Start dates are added by the
 // patient on the last step (a health record suggests one, which the patient checks). src/medImport.js does the reading.
-function ImportData({ imp, setImp, record, cond, region, units, graphNames, covered, onConnect, onAppleHealth, onHealthRecords, onApply, onSaveMeds, onDates, onFinish, onManual, onClose }) {
+function ImportData({ imp, setImp, record, cond, region, units, graphNames, covered, onConnect, onAppleHealth, onHealthRecords, onStopLink, onStopHealth, onApply, onSaveMeds, onDates, onFinish, onManual, onClose }) {
   const index = useMemo(() => medIndexFor(cond), [cond.id]);
   const existing = useMemo(() => (record.meds || []).filter((m) => !isSample(m)).map((m) => {
     const e = effectiveMed(m);
@@ -5652,6 +5627,10 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
     const epicText = "Sign in on your health system's MyChart page to copy your lab results, vital signs and medicines.";
     const appleText = healthMedsOk ? "Bring in blood pressure, resting heart rate, weight, height and your medicines from Apple Health. Only if you choose to."
       : "Bring in blood pressure, resting heart rate, weight and height from Apple Health. Only if you choose to.";
+    // Automatic imports already on, each with its Stop import button next to the button that connects it.
+    const links = IOS_APP && Array.isArray(record.portalLinks) ? record.portalLinks.filter((l) => l && l.tag) : [];
+    const healthAuto = IOS_APP ? healthAutoOf(record) : null, recordsAuto = IOS_APP ? healthRecordsAutoOf(record) : null;
+    const autoLine = (last) => (last ? `Looks for new results each time you open the app. Last checked ${fmtDate(toT(last))}.` : "Looks for new results each time you open the app.");
     const recordPart = (main) => (
       <>
         {epicOn && (
@@ -5659,6 +5638,19 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             <h4 className="text-base font-bold mb-1">Patient portal (Epic MyChart)</h4>
             <p className="text-sm mb-3" style={{ color: C.muted }}>{epicText}</p>
             <Button kind={main ? "primary" : "secondary"} disabled={reading} icon={<HealthRecordIcon />} onClick={onConnect}>Connect to your Health Record (Epic)</Button>
+            {links.length > 0 && (
+              <ul className="mt-3" data-auto-updates="epic">
+                {links.map((l) => (
+                  <li key={l.tag} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm" style={{ borderTop: `1px solid ${C.line}` }}>
+                    <span style={{ flex: "1 1 200px" }}>
+                      <span className="font-bold" data-no-translate>{l.systemName}</span>
+                      <span className="block" style={{ color: C.muted }}>{autoLine(l.lastCheck)}</span>
+                    </span>
+                    <Button kind="secondary" onClick={() => onStopLink(l)}>Stop import</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {appleOn && (
@@ -5671,6 +5663,14 @@ function ImportData({ imp, setImp, record, cond, region, units, graphNames, cove
             </p>
             <Button kind={main && !epicOn ? "primary" : "secondary"} disabled={reading} icon={<HealthRecordIcon />} onClick={onAppleHealth}>Connect Apple Health</Button>
             <HealthRecordsCard onOpen={onHealthRecords} />
+            {/* Connecting and stopping sit together. Stop import ends automatic updates from Apple Health and Health Records. */}
+            {(healthAuto || recordsAuto) && (
+              <div className="mt-3 pt-3 text-sm" style={{ borderTop: `1px solid ${C.line}` }} data-auto-updates="health">
+                <p className="font-bold">{healthAuto && recordsAuto ? "Importing automatically from Apple Health and Health Records" : healthAuto ? "Importing automatically from Apple Health" : "Importing automatically from Health Records"}</p>
+                <p className="mb-2" style={{ color: C.muted }}>{autoLine([healthAuto && healthAuto.lastCheck, recordsAuto && recordsAuto.lastCheck].filter(Boolean).sort().pop())}</p>
+                <Button kind="secondary" onClick={onStopHealth}>Stop import</Button>
+              </div>
+            )}
           </div>
         )}
         {androidOn && (
@@ -6300,7 +6300,7 @@ function ConnectWizard({ connect, setConnect, region, units, profile, personName
           <h3 className="text-base font-bold mb-1">Stopping sharing</h3>
           <p className="text-sm">
             {connect.linked
-              ? `To stop automatic updates, open Data and choose Stop next to ${dyn(connect.systemName)}. You can also remove ${APP_INFO.name} in MyChart's settings, often under Linked Apps and Devices.`
+              ? `To stop automatic updates, open Data, choose Import data, then Stop import next to ${dyn(connect.systemName)}. You can also remove ${APP_INFO.name} in MyChart's settings, often under Linked Apps and Devices.`
               : `${APP_INFO.name} doesn't keep ongoing access: each connection ends when you finish. To review apps you've allowed, look in MyChart's settings, often under Linked Apps and Devices.`}
           </p>
         </section>
@@ -13893,16 +13893,19 @@ function FabryTracker() {
         {tab === "data" && (
           <div>
             {/* One way in for lab results, vital signs and medicines: PDF files or a photo, and the health record. */}
-            <section className="p-4 mb-5 rounded-lg" data-import-card data-tour="data-import" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-              <h2 className="text-base font-bold mb-1">Import data</h2>
-              <p className="text-sm mb-3" style={{ color: C.muted }}>
-                <span>{IMPORT_DATA_TEXT}</span>
-                {data.lastImport ? <span>{` Last added ${fmtDate(toT(data.lastImport.date))}.`}</span> : null}
-              </p>
-              <PortalLinkList links={data.portalLinks} onStop={unlinkPortal}
-                health={healthAutoOf(data)} onStopHealth={() => healthAutoStop("healthAuto")}
-                healthRecords={healthRecordsAutoOf(data)} onStopHealthRecords={() => healthAutoStop("healthRecordsAuto")} />
-              <Button onClick={openImport}>Import data</Button>
+            {/* The whole box is one button (Eric, Dec 11, 2026): connecting and stopping automatic imports are inside it. */}
+            <section className="mb-5" data-tour="data-import">
+              <button type="button" onClick={openImport} data-import-card
+                className="fx-press w-full flex items-center gap-3 p-4 rounded-lg text-left focus:outline-none focus:ring-2"
+                style={{ background: C.surface, border: `2px solid ${C.accent}`, color: C.ink }}>
+                <span className="flex-1">
+                  <span className="flex items-center gap-2 text-lg font-bold mb-1" style={{ color: C.accent }}><HealthRecordIcon /><span>Import data</span></span>
+                  <span className="block text-sm" style={{ color: C.muted }}>{IMPORT_DATA_TEXT}</span>
+                  {data.lastImport ? <span className="block text-sm mt-1" style={{ color: C.muted }}>{`Last added ${fmtDate(toT(data.lastImport.date))}.`}</span> : null}
+                </span>
+                <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                  style={{ flexShrink: 0 }} data-flip-rtl><path d="M9 6l6 6-6 6" /></svg>
+              </button>
             </section>
 
             <section aria-labelledby="ai-export" data-tour="profile-ai" className="p-4 mb-5 rounded-lg" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
@@ -14198,6 +14201,7 @@ function FabryTracker() {
           covered={Boolean(connect || appleHealth || healthRecords)}
           onConnect={() => setConnect({ stage: "intro" })} onAppleHealth={() => setAppleHealth(true)}
           onHealthRecords={() => setHealthRecords(true)} onApply={applyImport}
+          onStopLink={unlinkPortal} onStopHealth={() => { healthAutoStop("healthAuto"); healthAutoStop("healthRecordsAuto"); }}
           onSaveMeds={addImportedMeds} onDates={datesForImported} onFinish={finishImport}
           onManual={(where) => { setImp(null); setTourHold(true); setTab(where); }}
           onClose={() => setImp(null)} />

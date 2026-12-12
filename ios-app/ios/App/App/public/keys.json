@@ -4310,5 +4310,12 @@
   "Export Date Range",
   "Include heart rate",
   "Heart rate is left out unless you tick this box. It often has a result for every day, and each day adds a column.",
-  "Heart rate is not included in this file."
+  "Heart rate is not included in this file.",
+  "Bring in lab results, vital signs and medications from a PDF, a photo or your health record instead of typing them.",
+  "After you connect, the app looks for new results each time you open it and asks you to check them. To stop, open Data, choose Import data, then Stop import.",
+  "To stop automatic updates, open Data, choose Import data, then Stop import next to {0}. You can also remove My Rare Disease Tracker in MyChart's settings, often under Linked Apps and Devices.",
+  "Stop import",
+  "Importing automatically from Apple Health and Health Records",
+  "Importing automatically from Apple Health",
+  "Importing automatically from Health Records"
 ]

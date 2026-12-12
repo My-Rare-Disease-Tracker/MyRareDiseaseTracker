@@ -4310,5 +4310,12 @@
   "Datoområde som eksporteres",
   "Ta med hjertefrekvens",
   "Hjertefrekvens utelates hvis du ikke krysser av i denne boksen. Den har ofte et resultat for hver dag, og hver dag gir en ny kolonne.",
-  "Hjertefrekvens er ikke tatt med i denne filen."
+  "Hjertefrekvens er ikke tatt med i denne filen.",
+  "Hent inn laboratorieresultater, vitale tegn og legemidler fra en PDF, et bilde eller helsejournalen din, i stedet for å skrive dem inn.",
+  "Når du har koblet til, ser appen etter nye resultater hver gang du åpner den, og ber deg sjekke dem. For å stoppe åpner du Data, velger Importer data og deretter Stopp import.",
+  "For å stoppe automatiske oppdateringer åpner du Data, velger Importer data og deretter Stopp import ved siden av {0}. Du kan også fjerne My Rare Disease Tracker i innstillingene i MyChart, ofte under Tilknyttede apper og enheter.",
+  "Stopp import",
+  "Importerer automatisk fra Apple Health og Helsejournaler",
+  "Importerer automatisk fra Apple Health",
+  "Importerer automatisk fra Helsejournaler"
 ]

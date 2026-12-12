@@ -4310,5 +4310,12 @@
   "Zeitraum für den Export",
   "Herzfrequenz einschließen",
   "Die Herzfrequenz wird weggelassen, außer Sie setzen dieses Häkchen. Sie hat oft für jeden Tag ein Ergebnis, und jeder Tag fügt eine Spalte hinzu.",
-  "Die Herzfrequenz ist in dieser Datei nicht enthalten."
+  "Die Herzfrequenz ist in dieser Datei nicht enthalten.",
+  "Übernehmen Sie Laborwerte, Vitalwerte und Medikamente aus einem PDF, einem Foto oder Ihrer Gesundheitsakte, statt sie einzutippen.",
+  "Nach dem Verbinden sucht die App bei jedem Öffnen nach neuen Ergebnissen und bittet Sie, sie zu prüfen. Zum Beenden öffnen Sie „Daten“, wählen „Daten importieren“ und dann „Import beenden“.",
+  "Um die automatischen Aktualisierungen zu beenden, öffnen Sie „Daten“, wählen „Daten importieren“ und dann „Import beenden“ neben {0}. Sie können My Rare Disease Tracker auch in den MyChart-Einstellungen entfernen, oft unter „Verknüpfte Apps und Geräte“.",
+  "Import beenden",
+  "Automatischer Import aus Apple Health und Gesundheitsakten",
+  "Automatischer Import aus Apple Health",
+  "Automatischer Import aus Gesundheitsakten"
 ]

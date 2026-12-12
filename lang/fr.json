@@ -4310,5 +4310,12 @@
   "Période à exporter",
   "Inclure la fréquence cardiaque",
   "La fréquence cardiaque est laissée de côté sauf si vous cochez cette case. Elle a souvent un résultat par jour, et chaque jour ajoute une colonne.",
-  "La fréquence cardiaque n’est pas incluse dans ce fichier."
+  "La fréquence cardiaque n’est pas incluse dans ce fichier.",
+  "Importez vos résultats d’analyses, vos signes vitaux et vos médicaments à partir d’un PDF, d’une photo ou de votre dossier médical, au lieu de les saisir.",
+  "Une fois la connexion faite, l’application recherche de nouveaux résultats à chaque ouverture et vous demande de les vérifier. Pour arrêter, ouvrez Données, choisissez Importer des données, puis Arrêter l’importation.",
+  "Pour arrêter les mises à jour automatiques, ouvrez Données, choisissez Importer des données, puis Arrêter l’importation à côté de {0}. Vous pouvez aussi retirer My Rare Disease Tracker dans les réglages de MyChart, souvent sous Applications et appareils liés.",
+  "Arrêter l’importation",
+  "Importation automatique depuis Apple Health et les Dossiers médicaux",
+  "Importation automatique depuis Apple Health",
+  "Importation automatique depuis les Dossiers médicaux"
 ]

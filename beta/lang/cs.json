@@ -4310,5 +4310,12 @@
   "Období pro export",
   "Zahrnout srdeční frekvenci",
   "Srdeční frekvence se vynechá, pokud toto políčko nezaškrtnete. Často má výsledek za každý den a každý den přidá jeden sloupec.",
-  "Srdeční frekvence není v tomto souboru zahrnuta."
+  "Srdeční frekvence není v tomto souboru zahrnuta.",
+  "Přeneste laboratorní výsledky, životní funkce a léky z PDF, z fotky nebo ze svého zdravotního záznamu, místo abyste je vypisovali.",
+  "Po připojení aplikace při každém otevření hledá nové výsledky a požádá vás, abyste je zkontrolovali. Chcete-li to zastavit, otevřete Data, zvolte Importovat data a potom Zastavit import.",
+  "Chcete-li automatické aktualizace zastavit, otevřete Data, zvolte Importovat data a potom Zastavit import vedle {0}. My Rare Disease Tracker můžete také odebrat v nastavení MyChart, často v části Propojené aplikace a zařízení.",
+  "Zastavit import",
+  "Automatický import z Apple Health a Zdravotních záznamů",
+  "Automatický import z Apple Health",
+  "Automatický import ze Zdravotních záznamů"
 ]
